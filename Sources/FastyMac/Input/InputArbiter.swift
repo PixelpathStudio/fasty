@@ -99,13 +99,13 @@ public final class InputArbiter: UserInputMonitor, @unchecked Sendable {
         // the arbiter alive (a freed arbiter crashed the speed test mid-run).
         let refcon = Unmanaged.passRetained(self).toOpaque()
         let tap: CFMachPort? = thread.sync {
-            guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .listenOnly,
+            guard let tap = Permissions.besideNoTap({ CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .listenOnly,
                                               eventsOfInterest: mask, callback: { _, type, event, refcon in
                 guard let refcon else { return Unmanaged.passUnretained(event) }
                 let me = Unmanaged<InputArbiter>.fromOpaque(refcon).takeUnretainedValue()
                 me.handleListen(type: type, event: event)
                 return Unmanaged.passUnretained(event)
-            }, userInfo: refcon) else { return nil }
+            }, userInfo: refcon) }) else { return nil }
             let src = CFMachPortCreateRunLoopSource(nil, tap, 0)
             CFRunLoopAddSource(CFRunLoopGetCurrent(), src, .commonModes)
             CGEvent.tapEnable(tap: tap, enable: true)
@@ -244,12 +244,12 @@ public final class InputArbiter: UserInputMonitor, @unchecked Sendable {
                 state.withLock { $0.guardTap = nil; $0.guardSource = nil }
                 return
             }
-            guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
+            guard let tap = Permissions.besideNoTap({ CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
                                               eventsOfInterest: 1 << CGEventType.keyDown.rawValue, callback: { _, type, event, refcon in
                 guard let refcon else { return Unmanaged.passUnretained(event) }
                 let me = Unmanaged<InputArbiter>.fromOpaque(refcon).takeUnretainedValue()
                 return me.handleGuard(type: type, event: event)
-            }, userInfo: refcon) else { return }
+            }, userInfo: refcon) }) else { return }
             let src = CFMachPortCreateRunLoopSource(nil, tap, 0)!
             CFRunLoopAddSource(CFRunLoopGetCurrent(), src, .commonModes)
             CGEvent.tapEnable(tap: tap, enable: true)

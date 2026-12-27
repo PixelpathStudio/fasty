@@ -15,8 +15,9 @@ try:
 except (subprocess.CalledProcessError, FileNotFoundError, KeyError, ValueError):
     stars, source = None, "local"
     dates = run("git", "log", "--format=%ad", "--date=format:%Y-%m-%d").split()
-days = collections.Counter(dates); first = min(days); last = datetime.date.fromisoformat(max(days))
-start = max(datetime.date.fromisoformat(first), last - datetime.timedelta(days=59))
+days = collections.Counter(dates); first = min(days)
+# The last 30 days, as the page shows them from GitHub.
+last = max(datetime.date.fromisoformat(max(days)), datetime.date.today()); start = last - datetime.timedelta(days=29)
 span = [(start + datetime.timedelta(days=i)).isoformat() for i in range((last - start).days + 1)]
 data = {"source": source, "commits": len(dates), "stars": stars, "since": first, "days": [[d, days[d]] for d in span]}
 open(os.path.join(here, "stats.js"), "w").write("window.FASTY_STATS = " + json.dumps(data) + ";\n")

@@ -276,6 +276,9 @@ struct SideBySideTests {
         // You clicked into the task's window: it came to the front, so the plan is stale.
         let clickedIn = LiveState(physicalInputCount: 9, displayGeneration: 1, spaceGeneration: 1, frontmostPID: 4242, targetWindowNumber: 7)
         #expect(gate.check(baseline: yours, live: clickedIn) != nil)
+        // An app Fasty just opened comes to the front a moment after its window: no other app.
+        let cameUp = LiveState(physicalInputCount: 5, displayGeneration: 1, spaceGeneration: 1, frontmostPID: 4242, targetWindowNumber: 7)
+        #expect(gate.check(baseline: yours, live: cameUp) == nil)
     }
 
 }

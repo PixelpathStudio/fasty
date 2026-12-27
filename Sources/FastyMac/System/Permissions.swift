@@ -15,7 +15,7 @@ public enum Permissions {
         case .screenRecording: return CGPreflightScreenCaptureAccess() ? .granted : .denied
         case .accessibility: return AXIsProcessTrusted() ? .granted : .denied
         case .inputMonitoring: return CGPreflightListenEventAccess() ? .granted : .denied
-        case .postEvents: return CGPreflightPostEventAccess() ? .granted : .denied
+        case .postEvents: return besideNoTap { CGPreflightPostEventAccess() } ? .granted : .denied
         case .microphone:
             switch AVCaptureDevice.authorizationStatus(for: .audio) {
             case .authorized: return .granted
@@ -31,6 +31,12 @@ public enum Permissions {
         }
     }
 
+    /// While one thread makes an event tap, macOS answers every other thread that this process may
+    /// not post events, granted or not (28 Dec: the Escape guard goes up as a task starts, so the
+    /// first task was told Fasty may not act). The two never run at the same time.
+    static func besideNoTap<T>(_ body: () -> T) -> T { tapLock.withLock(body) }
+    private static let tapLock = NSLock()
+
     public static func all() -> [PermissionKind: PermissionState] {
         Dictionary(uniqueKeysWithValues: PermissionKind.allCases.map { ($0, state($0)) })
     }
@@ -42,7 +48,7 @@ public enum Permissions {
         case .accessibility:
             let opts = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
             // Clicking and typing come with the same switch.
-            if AXIsProcessTrustedWithOptions(opts), !CGPreflightPostEventAccess() { _ = CGRequestPostEventAccess() }
+            if AXIsProcessTrustedWithOptions(opts), state(.postEvents) != .granted { _ = CGRequestPostEventAccess() }
         case .inputMonitoring: _ = CGRequestListenEventAccess()
         case .postEvents: _ = CGRequestPostEventAccess()
         case .microphone: _ = await AVCaptureDevice.requestAccess(for: .audio)

@@ -51,7 +51,10 @@ public struct FreshnessGate: Sendable {
         if live.spaceGeneration != baseline.spaceGeneration {
             return "the Space changed"
         }
-        if let was = baseline.frontPID ?? baseline.targetPID, let f = live.frontmostPID, f != was {
+        // The app the step acts in coming to the front is no change to it: an app that was just
+        // opened shows its window first and is in front a moment later (28 Dec, on a slow Mac).
+        // Your own click that brought it there is caught above, by the input count.
+        if let was = baseline.frontPID ?? baseline.targetPID, let f = live.frontmostPID, f != was, f != baseline.targetPID {
             return "a different app became frontmost"
         }
         if let w = baseline.targetWindowNumber, let lw = live.targetWindowNumber, w != lw {

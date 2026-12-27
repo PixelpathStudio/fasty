@@ -152,8 +152,9 @@ struct HeadlessRun {
                     }
                 case .tasks(let list):
                     let working = list.filter { $0.status == .running }.count
+                    // Not the end yet: the list says a task is done before its answer comes, and idle
+                    // comes after both (28 Dec: "Lima" was answered and counted as missing).
                     collected.update { $0.overlapped = max($0.overlapped, working) }
-                    if several, sawBusy, !list.isEmpty, list.allSatisfy({ $0.status.isFinal }) { return }
                 case .say(let t): if !quiet { print("  say: \(t)") }
                 case .answer(let t): collected.update { $0.answers.append(t) }; print("  ✓ \(t)")
                 case .question(let t, _): collected.update { $0.answers.append(t) }; print("  ? \(t)")
