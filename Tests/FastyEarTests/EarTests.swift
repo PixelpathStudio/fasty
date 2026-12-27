@@ -1,11 +1,20 @@
 import FastyCore
 @testable import FastyEar
 import Foundation
+import Speech
 import Testing
+
+/// macOS's own speech model. A fresh Mac, such as a build machine, has none, and without it there
+/// are no words to test.
+enum SpeechModel {
+    static func installed() async -> Bool {
+        await SpeechTranscriber.installedLocales.contains { $0.identifier(.bcp47) == "en-US" }
+    }
+}
 
 /// Spoken fixtures made with `say`, run through the real Ear (voice activity, recogniser,
 /// segmenter) faster than real time. Skipped when no recogniser model is installed.
-@Suite("Ear with audio", .serialized)
+@Suite("Ear with audio", .serialized, .enabled("macOS has no speech model for English installed", { await SpeechModel.installed() }))
 struct EarAudioTests {
     static func say(_ text: String) throws -> URL {
         try SynthVoice.file("Samantha", text, rate: 175)

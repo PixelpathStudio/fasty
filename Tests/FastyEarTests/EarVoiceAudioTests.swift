@@ -41,7 +41,7 @@ struct EarVoiceAudioTests {
         #expect(r.since(0).count == r.end - r.start)
     }
 
-    @Test(.enabled(if: SynthVoice.available("Samantha")))
+    @Test(.enabled(if: SynthVoice.available("Samantha")), .enabled("macOS has no speech model for English installed", { await SpeechModel.installed() }))
     func utteranceAudioHasPreRollAndTheSpeakerComesFirst() async throws {
         let url = try SynthVoice.file("Samantha", "[[slnc 1200]] Please open the notes app and start a new list for the weekend.")
         defer { try? FileManager.default.removeItem(at: url) }
@@ -118,7 +118,7 @@ struct EarVoiceAudioTests {
         #expect(["built-in", "headset", "usb", "other"].contains(ear.micKind))
     }
 
-    @Test(.enabled(if: SynthVoice.available("Samantha")))
+    @Test(.enabled(if: SynthVoice.available("Samantha")), .enabled("macOS has no speech model for English installed", { await SpeechModel.installed() }))
     func withoutACheckerTheSpeakerIsUnknown() async throws {
         let url = try SynthVoice.file("Samantha", "[[slnc 600]] Open Safari.")
         defer { try? FileManager.default.removeItem(at: url) }
