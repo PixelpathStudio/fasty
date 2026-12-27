@@ -41,7 +41,8 @@ public enum Permissions {
         case .screenRecording: _ = CGRequestScreenCaptureAccess()
         case .accessibility:
             let opts = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
-            _ = AXIsProcessTrustedWithOptions(opts)
+            // Clicking and typing come with the same switch.
+            if AXIsProcessTrustedWithOptions(opts), !CGPreflightPostEventAccess() { _ = CGRequestPostEventAccess() }
         case .inputMonitoring: _ = CGRequestListenEventAccess()
         case .postEvents: _ = CGRequestPostEventAccess()
         case .microphone: _ = await AVCaptureDevice.requestAccess(for: .audio)
@@ -67,17 +68,6 @@ public enum Permissions {
     @MainActor
     public static func openSettings(_ p: PermissionKind) {
         NSWorkspace.shared.open(settingsURL(p))
-    }
-
-    public static func why(_ p: PermissionKind) -> String {
-        switch p {
-        case .screenRecording: "See apps that have no accessibility information (canvases, games, video)."
-        case .accessibility: "Read controls in apps, and press buttons and fill fields for you."
-        case .inputMonitoring: "Notice when you move the mouse or type, so Fasty stops and lets you take over."
-        case .postEvents: "Click and type for you."
-        case .microphone: "Hear you while you hold the talk key. Speech is recognised on this Mac."
-        case .speechRecognition: "Turn your voice into text on this Mac."
-        }
     }
 }
 

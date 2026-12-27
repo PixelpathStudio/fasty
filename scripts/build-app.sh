@@ -52,11 +52,8 @@ make_app() {
   strip -S "$app/Contents/MacOS/$name" 2>/dev/null
   cp "$OUT/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"
   if [[ "$name" = Fasty ]]; then
-    # What a download needs beside the program: the voice model, the test window of the
-    # self-test (signed already), and the licences.
+    # What a download needs beside the program: the voice model and the licences.
     ditto "$ROOT/Models/speaker.mlmodelc" "$app/Contents/Resources/speaker.mlmodelc"
-    mkdir -p "$app/Contents/Helpers"
-    ditto "$OUT/FastyFixture.app" "$app/Contents/Helpers/FastyFixture.app"
     cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY_NOTICES.md" "$app/Contents/Resources/"
   fi
   cat > "$app/Contents/Info.plist" <<PLIST
@@ -87,7 +84,7 @@ PLIST
 
 mkdir -p "$OUT"
 
-# First: Fasty carries it.
+# For the developer tools (fasty-bench); not part of Fasty.
 make_app "FastyFixture" "FastyFixture" "dev.fasty.Fixture" '' \
 '<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

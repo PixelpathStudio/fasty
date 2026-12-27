@@ -126,7 +126,8 @@ final class AppController {
             for await h in healthChanges { await self?.applyHealth(h) }
         })
         if model.settings.showOnboardingAtLaunch || model.mode != .full || model.apiKeyDescription == nil {
-            setup.showOnboarding()
+            // Setup that was finished once opens at what is missing.
+            setup.showOnboarding(at: model.settings.showOnboardingAtLaunch ? nil : (model.mode != .full ? .permissions : .key))
         }
         // The icon waits until the set-up card is done.
         if !model.setupShowing { hud.present() }
@@ -482,9 +483,11 @@ final class AppController {
         Task { await session.prewarm() }
     }
 
+    private static let askedKey = "dev.fasty.askedPermissions.v1"
+
     private func noKey() {
-        model.log(.error, "Add your OpenAI API key in Onboarding first.")
-        setup.showOnboarding()
+        model.log(.error, "Add your OpenAI key in setup first.")
+        setup.showOnboarding(at: .key)
     }
 
     // MARK: UI actions
@@ -515,7 +518,7 @@ final class AppController {
             Task { await self?.session?.stop(from: .click) }
         }
         model.inputOpened = { [weak self] in self?.prewarm() }
-        model.openSetup = { [weak self] in self?.setup.showOnboarding() }
+        model.openSetup = { [weak self] in self?.setup.showOnboarding(at: .permissions) }
         presenter.anchor = { [weak self] in
             guard let self, let f = self.hud.frame else { return nil }
             return (f, self.hud.opensUp)
@@ -526,11 +529,20 @@ final class AppController {
         model.requestPermission = { [weak self] p in
             Task {
                 await Permissions.request(p)
+                self?.model.askedPermissions.insert(p)
+                UserDefaults.standard.set(self?.model.askedPermissions.map(\.rawValue), forKey: Self.askedKey)
                 if p == .inputMonitoring { self?.arbiter.startListening() }
                 await self?.refreshHealth()
             }
         }
-        model.openPermissionSettings = { p in Permissions.openSettings(p) }
+        model.askedPermissions = Set((UserDefaults.standard.stringArray(forKey: Self.askedKey) ?? []).compactMap(PermissionKind.init))
+        model.openPermissionSettings = { p in
+            Task {
+                // An app that never asked is not in the list there.
+                await Permissions.request(p)
+                Permissions.openSettings(p)
+            }
+        }
         model.saveAPIKey = { [weak self] key in
             let ok = APIKeyStore.save(key)
             self?.loadKey()

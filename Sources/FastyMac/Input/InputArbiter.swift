@@ -30,6 +30,8 @@ public final class InputArbiter: UserInputMonitor, @unchecked Sendable {
 
     private struct State {
         var count = 0
+        /// Fasty's own key presses the tap heard.
+        var ownKeys = 0
         var last: MonoInstant?
         var lastAction: MonoInstant?
         var lastMove: MonoInstant?
@@ -80,6 +82,10 @@ public final class InputArbiter: UserInputMonitor, @unchecked Sendable {
         return CGEvent.tapIsEnabled(tap: tap)
     }
 
+    /// Fasty's own key presses that came past the listen tap: they are never taken for yours, and
+    /// they show that the tap hears keys at all (the quick test).
+    public var ownKeysHeard: Int { state.current.ownKeys }
+
     // MARK: Listen tap
 
     /// Install the listen-only tap. Returns false without Input Monitoring.
@@ -110,12 +116,15 @@ public final class InputArbiter: UserInputMonitor, @unchecked Sendable {
         return tap != nil
     }
 
-    private func handleListen(type: CGEventType, event: CGEvent) {
+    func handleListen(type: CGEventType, event: CGEvent) {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap = state.current.listenTap { CGEvent.tapEnable(tap: tap, enable: true) }
             return
         }
-        if event.getIntegerValueField(.eventSourceUserData) == fastyEventTag { return }
+        if event.getIntegerValueField(.eventSourceUserData) == fastyEventTag {
+            if type == .keyDown { state.withLock { $0.ownKeys += 1 } }
+            return
+        }
         let kind: PhysicalInputKind
         switch type {
         case .mouseMoved: kind = .mouseMove

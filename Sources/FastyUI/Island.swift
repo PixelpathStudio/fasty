@@ -1276,24 +1276,12 @@ enum PermissionText {
 
     static func why(_ p: PermissionKind) -> String {
         switch p {
-        case .screenRecording: "See apps that have no accessibility information."
-        case .accessibility: "Read controls and press buttons for you."
-        case .inputMonitoring: "Notice when you take over the mouse or keyboard."
+        case .screenRecording: "Lets Fasty see apps that don't describe what they show."
+        case .accessibility: "Lets Fasty read what is on screen, click and type for you."
+        case .inputMonitoring: "Lets Fasty stop the moment you touch the mouse or keyboard."
         case .postEvents: "Click and type for you."
-        case .microphone: "Hear you when you talk to it."
-        case .speechRecognition: "Recognise speech on this Mac."
-        }
-    }
-
-    /// What breaks without it, in one line.
-    static func without(_ p: PermissionKind) -> String {
-        switch p {
-        case .screenRecording: "Without it: Fasty works only with apps that support accessibility."
-        case .accessibility: "Without it: Fasty can't act at all."
-        case .inputMonitoring: "Without it: Fasty can't tell when you take over, so it won't act."
-        case .postEvents: "Without it: Fasty can't click or type."
-        case .microphone: "Without it: no voice; you can still type."
-        case .speechRecognition: "Without it: no voice; you can still type."
+        case .microphone: "Lets Fasty hear you. Without it you can still type."
+        case .speechRecognition: "Turns what you say into text, on this Mac."
         }
     }
 }

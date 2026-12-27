@@ -36,12 +36,11 @@ APP=build/Fasty.app
 
 echo "==> looking at the app"
 codesign --verify --deep --strict "$APP"
-for a in "$APP" "$APP/Contents/Helpers/FastyFixture.app"; do
-  # Read whole before looking: with pipefail, a grep that stops early makes the answer wrong.
-  facts="$(codesign -d --verbose=2 "$a" 2>&1)"; rights="$(codesign -d --entitlements - "$a" 2>/dev/null)"
-  [[ "$facts" = *"(runtime)"* ]] || stop "$a has no hardened runtime"
-  [[ "$rights" != *get-task-allow* ]] || stop "$a can be debugged by anyone (get-task-allow)"
-done
+# Read whole before looking: with pipefail, a grep that stops early makes the answer wrong.
+facts="$(codesign -d --verbose=2 "$APP" 2>&1)"; rights="$(codesign -d --entitlements - "$APP" 2>/dev/null)"
+[[ "$facts" = *"(runtime)"* ]] || stop "$APP has no hardened runtime"
+[[ "$rights" != *get-task-allow* ]] || stop "$APP can be debugged by anyone (get-task-allow)"
+[[ -z "$(find "$APP/Contents" -name "*.app")" ]] || stop "another app is inside $APP"
 [[ "$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist")" = "$VERSION" ]] || stop "the app says another version"
 for f in speaker.mlmodelc/weights/weight.bin LICENSE THIRD_PARTY_NOTICES.md AppIcon.icns; do
   [[ -s "$APP/Contents/Resources/$f" ]] || stop "$f is missing in the app"
@@ -72,10 +71,7 @@ if [[ $TRIAL = 0 ]]; then
 fi
 
 echo "==> the disk image"
-mkdir "$STAGE/image"
-ditto "$APP" "$STAGE/image/Fasty.app"
-ln -s /Applications "$STAGE/image/Applications"
-hdiutil create -quiet -volname Fasty -srcfolder "$STAGE/image" -format UDZO -ov "$OUT/$NAME.dmg"
+scripts/make-dmg.sh "$APP" "$OUT/$NAME.dmg"
 
 if [[ $TRIAL = 0 ]]; then
   codesign --timestamp --sign "$ID" "$OUT/$NAME.dmg"
@@ -91,3 +87,6 @@ fi
 hdiutil verify -quiet "$OUT/$NAME.dmg"
 (cd "$OUT" && shasum -a 256 "$NAME.dmg" | tee "$NAME.dmg.sha256")
 echo "==> $OUT/$NAME.dmg ($(du -h "$OUT/$NAME.dmg" | cut -f1 | tr -d ' '))"
+
+# The copies it was made from would show up in Spotlight beside the installed Fasty.
+rm -rf build/Fasty.app build/FastyFixture.app

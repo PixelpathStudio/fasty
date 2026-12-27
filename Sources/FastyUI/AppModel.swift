@@ -375,10 +375,12 @@ public final class AppModel: ObservableObject {
     /// Something is explained on the stage now.
     @Published public private(set) var stageShown = false
     @Published public var hotkeyFailures: [Hotkey] = []
-    @Published public var selfTestReport: String?
+    /// What the quick test found so far, one result a line of its card.
+    @Published public var selfTest: [SelfTestResult] = []
     @Published public var selfTestRunning = false
-    /// An instruction the self-test shows while it waits for the user (e.g. "press any key").
-    @Published public var selfTestPrompt: String?
+    /// The quick test's practice card, and where its controls are.
+    @Published public var practice = Practice()
+    public let practiceSpots = PracticeSpots()
     /// A question from Fasty waiting for the user's answer (shown as a card in the HUD).
     @Published public var pendingQuestion: PendingQuestion? {
         didSet {
@@ -458,6 +460,8 @@ public final class AppModel: ObservableObject {
     public let mic = MicMeter()
     public var stop: () -> Void = {}
     public var requestPermission: (PermissionKind) -> Void = { _ in }
+    /// The permissions macOS was asked for once: it shows its question only the first time.
+    @Published public var askedPermissions: Set<PermissionKind> = []
     public var openPermissionSettings: (PermissionKind) -> Void = { _ in }
     public var saveAPIKey: (String) -> Bool = { _ in false }
     public var deleteAPIKey: () -> Void = {}
@@ -871,8 +875,8 @@ public final class AppModel: ObservableObject {
 
     // MARK: Voice enrolment
 
-    /// The microphone level while you read an enrolment sentence, 0…1 (set by the app).
-    @Published public var enrolmentLevel: Double = 0
+    /// What the microphone hears while you read the set-up passage (set by the app).
+    @Published public var enrolment = EnrolmentMeter()
     /// The set-up card is open: the always-visible icon waits until it is done.
     @Published public var setupShowing = false
 

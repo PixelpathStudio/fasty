@@ -14,22 +14,34 @@ public final class SetupWindows {
         self.model = model
     }
 
-    public func showOnboarding() {
+    /// Where setup was left: macOS restarts Fasty for some permissions, and setup goes on there.
+    static let place = "dev.fasty.setupStep.v1"
+
+    /// Opens at `step`, or where it was left, or at the beginning.
+    public func showOnboarding(at named: OnboardingStep? = nil) {
         if onboarding == nil {
             let model = self.model
+            let defaults = UserDefaults.standard
+            let left = (defaults.object(forKey: Self.place) as? Int).flatMap(OnboardingStep.init)
             let view = OnboardingView(model: model, finish: { [weak self] in
+                defaults.removeObject(forKey: Self.place)
                 // Done once: the card does not come back at launch, and the icon appears.
                 model.settings.showOnboardingAtLaunch = false
                 model.settingsChanged(model.settings)
                 self?.onboarding?.close()
+            }, step: named ?? left ?? .hello, moved: { step in
+                if model.settings.showOnboardingAtLaunch { defaults.set(step.rawValue, forKey: Self.place) }
             })
             let w = makeWindow(title: "Welcome to Fasty", view: view, size: NSSize(width: 600, height: 640))
             onboarding = w
-            closeObserver = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
+            closeObserver = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { [weak self] _ in
                 // The window may close on the voice step: its set-up ends with it.
                 MainActor.assumeIsolated {
                     model.setupShowing = false
                     model.voiceEnroller?().cancel(.onboarding)
+                    // The next time it opens, it opens where it is needed.
+                    self?.onboarding = nil
+                    if let o = self?.closeObserver { NotificationCenter.default.removeObserver(o) }
                 }
             }
         }
@@ -76,7 +88,7 @@ public final class SetupWindows {
 /// First run, with Fasty: Hello → Permissions → Key → Self-test → Your setup → Your voice → One
 /// breath → Done. Your voice is for "Just talk" and is skipped with "Hold ⌥Space". One breath
 /// teaches talking to Fasty (realtime X4 part 2).
-enum OnboardingStep: Int, CaseIterable {
+public enum OnboardingStep: Int, CaseIterable, Sendable {
     case hello, permissions, key, selfTest, setup, voice, breath, done
 
     var title: String {
@@ -84,7 +96,7 @@ enum OnboardingStep: Int, CaseIterable {
         case .hello: "Hello"
         case .permissions: "Permissions"
         case .key: "Key"
-        case .selfTest: "Self-test"
+        case .selfTest: "Quick test"
         case .setup: "Your setup"
         case .voice: "Your voice"
         case .breath: "One breath"
@@ -105,16 +117,17 @@ struct OnboardingView: View {
     @ObservedObject var model: AppModel
     var finish: () -> Void = {}
     @State var step: OnboardingStep = .hello
+    @State var showTests = false
+    var moved: (OnboardingStep) -> Void = { _ in }
     /// A fixed point in the one-breath demo (the gallery); nil plays it.
     var demoMoment: TimeInterval?
     @State private var key = ""
     @State private var keyMessage: String?
-    /// The voice step reads the sentences in place: from the start without a profile, or after "Set up again".
+    /// The voice step reads the passage in place: from the start without a profile, or after "Set up again".
     @State private var enrolling: Bool?
 
     var body: some View {
         VStack(spacing: 0) {
-            progress.padding(.top, 34).padding(.bottom, 8)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     switch step {
@@ -128,7 +141,7 @@ struct OnboardingView: View {
                     case .done: done
                     }
                 }
-                .padding(.horizontal, 36).padding(.vertical, 20)
+                .padding(.horizontal, 40).padding(.top, 44).padding(.bottom, 24)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             footer
@@ -145,7 +158,7 @@ struct OnboardingView: View {
             ForEach(OnboardingStep.allCases, id: \.self) { s in
                 Capsule()
                     .fill(s.rawValue <= step.rawValue ? FastyTheme.primary : FastyTheme.line)
-                    .frame(width: s == step ? 22 : 8, height: 6)
+                    .frame(width: s == step ? 20 : 6, height: 6)
                     .accessibilityHidden(true)
             }
         }
@@ -153,15 +166,20 @@ struct OnboardingView: View {
         .accessibilityLabel("Step \(step.rawValue + 1) of \(OnboardingStep.allCases.count): \(step.title)")
     }
 
+    /// What this step is for has been done; otherwise it can be left for later.
+    var stepDone: Bool {
+        switch step {
+        case .permissions: PermissionRow.kinds.allSatisfy { PermissionRow.state(of: $0, in: model.permissions) == .granted }
+        case .key: model.apiKeyDescription != nil
+        case .selfTest: !model.selfTest.isEmpty && !model.selfTestRunning
+        case .voice: !model.voiceProfiles.isEmpty
+        case .hello, .setup, .breath, .done: true
+        }
+    }
+
     var footer: some View {
-        HStack {
-            Toggle("Show at launch", isOn: Binding(get: { model.settings.showOnboardingAtLaunch }, set: {
-                model.settings.showOnboardingAtLaunch = $0
-                model.settingsChanged(model.settings)
-            }))
-            .toggleStyle(.checkbox)
-            .font(.system(size: 12))
-            .foregroundStyle(FastyTheme.secondary)
+        HStack(spacing: 8) {
+            progress
             Spacer()
             if step != .hello && step != .done {
                 Button("Back") { go(-1) }.buttonStyle(.fasty(.secondary))
@@ -169,12 +187,11 @@ struct OnboardingView: View {
             switch step {
             case .hello: Button("Get started") { go(1) }.buttonStyle(.fasty(.primary)).keyboardShortcut(.defaultAction)
             case .done: Button("Start using Fasty", action: finish).buttonStyle(.fasty(.primary)).keyboardShortcut(.defaultAction)
-            case .voice where model.voiceProfiles.isEmpty:
-                Button("Skip for now") { go(1) }.buttonStyle(.fasty(.secondary)).keyboardShortcut(.defaultAction)
+            case _ where !stepDone: Button("Skip for now") { go(1) }.buttonStyle(.fasty(.secondary))
             default: Button("Continue") { go(1) }.buttonStyle(.fasty(.primary)).keyboardShortcut(.defaultAction)
             }
         }
-        .padding(.horizontal, 24).frame(height: 64)
+        .padding(.horizontal, 40).frame(height: 64)
         .background(FastyTheme.raised)
         .overlay(alignment: .top) { Rectangle().fill(FastyTheme.line).frame(height: 1) }
     }
@@ -182,11 +199,12 @@ struct OnboardingView: View {
     func go(_ d: Int) {
         guard let next = step.moved(by: d, justTalk: model.settings.listeningMode == .handsFree) else { return }
         withAnimation(FastyTheme.Motion.settle) { step = next }
+        moved(next)
     }
 
     func heading(_ mood: FastyMood, _ title: String, _ subtitle: String) -> some View {
         HStack(alignment: .center, spacing: 16) {
-            CharacterView(mood: mood, size: 64)
+            CharacterView(mood: mood, size: 64, echo: true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(FastyTheme.title(24)).tracking(-0.4)
                 Text(subtitle).font(.system(size: 13)).foregroundStyle(FastyTheme.secondary)
@@ -201,7 +219,7 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 22) {
             HStack {
                 Spacer()
-                SpeakingCharacter(mood: .ready, size: 150, echo: true, activity: model.speech)
+                SpeakingCharacter(mood: .ready, size: 140, echo: true, activity: model.speech)
                 Spacer()
             }
             .padding(.top, 8)
@@ -216,14 +234,14 @@ struct OnboardingView: View {
                 pillar("eye", "In plain sight", "Every step shows on screen. Every line of my code is open.")
                 pillar("hand.raised", "You drive", "Touch the mouse or keyboard and I let go. Stop is always one click away.")
             }
-            Text("Next: a few permissions, your OpenAI key, and a quick test. About two minutes.")
+            Text("Setting up takes about three minutes. Have your OpenAI key ready.")
                 .font(.system(size: 12)).foregroundStyle(FastyTheme.secondary)
         }
     }
 
     func pillar(_ icon: String, _ title: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(FastyTheme.flashText)
+            Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(FastyTheme.primary)
                 .frame(width: 30, height: 30)
                 .background(RoundedRectangle(cornerRadius: FastyTheme.Radius.small).fill(FastyTheme.raised))
             VStack(alignment: .leading, spacing: 1) {
@@ -234,36 +252,31 @@ struct OnboardingView: View {
     }
 
     var permissions: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            heading(model.mode == .full ? .done : .asking, "Permissions",
-                    "You switch each one on in System Settings. Fasty never changes these settings itself.")
+        VStack(alignment: .leading, spacing: 20) {
+            heading(stepDone ? .done : .asking, "Permissions",
+                    "Click Allow and macOS asks you. If a list opens, Fasty is already in it: just switch it on.")
             VStack(spacing: 0) {
-                ForEach(Array([PermissionKind.accessibility, .postEvents, .inputMonitoring, .screenRecording, .microphone, .speechRecognition].enumerated()), id: \.offset) { i, p in
-                    if i > 0 { Rectangle().fill(FastyTheme.line).frame(height: 1) }
-                    PermissionRow(kind: p, state: model.permissions[p] ?? .unknown,
+                ForEach(Array(PermissionRow.kinds.enumerated()), id: \.offset) { i, p in
+                    if i > 0 { Rectangle().fill(FastyTheme.line).frame(height: 1).padding(.leading, 48) }
+                    PermissionRow(kind: p, state: PermissionRow.state(of: p, in: model.permissions),
+                                  asked: model.askedPermissions.contains(p),
                                   request: { model.requestPermission(p) },
                                   open: { model.openPermissionSettings(p) })
-                        .padding(.vertical, 10).padding(.horizontal, 14)
+                        .padding(.vertical, 12).padding(.horizontal, 16)
                 }
             }
             .background(RoundedRectangle(cornerRadius: FastyTheme.Radius.medium).fill(FastyTheme.raised))
             .overlay(RoundedRectangle(cornerRadius: FastyTheme.Radius.medium).strokeBorder(FastyTheme.line))
-            HStack(spacing: 8) {
-                Circle().fill(model.mode == .full ? FastyTheme.done : (model.mode == .unavailable ? FastyTheme.stop : FastyTheme.ember)).frame(width: 8, height: 8)
-                Text("Mode now: \(modeText)").font(.system(size: 12, weight: .semibold))
-            }
             if !model.grantMismatches.isEmpty {
                 Text("Not working although allowed: \(model.grantMismatches.map(\.displayName).joined(separator: ", ")). \(AppModel.signatureMismatchHint)")
                     .font(.system(size: 12)).foregroundStyle(FastyTheme.emberText)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Screen Recording, Input Monitoring and Accessibility changes may need Fasty to be restarted.")
-                Text("The first time a video plays through your speakers, macOS asks whether Fasty may record system audio. Allow it: Fasty takes the video's sound out of what the microphone hears, so a video is never taken for you. Nothing is recorded or kept.")
-                Text("macOS asks from time to time to confirm that Fasty may record the screen. If you don't, Fasty tells you under the notch; turn it back on in System Settings › Privacy & Security › Screen & System Audio Recording.")
-                Text("If System Settings shows Fasty as allowed but Fasty says a permission isn't working, remove Fasty from that list with the minus button and add it again. This happens after an update changes the app's signature.")
+            VStack(alignment: .leading, spacing: 8) {
+                Text("macOS may ask to quit and reopen Fasty. Setup then goes on right here.")
+                Text("The first time a video plays, macOS also asks about system audio. Allow it, so that Fasty never takes the video for you. Nothing is recorded or kept.")
             }
-            .font(.system(size: 11)).foregroundStyle(FastyTheme.secondary)
+            .font(.system(size: 12)).foregroundStyle(FastyTheme.secondary)
             .fixedSize(horizontal: false, vertical: true)
             if !model.hotkeyFailures.isEmpty {
                 Text("These hotkeys are taken by another app: \(model.hotkeyFailures.map(\.rawValue).joined(separator: ", ")).")
@@ -275,30 +288,38 @@ struct OnboardingView: View {
     var keyStep: some View {
         VStack(alignment: .leading, spacing: 16) {
             heading(model.apiKeyDescription == nil ? .asking : .done, "Your OpenAI key",
-                    "Fasty thinks with OpenAI's model, using your own key.")
+                    "Fasty thinks with OpenAI's model. You use your own key and pay OpenAI directly.")
             if let d = model.apiKeyDescription {
                 HStack {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(FastyTheme.done)
-                    Text("Key found (\(d)).").font(.system(size: 13))
+                    Text("Your key is saved (\(d)).").font(.system(size: 13))
                     Spacer()
-                    Button("Remove from Keychain") { model.deleteAPIKey() }.buttonStyle(.fasty(.secondary, compact: true))
+                    Button("Remove") { model.deleteAPIKey() }.buttonStyle(.fasty(.secondary, compact: true))
                 }
                 .padding(12)
                 .background(RoundedRectangle(cornerRadius: FastyTheme.Radius.medium).fill(FastyTheme.raised))
             }
-            HStack(spacing: 8) {
-                SecureField("sk-…", text: $key)
+            if model.apiKeyDescription == nil {
+              HStack(spacing: 8) {
+                SecureField("Paste your key: sk-…", text: $key)
                     .textFieldStyle(.plain)
                     .font(FastyTheme.mono(13))
                     .padding(.horizontal, 10).frame(height: 34)
                     .background(RoundedRectangle(cornerRadius: FastyTheme.Radius.small).fill(FastyTheme.raised))
                     .overlay(RoundedRectangle(cornerRadius: FastyTheme.Radius.small).strokeBorder(FastyTheme.line))
                 Button("Save") {
-                    keyMessage = model.saveAPIKey(key) ? "Saved." : "Could not save the key."
+                    keyMessage = model.saveAPIKey(key) ? nil : "The key could not be saved in the Keychain. Try again."
                     key = ""
                 }
                 .buttonStyle(.fasty(.primary))
                 .disabled(key.isEmpty)
+              }
+              HStack(spacing: 4) {
+                Text("No key yet?").foregroundStyle(FastyTheme.secondary)
+                Link("Create one on OpenAI's website", destination: URL(string: "https://platform.openai.com/api-keys")!)
+                    .foregroundStyle(FastyTheme.listening)
+              }
+              .font(.system(size: 12))
             }
             if let keyMessage { Text(keyMessage).font(.system(size: 12)).foregroundStyle(FastyTheme.secondary) }
             VStack(alignment: .leading, spacing: 8) {
@@ -306,7 +327,7 @@ struct OnboardingView: View {
                 Text(SettingsText.cost)
                     .font(.system(size: 12)).foregroundStyle(FastyTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Stepper(String(format: "Stop for the day at $%.0f", model.settings.dailySpendCeiling), value: Binding(
+                Stepper(String(format: "Daily limit: $%.0f", model.settings.dailySpendCeiling), value: Binding(
                     get: { model.settings.dailySpendCeiling },
                     set: { model.settings.dailySpendCeiling = $0; model.settingsChanged(model.settings) }), in: 1...200, step: 1)
                     .font(.system(size: 13))
@@ -315,51 +336,51 @@ struct OnboardingView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: FastyTheme.Radius.medium).fill(FastyTheme.raised))
             .overlay(RoundedRectangle(cornerRadius: FastyTheme.Radius.medium).strokeBorder(FastyTheme.line))
-            Text("It's stored in your login Keychain on this Mac only, never shown again and never written to logs. You can also set OPENAI_API_KEY in the environment.")
-                .font(.system(size: 11)).foregroundStyle(FastyTheme.secondary)
+            Text("The key stays in this Mac's Keychain. Only OpenAI ever gets it.")
+                .font(.system(size: 12)).foregroundStyle(FastyTheme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     var selfTest: some View {
         VStack(alignment: .leading, spacing: 16) {
-            heading(model.selfTestRunning ? .working : (model.selfTestReport == nil ? .ready : .done), "Self-test",
-                    "Watch Fasty work in its own test window before it touches your apps.")
-            Text("Fasty opens its test window (FastyFixture), reads it, ticks a checkbox and types into its Name field, asks you to press a key, takes one screenshot and makes one small API call. It acts only on the test window.")
-                .font(.system(size: 12)).foregroundStyle(FastyTheme.secondary)
+            heading(model.selfTestRunning ? .working : (model.selfTest.isEmpty ? .ready : (testPassed ? .done : .asking)), "Quick test",
+                    "Watch Fasty work right here before it touches your apps.")
+            Text("Fasty does all of it by itself, in a few seconds. Leave the mouse and keyboard alone while it works.")
+                .font(.system(size: 13)).foregroundStyle(FastyTheme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(model.selfTestRunning ? "Running…" : "Run self-test") { model.runSelfTest() }
+            PracticeCard(model: model)
+            HStack(spacing: 14) {
+                Button { model.runSelfTest() } label: {
+                    HStack(spacing: 6) {
+                        if testPassed { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)) }
+                        Text(model.selfTestRunning ? "Testing…" : (model.selfTest.isEmpty ? "Start the test" : "Test again"))
+                    }
+                }
                 .buttonStyle(.fasty(.primary))
                 .disabled(model.selfTestRunning)
-            if let prompt = model.selfTestPrompt {
-                HStack(spacing: 8) {
-                    Image(systemName: "keyboard").foregroundStyle(FastyTheme.ink)
-                    Text(prompt).font(.system(size: 13, weight: .semibold)).foregroundStyle(FastyTheme.ink)
+                if !model.selfTest.isEmpty, !model.selfTestRunning {
+                    let checks = model.selfTest
+                    Text("\(checks.count { $0.passed }) of \(checks.count) tests passed").font(.system(size: 13, weight: .semibold))
+                    Button("See details") { showTests = true }
+                        .buttonStyle(.plain).font(.system(size: 13)).underline().foregroundStyle(FastyTheme.secondary)
                 }
-                .padding(10)
-                .background(RoundedRectangle(cornerRadius: FastyTheme.Radius.small).fill(FastyTheme.energy))
             }
-            if let r = model.selfTestReport {
-                Text(r).font(FastyTheme.mono(11)).textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: FastyTheme.Radius.medium).fill(FastyTheme.raised))
-            }
+            .sheet(isPresented: $showTests) { SelfTestDetails(results: model.selfTest) { showTests = false } }
         }
     }
+
+    var testPassed: Bool { !model.selfTestRunning && !model.selfTest.isEmpty && model.selfTest.allSatisfy(\.passed) }
 
     /// "Just talk" with the 30-second voice set-up as one step (realtime plan X4 part 1). Skipping
     /// keeps hands-free working, acting when you finish a sentence (decision 6.4).
     var voice: some View {
         VStack(alignment: .leading, spacing: 16) {
             heading(model.voiceProfiles.isEmpty ? .listening : .done, "Your voice",
-                    "So I only act on your voice. Read a few short sentences, about 30 seconds. Kept on this Mac.")
+                    model.voiceProfiles.isEmpty ? "Read this aloud once, so I act only on your voice and not on the TV. It stays on this Mac." : "I act only on your voice now, not on the TV or other people.")
             if let enroller = model.voiceEnroller, enrolling ?? model.voiceProfiles.isEmpty {
                 EnrolmentView(model: model, enroller: enroller(), embedded: true)
-                    .padding(16)
-                    .background(RoundedRectangle(cornerRadius: FastyTheme.Radius.medium).fill(FastyTheme.raised))
-                    .overlay(RoundedRectangle(cornerRadius: FastyTheme.Radius.medium).strokeBorder(FastyTheme.line))
+                    .padding(.top, 4)
                     .onAppear { if enrolling == nil { enrolling = true } }
             } else {
                 HStack {
@@ -377,12 +398,6 @@ struct OnboardingView: View {
                 .padding(12)
                 .background(RoundedRectangle(cornerRadius: FastyTheme.Radius.medium).fill(FastyTheme.raised))
             }
-            VStack(alignment: .leading, spacing: 8) {
-                Text("With your voice set up, Fasty acts only on you, not on the TV or people talking near you, and can open what you ask for while you're still talking.")
-                Text("Skip it and “Just talk” still works: Fasty waits until you finish each sentence before it does anything, and while sound plays it leaves sending, deleting and paying to you. Set it up any time in Settings › Your voice.")
-            }
-            .font(.system(size: 12)).foregroundStyle(FastyTheme.secondary)
-            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -425,30 +440,29 @@ struct OnboardingView: View {
                 shortcut("Esc Esc", "Stop at once. Or press ⌃⌥Esc, or click Fasty while it works.")
                 shortcut("Mouse", "Move it or type to take over; Fasty pauses.")
             }
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Good to know").font(.system(size: 12, weight: .semibold))
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Good to know").font(.system(size: 14, weight: .semibold))
                 ForEach(Self.limits, id: \.self) { l in
-                    Text("· " + l).font(.system(size: 11)).foregroundStyle(FastyTheme.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Circle().fill(FastyTheme.secondary).frame(width: 5, height: 5).offset(y: -3).accessibilityHidden(true)
+                        Text(l).font(.system(size: 13)).foregroundStyle(FastyTheme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
+            .padding(.top, 4)
             if model.mode != .full || model.apiKeyDescription == nil {
                 Text(model.apiKeyDescription == nil ? "Fasty still needs your OpenAI key." : "Some permissions are still off; Fasty shows which under the notch.")
-                    .font(.system(size: 12)).foregroundStyle(FastyTheme.emberText)
+                    .font(.system(size: 12)).foregroundStyle(FastyTheme.text)
             }
-            Text("Tip: try Fasty first in a separate macOS user account.").font(.system(size: 11)).foregroundStyle(FastyTheme.secondary)
         }
     }
 
     /// Known limits of this version (conversation plan section 10).
     static let limits = [
-        "Without your voice set up, Fasty acts when you finish a sentence, never while you're still talking, and while sound plays it won't send, delete or pay from speech.",
-        "Audio from a TV or a phone on speaker can sound like a person. Set up your voice so only you start things.",
-        "Fasty doesn't hear you while it speaks, unless you turn on “Hear me while Fasty speaks” in Settings.",
-        "Fasty works only in windows you can see: with more than one, it places them side by side, and typing waits until you pause.",
-        "Requests for a set time work (“in an hour…”, “remind me at 5…”); repeats and “when it finishes” don't yet.",
-        "Fasty understands one language: your Mac's.",
-        "Telling what you want needs your OpenAI key or Apple Intelligence; without either, only plain requests about this Mac run.",
+        "It can make mistakes, like any AI. Check what matters.",
+        "It works in windows you can see, with the Mac awake and unlocked.",
+        "It understands one language: your Mac's.",
     ]
 
     func shortcut(_ key: String, _ text: String) -> some View {
@@ -461,13 +475,36 @@ struct OnboardingView: View {
         }
     }
 
-    var modeText: String {
-        switch model.mode {
-        case .full: "Full: Fasty can see and act."
-        case .accessibilityOnly: "Accessibility only: no screenshots."
-        case .guideOnly: "Guide only: Fasty can show but not act."
-        case .unavailable: "Unavailable: switch on the permissions above."
+}
+
+/// Every check of the quick test, on request.
+struct SelfTestDetails: View {
+    let results: [SelfTestResult]
+    var close: () -> Void = {}
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Quick test").font(FastyTheme.title(18)).tracking(-0.3)
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(results, id: \.step) { r in
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        SelfTestMark(passed: r.passed)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(r.step.title).fontWeight(.semibold)
+                            Text(r.detail).font(.system(size: 12)).foregroundStyle(FastyTheme.secondary).textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .font(.system(size: 13))
+                }
+            }
+            HStack {
+                Spacer()
+                Button("Close", action: close).buttonStyle(.fasty(.primary)).keyboardShortcut(.defaultAction)
+            }
         }
+        .padding(24).frame(width: 440)
+        .background(FastyTheme.ground).foregroundStyle(FastyTheme.text)
     }
 }
 
@@ -478,10 +515,10 @@ struct OnboardingSetup: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .center, spacing: 16) {
-                CharacterView(mood: .listening, size: 64)
+                CharacterView(mood: .listening, size: 64, echo: true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Your setup").font(FastyTheme.title(24)).tracking(-0.4)
-                    Text("You can change all of this later in Settings.").font(.system(size: 13)).foregroundStyle(FastyTheme.secondary)
+                    Text("Good as it is for most people. You can change it any time in Settings.").font(.system(size: 13)).foregroundStyle(FastyTheme.secondary)
                 }
             }
             HowFastyWorksControls(model: model, apply: { model.settingsChanged(model.settings) })
@@ -508,48 +545,17 @@ struct HowFastyWorksControls: View {
                     .font(.system(size: 11)).foregroundStyle(FastyTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            choice("Where Fasty sits") {
-                Picker("", selection: binding(\.islandPlacement)) {
-                    ForEach(IslandPlacement.choices, id: \.self) { Text($0.title).tag($0) }
-                }
-                .labelsHidden().fixedSize()
-                Text(model.settings.islandPlacement == .dragged
-                     ? "Drag Fasty; it snaps to the nearest corner or edge, remembered for each display."
-                     : "Fasty's icon stays there whenever it's ready. A line of text appears under it when it has something to say.")
-                    .font(.system(size: 11)).foregroundStyle(FastyTheme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 0) {
+                option("Ask before sending, deleting or paying",
+                       model.settings.confirmations == .ask ? "A card asks you first." : "Your request counts as the yes.",
+                       Binding(get: { model.settings.confirmations == .ask }, set: { model.settings.confirmations = $0 ? .ask : .never; apply() }))
+                Rectangle().fill(FastyTheme.line).frame(height: 1).padding(.leading, 16)
+                option("Say answers out loud", "Explanations are always shown on the screen, not spoken.", binding(\.speakReplies))
+                Rectangle().fill(FastyTheme.line).frame(height: 1).padding(.leading, 16)
+                option("Check my words with a second transcript", SettingsText.soundShort, binding(\.secondTranscript))
             }
-            choice("Spoken replies") {
-                Toggle("Fasty says its answers and questions out loud", isOn: binding(\.speakReplies))
-                Text("With the system voice, on this Mac. Fasty's lines move with its voice while it speaks.")
-                    .font(.system(size: 11)).foregroundStyle(FastyTheme.secondary)
-                Text(SettingsText.explanations)
-                    .font(.system(size: 11)).foregroundStyle(FastyTheme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            choice("Ask before sending") {
-                Toggle("Ask before Fasty sends, posts, deletes or pays", isOn: Binding(
-                    get: { model.settings.confirmations == .ask },
-                    set: { model.settings.confirmations = $0 ? .ask : .never; apply() }))
-                Text(model.settings.confirmations == .never
-                     ? "Fasty does what you say without asking, and asks only when it cannot tell what you meant, such as which of two people. When a request was not clearly yours (another voice, or sound playing), it leaves sending, paying and deleting to you. It never solves CAPTCHAs, changes passwords or bypasses security warnings, and never acts in blocked apps and sites."
-                     : "A card asks you before Fasty sends, posts, deletes, pays or changes settings.")
-                    .font(.system(size: 11)).foregroundStyle(FastyTheme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            choice("The sound of your requests") {
-                Toggle("Check my words with a second transcript", isOn: binding(\.secondTranscript))
-                Text(SettingsText.sound)
-                    .font(.system(size: 11)).foregroundStyle(FastyTheme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            // Decision 6.10: off unless you choose it.
-            choice("Help fix mistakes") {
-                Toggle(SpeechInTraces.title, isOn: binding(\.speechInTraces))
-                Text(SpeechInTraces.explanation)
-                    .font(.system(size: 11)).foregroundStyle(FastyTheme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            .background(RoundedRectangle(cornerRadius: FastyTheme.Radius.medium).fill(FastyTheme.raised))
+            .overlay(RoundedRectangle(cornerRadius: FastyTheme.Radius.medium).strokeBorder(FastyTheme.line))
         }
         .font(.system(size: 13))
     }
@@ -558,44 +564,81 @@ struct HowFastyWorksControls: View {
         Binding(get: { model.settings[keyPath: path] }, set: { model.settings[keyPath: path] = $0; apply() })
     }
 
+    func option(_ title: String, _ detail: String, _ on: Binding<Bool>) -> some View {
+        Toggle(isOn: on) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.system(size: 13, weight: .semibold))
+                Text(detail).font(.system(size: 12)).foregroundStyle(FastyTheme.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .toggleStyle(.switch).controlSize(.small)
+        .padding(16)
+    }
+
     func choice<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.system(size: 13, weight: .semibold))
             content()
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: FastyTheme.Radius.medium).fill(FastyTheme.raised))
         .overlay(RoundedRectangle(cornerRadius: FastyTheme.Radius.medium).strokeBorder(FastyTheme.line))
     }
 }
 
+/// One permission with one button: it asks macOS first, which also puts Fasty in the list in
+/// System Settings, and after that opens the list.
 struct PermissionRow: View {
+    /// What setup asks for. Clicking and typing come with Accessibility: one switch in macOS, one row.
+    static let kinds: [PermissionKind] = [.accessibility, .inputMonitoring, .screenRecording, .microphone, .speechRecognition]
+
+    static func state(of p: PermissionKind, in all: [PermissionKind: PermissionState]) -> PermissionState {
+        let own = all[p] ?? .unknown
+        guard p == .accessibility, own == .granted else { return own }
+        return all[.postEvents] ?? .unknown
+    }
+
+    enum Next: Equatable { case ask, openSettings }
+
+    /// macOS shows its question once. After that only the list in System Settings helps. For the
+    /// microphone and speech macOS says itself whether it has asked.
+    static func next(_ p: PermissionKind, state: PermissionState, asked: Bool) -> Next {
+        switch p {
+        case .microphone, .speechRecognition: state == .denied ? .openSettings : .ask
+        case .accessibility, .postEvents, .inputMonitoring, .screenRecording: asked ? .openSettings : .ask
+        }
+    }
+
     let kind: PermissionKind
     let state: PermissionState
+    var asked = false
     let request: () -> Void
     let open: () -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        let next = Self.next(kind, state: state, asked: asked)
+        HStack(alignment: .center, spacing: 14) {
             Image(systemName: state == .granted ? "checkmark.circle.fill" : "circle")
-                .font(.system(size: 16))
+                .font(.system(size: 18))
                 .foregroundStyle(state == .granted ? FastyTheme.done : FastyTheme.secondary)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(kind.displayName).font(.system(size: 13, weight: .semibold))
-                Text(PermissionText.why(kind)).font(.system(size: 11)).foregroundStyle(FastyTheme.secondary)
-                if state != .granted {
-                    Text(PermissionText.without(kind)).font(.system(size: 11)).foregroundStyle(FastyTheme.emberText)
-                }
+                Text(state != .granted && next == .openSettings ? "Switch Fasty on in the list, then come back here." : PermissionText.why(kind))
+                    .font(.system(size: 12)).foregroundStyle(FastyTheme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer()
-            if state != .granted {
-                Button("Ask", action: request).buttonStyle(.fasty(.secondary, compact: true))
-                Button("Open Settings", action: open).buttonStyle(.fasty(.primary, compact: true))
-            } else {
+            Spacer(minLength: 12)
+            if state == .granted {
                 Text("On").font(.system(size: 12, weight: .semibold)).foregroundStyle(FastyTheme.done)
+            } else if next == .ask {
+                Button("Allow", action: request).buttonStyle(.fasty(.primary, compact: true)).accessibilityLabel("Allow \(kind.displayName)")
+            } else {
+                Button("Open Settings", action: open).buttonStyle(.fasty(.primary, compact: true)).accessibilityLabel("Open Settings for \(kind.displayName)")
             }
         }
+        .frame(minHeight: 36)
         .accessibilityElement(children: .contain)
     }
 }
@@ -842,7 +885,7 @@ struct MicMeterRow: View {
             HStack(alignment: .center, spacing: 3) {
                 ForEach(history.indices, id: \.self) { i in
                     Capsule()
-                        .fill(mic.running ? AnyShapeStyle(FastyTheme.energy) : AnyShapeStyle(FastyTheme.line))
+                        .fill(mic.running ? AnyShapeStyle(FastyTheme.primary) : AnyShapeStyle(FastyTheme.line))
                         .frame(width: 4, height: 3 + 25 * history[i])
                 }
             }
@@ -890,7 +933,8 @@ enum SettingsText {
     /// Said before the first request (RELEASE_PLAN 2.4). From the owner's sessions, 25 to 27
     /// December 2026: 28 finished tasks, from 2 cents to about 2 dollars.
     static let cost = "OpenAI bills your key for what Fasty does. A short request costs a few cents; a long one, such as research over many pages, can cost a dollar or more. At the daily limit Fasty stops and says so. Settings shows what was spent today."
-    /// The same words in setup and in Settings.
+    /// In setup: the same fact, short.
+    static let soundShort = "The sound of a request also goes to OpenAI, so names and numbers are understood better. Off: no sound leaves this Mac."
     static let sound = "Speech is recognised on this Mac. Once Fasty takes a request as said to it, the sound of that request also goes to OpenAI for a second, more accurate transcript. Nothing is sent during a call, or when another voice or the Mac\u{2019}s own sound is in it. Off: no sound leaves this Mac, and names and numbers are misheard more often."
     /// Explanations are for the eyes (VISUAL_PLAN 3.1).
     static let explanations = "Explanations are shown, not spoken: Fasty draws on the screen and writes each line under it. While it explains you can say \u{201C}wait\u{201D}, \u{201C}next\u{201D}, \u{201C}go back\u{201D}, \u{201C}again\u{201D} or \u{201C}stop\u{201D}, or ask about it."

@@ -46,8 +46,8 @@ struct EarVoiceAudioTests {
         let url = try SynthVoice.file("Samantha", "[[slnc 1200]] Please open the notes app and start a new list for the weekend.")
         defer { try? FileManager.default.removeItem(at: url) }
         let checker = SpeakerChecker(embedder: SpectralSpeakerEmbedder(), store: VoiceProfileStore(storage: MemoryProfileStorage()))
-        try checker.enrol(samples: VoiceEnrolment.sentences.map { try SynthVoice.samples("Samantha", $0) }, micKind: "other")
-        try checker.enrol(samples: VoiceEnrolment.sentences.map { try SynthVoice.samples("Samantha", $0) }, micKind: "built-in")
+        try checker.enrol(samples: VoiceEnrolment.pieces(SynthVoice.samples("Samantha", VoiceEnrolment.passage)), micKind: "other")
+        try checker.enrol(samples: VoiceEnrolment.pieces(SynthVoice.samples("Samantha", VoiceEnrolment.passage)), micKind: "built-in")
 
         let ear = Ear(locale: Locale(identifier: "en-US"))
         ear.speakerChecker = checker

@@ -536,7 +536,9 @@ public actor Actuator: InputSink {
         let multiline = text.contains("\n") || text.contains("\t")
         // Order (plan 8.2): insert through accessibility at the cursor, then Unicode key events,
         // then paste. A newline is a Return key press (it may submit), so such text is typed.
-        if !multiline, learned != "unicode", learned != "paste", output.insertsThroughAccessibility, let f = focusedElement(), insertAtCursor(f, text) {
+        // Into Fasty's own window (setup's practice field) keys are typed: it never asks itself
+        // through accessibility.
+        if pid != ProcessInfo.processInfo.processIdentifier, !multiline, learned != "unicode", learned != "paste", output.insertsThroughAccessibility, let f = focusedElement(), insertAtCursor(f, text) {
             if let pid { textMethod[pid] = "set" }
             return .ok(detail: "text:set")
         }

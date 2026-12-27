@@ -168,7 +168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    @objc private func onboarding() { controller?.setup.showOnboarding() }
+    @objc private func onboarding() { controller?.setup.showOnboarding(at: .permissions) }
     @objc private func settings() { controller?.setup.showSettings() }
     @objc private func traces() { controller?.model.openTraces() }
 }

@@ -150,7 +150,7 @@ final class SampleTap {
 
 /// Voice set-up, in its own window or in onboarding's voice step. From the moment the step shows
 /// until it closes, whatever the step (reading, between readings, done), Fasty takes no speech as
-/// a request: the sentences are read aloud and some of them sound like requests.
+/// a request: the passage is read aloud and some of it sounds like requests.
 @MainActor
 final class EnrolmentHost: VoiceEnrolling {
     private let enrolment = VoiceEnrolment()
@@ -166,7 +166,7 @@ final class EnrolmentHost: VoiceEnrolling {
         self.model = model
     }
 
-    var sentences: [String] { VoiceEnrolment.sentences }
+    var passage: String { VoiceEnrolment.passage }
     var micKind: String { MicPicker.defaultInput()?.name ?? ear.micKind }
     /// Where set-up shows now: the capture holds while it shows anywhere.
     private var places: Set<VoiceSetupPlace> = []
@@ -177,22 +177,23 @@ final class EnrolmentHost: VoiceEnrolling {
         if was { tap.capture(true) }
     }
 
-    func startReading(_ index: Int) async {
-        if index == 0 { enrolment.reset() }
+    func startReading() async {
         enrolment.startReading()
+        model.enrolment = EnrolmentMeter()
         let e = enrolment
         let model = self.model
         tap.sink = { s in
             e.feed(s)
             let rms = sqrt(s.reduce(0) { $0 + $1 * $1 } / Float(max(1, s.count)))
-            model.enrolmentLevel = min(1, Double(rms) * 8)
+            let p = e.progress()
+            model.enrolment = EnrolmentMeter(level: min(1, Double(rms) * 8), heard: p.heard, over: p.over)
         }
     }
 
-    func stopReading(_ index: Int) async -> Bool {
+    func stopReading() async -> Bool {
         tap.sink = nil
-        model.enrolmentLevel = 0
-        return enrolment.stopReading() >= 2
+        model.enrolment = EnrolmentMeter()
+        return enrolment.stopReading()
     }
 
     /// The profile is built off the main thread: the Ear's events keep flowing meanwhile.
@@ -207,7 +208,7 @@ final class EnrolmentHost: VoiceEnrolling {
     /// and once it shows nowhere, requests are heard again.
     func cancel(_ place: VoiceSetupPlace) {
         tap.sink = nil
-        model.enrolmentLevel = 0
+        model.enrolment = EnrolmentMeter()
         enrolment.reset()
         guard places.remove(place) != nil, places.isEmpty else { return }
         tap.capture(false)

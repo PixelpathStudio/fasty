@@ -6,6 +6,7 @@ import FastyUI
 //
 //   swift run fasty-gallery [output-dir]          → PNGs and index.html (default build/gallery)
 //   swift run fasty-gallery --iconset <dir>       → AppIcon.iconset for iconutil
+//   swift run fasty-gallery --install <dir>       → the picture behind the install window
 MainActor.assumeIsolated {
     _ = NSApplication.shared
     NSApp.setActivationPolicy(.prohibited)
@@ -18,6 +19,8 @@ MainActor.assumeIsolated {
         } else if args.first == "--stage", args.count >= 2 {
             // Only what is drawn on the screen, to judge its look quickly.
             try FastyGallery.renderStage(to: URL(fileURLWithPath: args[1]))
+        } else if args.first == "--install", args.count >= 2 {
+            try FastyGallery.renderInstall(to: URL(fileURLWithPath: args[1]))
         } else if args.first == "--iconset", args.count >= 2 {
             try FastyGallery.renderIconSet(to: URL(fileURLWithPath: args[1]))
             print("wrote \(args[1])")

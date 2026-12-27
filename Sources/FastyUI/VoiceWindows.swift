@@ -13,16 +13,16 @@ public enum VoiceSetupPlace: Sendable, Hashable {
     case window, onboarding
 }
 
-/// Records the user's voice for the speaker check: three sentences, about 20 seconds.
+/// Records the user's voice for the speaker check: one short passage, about 25 seconds.
 @MainActor
 public protocol VoiceEnrolling: AnyObject {
-    /// The sentences to read, in order (three).
-    var sentences: [String] { get }
-    /// Start recording sentence `index`. The app feeds `AppModel.enrolmentLevel` meanwhile.
-    func startReading(_ index: Int) async
-    /// Stop recording sentence `index`. Returns whether there was enough clear voice.
-    func stopReading(_ index: Int) async -> Bool
-    /// Build the voice profile from the sentences. Returns whether it worked.
+    /// The passage to read aloud, once.
+    var passage: String { get }
+    /// Start recording. The app keeps `AppModel.enrolment` current meanwhile.
+    func startReading() async
+    /// Stop recording. Returns whether there was enough clear voice.
+    func stopReading() async -> Bool
+    /// Build the voice profile from the reading. Returns whether it worked.
     func finish() async -> Bool
     /// The microphone the profile is for ("MacBook Pro Microphone", "AirPods Pro").
     var micKind: String { get }
@@ -32,6 +32,22 @@ public protocol VoiceEnrolling: AnyObject {
     /// The set-up closed in `place`, whatever it was doing: stop any recording, and once it shows
     /// nowhere, give the microphone back and hear requests again.
     func cancel(_ place: VoiceSetupPlace)
+}
+
+/// The reading so far.
+public struct EnrolmentMeter: Equatable, Sendable {
+    /// The microphone level, 0…1.
+    public var level: Double
+    /// How much of the voice it needs has been heard, 0…1.
+    public var heard: Double
+    /// You have read enough and stopped talking.
+    public var over: Bool
+
+    public init(level: Double = 0, heard: Double = 0, over: Bool = false) {
+        self.level = level
+        self.heard = heard
+        self.over = over
+    }
 }
 
 /// One sampled decision from the learning days.
@@ -231,7 +247,7 @@ public final class VoiceWindows {
 
     public func showEnrolment(_ enroller: VoiceEnrolling) {
         enrolment?.close()
-        enrolment = Self.window(title: "Set up your voice", size: NSSize(width: 520, height: 440),
+        enrolment = Self.window(title: "Set up your voice", size: NSSize(width: 520, height: 660),
                                 view: EnrolmentView(model: model, enroller: enroller, close: { [weak self] in self?.enrolment?.close() }))
         enrolmentCloseObserver.map(NotificationCenter.default.removeObserver)
         enrolmentCloseObserver = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: enrolment,
@@ -285,7 +301,7 @@ struct VoiceWindowHeader: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
-            CharacterView(mood: mood, size: 48)
+            CharacterView(mood: mood, size: 60, echo: true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(FastyTheme.title(20)).tracking(-0.3)
                 Text(subtitle).font(.system(size: 12)).foregroundStyle(FastyTheme.secondary)
@@ -295,24 +311,7 @@ struct VoiceWindowHeader: View {
     }
 }
 
-/// Dots for progress through a few steps.
-struct StepDots: View {
-    var count: Int
-    var current: Int
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(0..<count, id: \.self) { i in
-                Capsule().fill(i <= current ? FastyTheme.primary : FastyTheme.line)
-                    .frame(width: i == current ? 18 : 7, height: 6)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(min(current + 1, count)) of \(count)")
-    }
-}
-
-/// A live level: bars that rise with the voice, yellow to orange all the way across.
+/// A live level: bars that rise with the voice.
 struct LevelMeter: View {
     var level: Double
     var active: Bool
@@ -322,7 +321,7 @@ struct LevelMeter: View {
             ForEach(0..<24, id: \.self) { i in
                 let on = active && Double(i) / 24 < level
                 RoundedRectangle(cornerRadius: 1.5)
-                    .fill(on ? AnyShapeStyle(FastyTheme.energy) : AnyShapeStyle(FastyTheme.line))
+                    .fill(on ? AnyShapeStyle(FastyTheme.primary) : AnyShapeStyle(FastyTheme.line))
                     .frame(width: 5, height: 6 + 14 * abs(sin(Double(i) * 0.7)))
             }
         }
@@ -343,7 +342,6 @@ struct EnrolmentView: View {
     /// Inside onboarding's voice step: no header, frame or window buttons of its own, and
     /// leaving the step mid-way gives the microphone back.
     var embedded = false
-    @State var index = 0
     @State var phase: Phase = .ready
 
     var body: some View {
@@ -354,84 +352,94 @@ struct EnrolmentView: View {
         } else {
             content
                 .padding(.horizontal, 30).padding(.top, 40).padding(.bottom, 24)
-                .frame(width: 520, height: 440, alignment: .topLeading)
+                .frame(width: 520, height: 660, alignment: .topLeading)
                 .background(FastyTheme.ground)
                 .foregroundStyle(FastyTheme.text)
         }
     }
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(spacing: 24) {
             if !embedded {
                 VoiceWindowHeader(mood: phase == .done ? .done : (phase == .recording ? .listening : .ready),
                                   title: "Set up your voice",
-                                  subtitle: "Read \(enroller.sentences.count) short sentences, about 30 seconds. Fasty then acts only on your voice. Kept on this Mac.")
+                                  subtitle: "Read this aloud once, so Fasty acts only on your voice. It stays on this Mac.")
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if phase == .done {
-                done
-            } else if phase == .failed {
-                Text("That didn't work. Try again somewhere quieter.")
-                    .font(.system(size: 13)).foregroundStyle(FastyTheme.emberText)
-            } else {
-                reading
-            }
-            if !embedded { Spacer(minLength: 0) }
-            HStack {
-                StepDots(count: max(1, enroller.sentences.count), current: phase == .done ? enroller.sentences.count : index)
-                Spacer()
-                footerButtons
+            if phase == .done { done } else { reading }
+            if !embedded {
+                Spacer(minLength: 0)
+                HStack {
+                    Spacer()
+                    if phase == .done {
+                        Button("Done", action: close).buttonStyle(.fasty(.primary)).keyboardShortcut(.defaultAction)
+                    } else {
+                        Button("Not now", action: close).buttonStyle(.fasty(.quiet))
+                    }
+                }
             }
         }
-    }
-
-    private var sentence: String {
-        enroller.sentences.indices.contains(index) ? enroller.sentences[index] : ""
+        // You stopped talking after the passage: no second click needed.
+        .onChange(of: model.enrolment.over) { _, over in if over, phase == .recording { toggle() } }
     }
 
     private var reading: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Sentence \(index + 1) of \(enroller.sentences.count) · \(enroller.micKind)")
-                .font(.system(size: 11, weight: .semibold)).foregroundStyle(FastyTheme.secondary)
-            Text("“\(sentence)”")
-                .font(.system(size: 20, weight: .medium)).tracking(-0.2)
+        VStack(spacing: 32) {
+            Text(enroller.passage)
+                .font(.system(size: 17, weight: .medium)).tracking(-0.1).lineSpacing(6)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(18)
+                .padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: FastyTheme.Radius.medium).fill(FastyTheme.raised))
                 .overlay(RoundedRectangle(cornerRadius: FastyTheme.Radius.medium)
-                    .strokeBorder(phase == .recording ? AnyShapeStyle(FastyTheme.energy) : AnyShapeStyle(FastyTheme.line),
+                    .strokeBorder(phase == .recording ? AnyShapeStyle(FastyTheme.secondary) : AnyShapeStyle(FastyTheme.line),
                                   lineWidth: phase == .recording ? 1.5 : 1))
-            HStack(spacing: 14) {
-                Button(action: toggle) {
-                    ZStack {
-                        Circle().fill(phase == .recording ? FastyTheme.stop : FastyTheme.primary).frame(width: 44, height: 44)
-                        if phase == .recording {
-                            RoundedRectangle(cornerRadius: 3).fill(.white).frame(width: 14, height: 14)
-                        } else {
-                            Circle().fill(phase == .ready || phase == .retry ? FastyTheme.stop : FastyTheme.secondary).frame(width: 16, height: 16)
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
-                .disabled(phase == .checking || phase == .finishing)
-                .accessibilityLabel(phase == .recording ? "Stop" : "Record")
-                VStack(alignment: .leading, spacing: 4) {
-                    LevelMeter(level: model.enrolmentLevel, active: phase == .recording)
-                    Text(statusText).font(.system(size: 12))
-                        .foregroundStyle(phase == .retry ? FastyTheme.emberText : FastyTheme.secondary)
+            // The bars keep their place before and after, so nothing moves when you click.
+            VStack(spacing: 0) {
+                recordButton
+                LevelMeter(level: model.enrolment.level, active: phase == .recording).padding(.top, 24)
+                Text(statusText).font(.system(size: 13)).multilineTextAlignment(.center)
+                    .foregroundStyle(phase == .retry || phase == .failed ? FastyTheme.text : FastyTheme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 20)
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    /// The one button, with a ring that fills as enough of your voice is heard.
+    private var recordButton: some View {
+        Button(action: toggle) {
+            ZStack {
+                Circle().stroke(FastyTheme.line, lineWidth: 4)
+                Circle().trim(from: 0, to: phase == .recording ? model.enrolment.heard : 0)
+                    .stroke(FastyTheme.primary, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(.linear(duration: 0.2), value: model.enrolment.heard)
+                Circle().fill(FastyTheme.primary).padding(6)
+                if phase == .checking || phase == .finishing {
+                    Image(systemName: "ellipsis").font(.system(size: 20, weight: .semibold)).foregroundStyle(FastyTheme.onPrimary)
+                } else {
+                    Image(systemName: phase == .recording ? "stop.fill" : "mic.fill")
+                        .font(.system(size: 22, weight: .semibold)).foregroundStyle(FastyTheme.onPrimary)
                 }
             }
+            .frame(width: 72, height: 72)
+            .contentShape(Circle())
         }
+        .buttonStyle(.plain)
+        .disabled(phase == .checking || phase == .finishing)
+        .accessibilityLabel(phase == .recording ? "Stop" : "Start reading")
     }
 
     private var statusText: String {
         switch phase {
-        case .ready: "Press record, read the sentence in your normal voice, then stop."
-        case .recording: "Listening… press stop when you finish."
-        case .checking: "Checking…"
-        case .retry: "That was too short or too quiet. Try that one again."
-        case .finishing: "Making your voice profile…"
-        case .done, .failed: ""
+        case .ready: "Click, then read it in your normal voice."
+        case .recording: "Listening. It finishes when you stop reading."
+        case .checking, .finishing: "Learning your voice…"
+        case .retry: "That was too short or too quiet. Click and read it once more."
+        case .failed: "That didn't work. Try again somewhere quieter."
+        case .done: ""
         }
     }
 
@@ -449,36 +457,17 @@ struct EnrolmentView: View {
         .background(RoundedRectangle(cornerRadius: FastyTheme.Radius.medium).fill(FastyTheme.raised))
     }
 
-    /// In onboarding the step's own buttons go on or skip; only "Try again" is this view's.
-    @ViewBuilder private var footerButtons: some View {
-        switch phase {
-        case .done: if !embedded { Button("Done", action: close).buttonStyle(.fasty(.primary)).keyboardShortcut(.defaultAction) }
-        case .failed:
-            if !embedded { Button("Close", action: close).buttonStyle(.fasty(.secondary)) }
-            Button("Try again") { index = 0; phase = .ready }.buttonStyle(.fasty(.primary))
-        default: if !embedded { Button("Not now", action: close).buttonStyle(.fasty(.quiet)) }
-        }
-    }
-
     private func toggle() {
-        let i = index
         if phase == .recording {
             phase = .checking
             Task {
-                let ok = await enroller.stopReading(i)
-                model.enrolmentLevel = 0
-                guard ok else { phase = .retry; return }
-                if i + 1 < enroller.sentences.count {
-                    index = i + 1
-                    phase = .ready
-                } else {
-                    phase = .finishing
-                    phase = await enroller.finish() ? .done : .failed
-                }
+                guard await enroller.stopReading() else { phase = .retry; return }
+                phase = .finishing
+                phase = await enroller.finish() ? .done : .failed
             }
         } else {
             phase = .recording
-            Task { await enroller.startReading(i) }
+            Task { await enroller.startReading() }
         }
     }
 }
@@ -631,7 +620,7 @@ struct TestRecorderView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: FastyTheme.Radius.medium).fill(FastyTheme.raised))
                 .overlay(RoundedRectangle(cornerRadius: FastyTheme.Radius.medium)
-                    .strokeBorder(recording ? AnyShapeStyle(FastyTheme.energy) : AnyShapeStyle(FastyTheme.line), lineWidth: recording ? 1.5 : 1))
+                    .strokeBorder(recording ? AnyShapeStyle(FastyTheme.secondary) : AnyShapeStyle(FastyTheme.line), lineWidth: recording ? 1.5 : 1))
                 HStack(spacing: 10) {
                     Button("Back") { move(-1) }.buttonStyle(.fasty(.secondary, compact: true)).disabled(index == 0 || recording)
                     Button(recording ? "Stop" : "Record") { toggle(p) }

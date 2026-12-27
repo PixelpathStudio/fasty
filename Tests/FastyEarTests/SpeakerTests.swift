@@ -123,7 +123,7 @@ struct SpeakerTests {
         #expect(perSecond < .milliseconds(30))
     }
 
-    /// Each voice enrolled on the three onboarding sentences, then scored on five other lines:
+    /// Each voice enrolled on the set-up passage, then scored on five other lines:
     /// its own lines must score above every other voice's.
     @Test(.enabled(if: SynthVoice.available(me) && others.contains(where: SynthVoice.available)))
     func sameVoiceIsCloserThanOtherVoices() throws {
@@ -132,7 +132,7 @@ struct SpeakerTests {
         var centroid: [String: [Float]] = [:]
         var lines: [String: [[Float]]] = [:]
         for v in voices {
-            let enrol = try VoiceEnrolment.sentences.map { try #require(e.embed(SynthVoice.samples(v, $0))) }
+            let enrol = try VoiceEnrolment.pieces(SynthVoice.samples(v, VoiceEnrolment.passage)).map { try #require(e.embed($0)) }
             centroid[v] = SpeakerEmbedders.normalized((0..<enrol[0].count).map { i in enrol.reduce(0) { $0 + $1[i] } })
             lines[v] = try SynthVoice.lines.map { try #require(e.embed(SynthVoice.samples(v, $0))) }
         }
@@ -159,7 +159,7 @@ struct SpeakerTests {
         var centroid: [String: [Float]] = [:]
         var lines: [String: [[Float]]] = [:]
         for v in voices {
-            let enrol = try VoiceEnrolment.sentences.map { try #require(e.embed(SynthVoice.samples(v, $0))) }
+            let enrol = try VoiceEnrolment.pieces(SynthVoice.samples(v, VoiceEnrolment.passage)).map { try #require(e.embed($0)) }
             centroid[v] = SpeakerEmbedders.normalized((0..<enrol[0].count).map { i in enrol.reduce(0) { $0 + $1[i] } })
             lines[v] = try SynthVoice.lines.map { try #require(e.embed(SynthVoice.samples(v, $0))) }
         }
@@ -184,9 +184,9 @@ struct SpeakerTests {
     func checkerClassifiesEnrolledAndOtherVoices() throws {
         let checker = SpeakerChecker(embedder: SpectralSpeakerEmbedder(), store: VoiceProfileStore(storage: MemoryProfileStorage()))
         #expect(checker.check(try SynthVoice.samples(Self.me, SynthVoice.lines[3]), micKind: "built-in") == .unknown)
-        let readings = try VoiceEnrolment.sentences.map { try SynthVoice.samples(Self.me, $0) }
+        let readings = VoiceEnrolment.pieces(try SynthVoice.samples(Self.me, VoiceEnrolment.passage))
         let profile = try checker.enrol(samples: readings, micKind: "built-in")
-        #expect(profile.count == VoiceEnrolment.sentences.count)
+        #expect(profile.count == readings.count && readings.count >= 3)
         var scores: [String] = []
         for line in SynthVoice.lines {
             let x = try SynthVoice.samples(Self.me, line)
@@ -215,7 +215,7 @@ struct SpeakerTests {
     func adaptationMovesTheProfileAndIgnoresOtherVoices() throws {
         let store = VoiceProfileStore(storage: MemoryProfileStorage())
         let checker = SpeakerChecker(embedder: SpectralSpeakerEmbedder(), store: store)
-        try checker.enrol(samples: VoiceEnrolment.sentences.map { try SynthVoice.samples(Self.me, $0) }, micKind: "built-in")
+        try checker.enrol(samples: VoiceEnrolment.pieces(SynthVoice.samples(Self.me, VoiceEnrolment.passage)), micKind: "built-in")
         let before = try #require(store.load(micKind: "built-in"))
         #expect(checker.adapt(samples: try SynthVoice.samples(Self.me, SynthVoice.lines[1]), micKind: "built-in"))
         let after = try #require(store.load(micKind: "built-in"))
@@ -254,11 +254,30 @@ struct SpeakerTests {
         let en = VoiceEnrolment()
         en.startReading()
         en.feed([Float](repeating: 0, count: 16000 * 6))
-        #expect(en.stopReading() < 2)
-        #expect(en.readings.isEmpty)
+        #expect(en.progress().heard == 0 && !en.progress().over)
+        #expect(!en.stopReading())
         let checker = SpeakerChecker(embedder: SpectralSpeakerEmbedder(), store: VoiceProfileStore(storage: MemoryProfileStorage()))
         #expect(throws: SpeakerError.tooLittleVoice) { try en.finish(checker: checker, micKind: "built-in") }
-        #expect(VoiceEnrolment.sentences.count == 5)  // about 30 seconds (listening redesign 3.1)
+    }
+
+    /// One reading: it is over by itself once there is enough voice and then a pause, not at a
+    /// pause before that, and its pieces hold the whole recording.
+    @Test func oneReadingEndsByItself() {
+        func voice(_ s: Double) -> [Float] { (0..<Int(16000 * s)).map { 0.2 * sin(Float($0) * 0.08) } }
+        func quiet(_ s: Double) -> [Float] { [Float](repeating: 0, count: Int(16000 * s)) }
+        let en = VoiceEnrolment()
+        en.startReading()
+        en.feed(voice(5) + quiet(2.5))
+        #expect(!en.progress().over && abs(en.progress().heard - 0.5) < 0.05)
+        en.feed(voice(7))
+        #expect(!en.progress().over && en.progress().heard == 1, "still reading")
+        en.feed(quiet(2))
+        #expect(en.progress().over)
+        #expect(en.stopReading())
+        let all = voice(5) + quiet(2.5) + voice(7) + quiet(2)
+        let pieces = VoiceEnrolment.pieces(all)
+        #expect(pieces.count == 4 && pieces.flatMap { $0 } == all)
+        #expect(pieces.allSatisfy { abs(LogMelFrontEnd.voiceSeconds($0) - 3) < 0.2 })
     }
 }
 

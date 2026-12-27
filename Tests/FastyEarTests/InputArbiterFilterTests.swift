@@ -33,6 +33,20 @@ struct InputArbiterFilterTests {
         return (leases.lastUserInput != nil, pre)
     }
 
+    /// What the quick test reads instead of asking you to press a key.
+    @Test("Fasty's own key presses are counted as heard, and never taken for yours; yours are not counted as its own")
+    func ownKeysAreHeard() throws {
+        let a = InputArbiter()
+        let key = try #require(CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: true))
+        a.handleListen(type: .keyDown, event: key)
+        #expect(a.ownKeysHeard == 0)
+        let yours = try #require(a.lastCountedAction())
+        key.setIntegerValueField(.eventSourceUserData, value: fastyEventTag)
+        a.handleListen(type: .keyDown, event: key)
+        #expect(a.ownKeysHeard == 1)
+        #expect(a.lastCountedAction() == yours, "not taken for yours")
+    }
+
     @Test("Fasty's hotkeys, typing in its own field and clicks on its windows are not your input")
     func fastysOwn() async {
         let a = InputArbiter()

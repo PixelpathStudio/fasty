@@ -208,9 +208,9 @@ struct LogMelFrontEnd: Sendable {
         return energyDB.map { $0 > top - 35 && $0 > -65 }
     }
 
-    /// Seconds of voice in 16 kHz samples.
-    static func voiceSeconds(_ samples: [Float]) -> Double {
-        guard samples.count >= window else { return 0 }
+    /// Which frames of 16 kHz samples carry voice.
+    static func voiced(_ samples: [Float]) -> [Bool] {
+        guard samples.count >= window else { return [] }
         let count = 1 + (samples.count - window) / hop
         var energy = [Float](repeating: 0, count: count)
         samples.withUnsafeBufferPointer { sp in
@@ -220,8 +220,13 @@ struct LogMelFrontEnd: Sendable {
                 energy[i] = 10 * log10(max(e / Float(window), 1e-12))
             }
         }
-        return Double(voicedMask(energy).filter { $0 }.count) * Double(hop) / Double(sampleRate)
+        return voicedMask(energy)
     }
+
+    static func seconds(_ frames: Int) -> Double { Double(frames) * Double(hop) / Double(sampleRate) }
+
+    /// Seconds of voice in 16 kHz samples.
+    static func voiceSeconds(_ samples: [Float]) -> Double { seconds(voiced(samples).count { $0 }) }
 }
 
 // MARK: Spectral embedder
@@ -662,56 +667,78 @@ public final class SpeakerChecker: @unchecked Sendable {
 
 // MARK: Enrolment
 
-/// Onboarding's three readings (plan 5.3). The app starts a reading, feeds the Ear's 16 kHz
-/// samples (`Ear.onSamples16k`) while the user reads, stops it, and finally enrols.
+/// Voice set-up: one short passage read aloud in one go (plan 5.3). The app starts the reading,
+/// feeds the Ear's 16 kHz samples (`Ear.onSamples16k`), stops it, and enrols. The recording is cut
+/// into pieces, each its own sample of the voice, so the profile rests on several of them.
 public final class VoiceEnrolment: @unchecked Sendable {
-    /// About 6 s each when read aloud, with varied vowels, nasals, fricatives and plosives.
-    public static let sentences = [
-        "The quick brown fox jumps over the lazy dog, then naps beside a warm stone wall all afternoon.",
-        "Please check my calendar for Thursday and move the budget meeting to half past four.",
-        "She sells fresh mangoes, juicy oranges and sweet grapes at the busy market every Sunday morning.",
-        "Open YouTube in the browser, search for the latest cricket highlights, and play the first video.",
-        "Can you write a short note in my Google Doc about today's meeting and send it to the team?",
-    ]
+    /// About 25 s read aloud, with varied vowels, nasals, fricatives and plosives.
+    public static let passage = "Please check my calendar for Thursday and move the budget meeting to half past four. Then open YouTube, search for the latest cricket highlights, and play the first video. The quick brown fox jumps over the lazy dog, while she sells fresh mangoes, juicy oranges and sweet grapes at the busy market every Sunday morning."
+    /// Seconds of voice a profile needs.
+    public static let needed = 10.0
+    /// Seconds of silence after which a reading that has enough voice is over.
+    public static let pause = 1.8
+    /// Seconds of voice in one piece.
+    static let pieceVoice = 3.0
 
     private let lock = NSLock()
     private var current: [Float]?
-    public private(set) var readings: [[Float]] = []
+    private var reading: [Float] = []
 
     public init() {}
 
-    public func startReading() { lock.withLock { current = [] } }
+    public func startReading() { lock.withLock { current = []; reading = [] } }
 
     public func feed(_ samples16k: [Float]) {
         lock.withLock { current?.append(contentsOf: samples16k) }
     }
 
-    /// Ends the reading. Returns the seconds of voice heard; a reading under 2 s of voice is
-    /// dropped and should be read again.
-    @discardableResult
-    public func stopReading() -> Double {
-        let samples: [Float] = lock.withLock {
-            let s = current ?? []
-            current = nil
-            return s
-        }
-        let voiced = LogMelFrontEnd.voiceSeconds(samples)
-        if voiced >= 2 { lock.withLock { readings.append(samples) } }
-        return voiced
+    /// How far the reading is, 0…1 of the voice it needs, and whether it ended by itself: enough
+    /// voice, then a pause.
+    public func progress() -> (heard: Double, over: Bool) {
+        let mask = LogMelFrontEnd.voiced(lock.withLock { current ?? [] })
+        let voice = LogMelFrontEnd.seconds(mask.count { $0 })
+        let quiet = LogMelFrontEnd.seconds(mask.reversed().prefix { !$0 }.count)
+        return (min(1, voice / Self.needed), voice >= Self.needed && quiet >= Self.pause)
     }
 
-    public var isRecording: Bool { lock.withLock { current != nil } }
-    public var done: Bool { lock.withLock { readings.count >= Self.sentences.count } }
+    /// Ends the reading. Whether it had enough voice; one that had not is dropped, to be read again.
+    @discardableResult
+    public func stopReading() -> Bool {
+        lock.withLock {
+            let samples = current ?? []
+            current = nil
+            guard LogMelFrontEnd.voiceSeconds(samples) >= Self.needed else { return false }
+            reading = samples
+            return true
+        }
+    }
 
-    /// Enrols from the readings, then forgets the audio.
+    /// The recording in pieces with equal voice.
+    static func pieces(_ samples: [Float]) -> [[Float]] {
+        let mask = LogMelFrontEnd.voiced(samples)
+        let voice = mask.count { $0 }
+        let count = Int(LogMelFrontEnd.seconds(voice) / pieceVoice)
+        guard count > 1 else { return [samples] }
+        var out: [[Float]] = [], from = 0, seen = 0
+        for (i, v) in mask.enumerated() where v {
+            seen += 1
+            guard out.count < count - 1, seen * count >= voice * (out.count + 1) else { continue }
+            let to = i * LogMelFrontEnd.hop
+            out.append(Array(samples[from..<to]))
+            from = to
+        }
+        out.append(Array(samples[from...]))
+        return out
+    }
+
+    /// Enrols from the reading, then forgets the audio.
     @discardableResult
     public func finish(checker: SpeakerChecker, micKind: String) throws -> VoiceProfile {
-        let r = lock.withLock { readings }
-        defer { lock.withLock { readings = [] } }
-        return try checker.enrol(samples: r, micKind: micKind)
+        let r = lock.withLock { defer { reading = [] }; return reading }
+        return try checker.enrol(samples: Self.pieces(r), micKind: micKind)
     }
 
-    public func reset() { lock.withLock { readings = []; current = nil } }
+    public func reset() { lock.withLock { reading = []; current = nil } }
 }
 
 // MARK: Audio files

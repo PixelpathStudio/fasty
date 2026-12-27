@@ -23,6 +23,13 @@ public enum FastyGallery {
         }
     }
 
+    /// The picture behind the install window, in both sizes a screen may want.
+    public static func renderInstall(to dir: URL) throws {
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try png(InstallBackground(), dark: false, scale: 1).write(to: dir.appendingPathComponent("install.png"))
+        try png(InstallBackground(), dark: false, scale: 2).write(to: dir.appendingPathComponent("install@2x.png"))
+    }
+
     /// Renders all shots into `dir` and writes `index.html` to browse them.
     @discardableResult
     public static func renderAll(to dir: URL) throws -> [Shot] {
@@ -55,12 +62,31 @@ public enum FastyGallery {
             try save("confirmation", "Ask-before-sending card", "5 Overlay and cards", dark: dark) {
                 ConfirmationView(request: GallerySamples.approval, approve: {}, decline: {})
             }
+            // What a new user sees, in order; then the steps once they are done.
             for step in OnboardingStep.allCases {
-                try save("onboarding-\(step.rawValue + 1)-\(step.title.lowercased().replacingOccurrences(of: " ", with: "-"))",
-                         "Onboarding \(step.rawValue + 1) · \(step.title)", "6 Windows", dark: dark, scale: 1.5) {
-                    OnboardingView(model: GallerySamples.onboardingModel(step), step: step, demoMoment: step == .breath ? 2.3 : nil)
-                        .frame(width: 600, height: 640)
+                for after in [false, true] where !after || [.permissions, .key, .selfTest, .voice].contains(step) {
+                    try save("onboarding-\(step.rawValue + 1)-\(step.title.lowercased().replacingOccurrences(of: " ", with: "-"))\(after ? "-after" : "")",
+                             "Setup \(step.rawValue + 1) · \(step.title)\(after ? ", done" : "")", "6 Windows", dark: dark, scale: 1.5) {
+                        OnboardingView(model: GallerySamples.onboardingModel(step, after: after), step: step, demoMoment: step == .breath ? 2.3 : nil)
+                            .frame(width: 600, height: 640)
+                    }
                 }
+            }
+            try save("onboarding-6-your-voice-reading", "Setup 6 · Your voice, reading", "6 Windows", dark: dark, scale: 1.5) {
+                let m = GallerySamples.onboardingModel(.voice, after: false)
+                m.enrolment = EnrolmentMeter(level: 0.62, heard: 0.6)
+                return EnrolmentView(model: m, enroller: GalleryVoice(), embedded: true, phase: .recording)
+                    .padding(40).frame(width: 600).background(FastyTheme.ground).foregroundStyle(FastyTheme.text)
+            }
+            try save("onboarding-4-quick-test-running", "Setup 4 · Quick test, working", "6 Windows", dark: dark, scale: 1.5) {
+                let m = GallerySamples.onboardingModel(.selfTest, after: false)
+                m.selfTestRunning = true
+                m.practice = Practice(ticked: true, text: "Hello fro")
+                m.selfTest = Array(GallerySamples.selfTest.prefix(2))
+                return OnboardingView(model: m, step: .selfTest).frame(width: 600, height: 640)
+            }
+            try save("onboarding-4-quick-test-details", "Setup 4 · Quick test, details", "6 Windows", dark: dark, scale: 1.5) {
+                SelfTestDetails(results: GallerySamples.selfTest)
             }
             try save("settings", "Settings", "6 Windows", dark: dark, scale: 1.5) {
                 SettingsView(model: GallerySamples.model()).frame(width: 560, height: 900)
@@ -91,9 +117,9 @@ public enum FastyGallery {
                     .frame(width: 560, height: 740)
                     .background(FastyTheme.ground)
             }
-            for (name, phase, i) in [("reading", EnrolmentView.Phase.recording, 1), ("retry", .retry, 2), ("done", .done, 2)] {
+            for (name, phase) in [("reading", EnrolmentView.Phase.recording), ("retry", .retry), ("done", .done)] {
                 try save("enrolment-\(name)", "Voice enrolment · \(name)", "8 Smart listening", dark: dark, scale: 1.5) {
-                    EnrolmentView(model: GallerySamples.smartModel { $0.enrolmentLevel = 0.62 }, enroller: GalleryVoice(), index: i, phase: phase)
+                    EnrolmentView(model: GallerySamples.smartModel { $0.enrolment = EnrolmentMeter(level: 0.62, heard: 0.6) }, enroller: GalleryVoice(), phase: phase)
                 }
             }
             try save("shadow-review", "The evening review of the learning days", "8 Smart listening", dark: dark, scale: 1.5) {
@@ -225,18 +251,33 @@ enum GallerySamples {
         }
     }
 
-    static func onboardingModel(_ step: OnboardingStep) -> AppModel {
+    static let selfTest = [
+        SelfTestResult(.permissions, true, "All on, and they work."),
+        SelfTestResult(.box, true, "A real click, in this window."),
+        SelfTestResult(.typing, true, "Real key presses, in this window."),
+        SelfTestResult(.notice, true, "Fasty heard its own typing, so it hears yours and stops when you take over."),
+        SelfTestResult(.screen, true, "One look, 1512 × 982. It was not kept."),
+        SelfTestResult(.openAI, true, "It answered in 0.8 s."),
+    ]
+
+    static func onboardingModel(_ step: OnboardingStep, after: Bool) -> AppModel {
         model { m in
-            if step == .permissions {
-                m.permissions[.screenRecording] = .denied
-                m.permissions[.inputMonitoring] = .notDetermined
+            m.settings.listeningMode = AppSettings().listeningMode
+            if step == .permissions, !after {
+                m.permissions = [.accessibility: .granted, .postEvents: .granted, .inputMonitoring: .denied, .screenRecording: .denied,
+                                 .microphone: .notDetermined, .speechRecognition: .notDetermined]
+                m.askedPermissions = [.accessibility, .inputMonitoring]
                 m.mode = .accessibilityOnly
             }
+            if step == .key, !after { m.apiKeyDescription = nil }
             if step == .voice {
                 m.voiceEnroller = { GalleryVoice() }
+                if after { m.voiceProfiles = ["MacBook Pro Microphone"] }
             }
-            if step == .selfTest {
-                m.selfTestReport = "✓ accessibility: read the test window (14 elements)\n✓ click: ticked \"Remember me\"\n✓ type: wrote \"Fasty\" into Name\n✓ takeover: you pressed a key\n✓ screenshot: 1512 × 982\n✓ API: gpt-6.1-terra answered in 0.8 s"
+            if step == .breath || step == .done { m.voiceProfiles = ["MacBook Pro Microphone"] }
+            if step == .selfTest, after {
+                m.practice = Practice(ticked: true, text: "Hello from Fasty")
+                m.selfTest = selfTest
             }
         }
     }
@@ -794,6 +835,40 @@ struct StickerSheet: View {
 }
 
 /// 1200 × 630, for link previews.
+/// The window a download opens in: Finder puts the app and the Applications folder on it
+/// (scripts/make-dmg.sh holds the same places).
+struct InstallBackground: View {
+    static let size = CGSize(width: 660, height: 420)
+    static let app = CGPoint(x: 175, y: 215), folder = CGPoint(x: 485, y: 215)
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(hex: 0xFFFFFF), Color(hex: 0xEEF2F8)], startPoint: .top, endPoint: .bottom)
+            Path { p in
+                for x in stride(from: 0, through: Self.size.width, by: 30) { p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: Self.size.height)) }
+                for y in stride(from: 0, through: Self.size.height, by: 30) { p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: Self.size.width, y: y)) }
+            }
+            .stroke(Color(hex: 0x9FB2CC, opacity: 0.16), lineWidth: 1)
+            RadialGradient(colors: [.white, .white.opacity(0)], center: UnitPoint(x: 0.5, y: 0.5), startRadius: 40, endRadius: 330)
+            VStack(spacing: 6) {
+                Text("Drag Fasty to Applications").font(.system(size: 24, weight: .semibold)).tracking(-0.5).foregroundStyle(FastyTheme.ink)
+                Text("Then open it from there.").font(.system(size: 13)).foregroundStyle(FastyTheme.steel)
+            }
+            .position(x: Self.size.width / 2, y: 66)
+            // From the app to the folder, clear of both icons.
+            Path { p in
+                p.move(to: CGPoint(x: Self.app.x + 84, y: Self.app.y + 6))
+                p.addQuadCurve(to: CGPoint(x: Self.folder.x - 86, y: Self.folder.y + 6), control: CGPoint(x: Self.size.width / 2, y: Self.app.y - 34))
+                p.move(to: CGPoint(x: Self.folder.x - 107, y: Self.folder.y + 7))
+                p.addLine(to: CGPoint(x: Self.folder.x - 86, y: Self.folder.y + 6))
+                p.addLine(to: CGPoint(x: Self.folder.x - 96, y: Self.folder.y - 13))
+            }
+            .stroke(FastyTheme.energy, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+        }
+        .frame(width: Self.size.width, height: Self.size.height)
+    }
+}
+
 struct SocialCard: View {
     var body: some View {
         HStack(spacing: 40) {
@@ -835,14 +910,10 @@ struct ReadmeHeader: View {
 /// Stands in for the app's enrolment, review and recorder in the gallery.
 @MainActor
 final class GalleryVoice: VoiceEnrolling, ShadowReviewing, TestClipRecording {
-    let sentences = [
-        "Fasty, open the Q3 deck and send it to Martha.",
-        "The quick brown fox jumps over the lazy dog, twice before lunch.",
-        "Add lunch with Rao to my calendar on Friday at one.",
-    ]
+    let passage = "Please check my calendar for Thursday and move the budget meeting to half past four. Then open YouTube, search for the latest cricket highlights, and play the first video. The quick brown fox jumps over the lazy dog, while she sells fresh mangoes, juicy oranges and sweet grapes at the busy market every Sunday morning."
     let micKind = "MacBook Pro Microphone"
-    func startReading(_ index: Int) async {}
-    func stopReading(_ index: Int) async -> Bool { true }
+    func startReading() async {}
+    func stopReading() async -> Bool { true }
     func finish() async -> Bool { true }
     func begin(_ place: VoiceSetupPlace) {}
     func cancel(_ place: VoiceSetupPlace) {}
