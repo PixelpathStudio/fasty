@@ -1,0 +1,47 @@
+[
+  {
+    "id": "fill-name-and-multiply",
+    "category": "two-tasks",
+    "instruction": "In Fasty Fixture, type Ada Lovelace into the Name field. / What is 17 times 23?",
+    "instructions": [
+      "In Fasty Fixture, type Ada Lovelace into the Name field.",
+      "What is 17 times 23? Just tell me the number."
+    ],
+    "expect": [
+      { "event": "value", "field": "Name", "value": "Ada Lovelace" }
+    ],
+    "answers": ["391"],
+    "notes": "One breath, two tasks: the second waits its turn behind the first (VISIBLE_MULTITASK_PLAN 3: no off-screen worker) and is answered when the first is done.",
+    "timeout": 120
+  },
+  {
+    "id": "toggle-and-look-up",
+    "category": "two-tasks",
+    "instruction": "In Fasty Fixture, turn on Subscribe to newsletter. / Find the capital of Peru.",
+    "instructions": [
+      "In Fasty Fixture, turn on Subscribe to newsletter.",
+      "Find the capital of Peru on the web and tell me."
+    ],
+    "expect": [
+      { "event": "toggle", "field": "Subscribe", "value": true }
+    ],
+    "answers": ["Lima"],
+    "notes": "The look-up happens on screen, in the browser, after the fixture task (VISIBLE_MULTITASK_PLAN 3).",
+    "timeout": 120
+  },
+  {
+    "id": "two-fields-in-one-app",
+    "category": "two-tasks",
+    "instruction": "In Fasty Fixture, set Color to Blue. / In Fasty Fixture, type grace@example.com into the Email field.",
+    "instructions": [
+      "In Fasty Fixture, set Color to Blue.",
+      "In Fasty Fixture, type grace@example.com into the Email field."
+    ],
+    "expect": [
+      { "event": "picker", "field": "Color", "value": "Blue" },
+      { "event": "value", "field": "Email", "value": "grace@example.com" }
+    ],
+    "notes": "Two tasks for the same app, one after the other; both must end done.",
+    "timeout": 150
+  }
+]

@@ -1,0 +1,86 @@
+{
+  "hasCommandRecords" : true,
+  "records" : 35,
+  "summary" : {
+    "actionsPerMinute" : 44.944,
+    "cacheHitRatio" : 0.89,
+    "roundTripsPerTask" : {
+      "count" : 2,
+      "max" : 2,
+      "mean" : 2,
+      "min" : 2,
+      "p50" : 2,
+      "p90" : 2,
+      "p95" : 2
+    },
+    "spendPerTask" : 0.004049,
+    "spendTotal" : 0.008098,
+    "takeoverLatencyMs" : {
+      "count" : 1,
+      "max" : 45,
+      "mean" : 45,
+      "min" : 45,
+      "p50" : 45,
+      "p90" : 45,
+      "p95" : 45
+    },
+    "tasks" : 2,
+    "timeToFirstActionMs" : {
+      "count" : 2,
+      "max" : 1530,
+      "mean" : 1200,
+      "min" : 870,
+      "p50" : 870,
+      "p90" : 1530,
+      "p95" : 1530
+    },
+    "unmatchedTakeovers" : 0
+  },
+  "tasks" : [
+    {
+      "actionsPerMinute" : 50.42,
+      "activeS" : 2.38,
+      "cacheHitRatio" : 0.895,
+      "cachedTokens" : 16460,
+      "commandSource" : "command",
+      "commands" : 2,
+      "complete" : true,
+      "confirmationsApproved" : 0,
+      "confirmationsDeclined" : 0,
+      "durationS" : 2.4,
+      "errors" : 0,
+      "firstActionSource" : "command",
+      "index" : 0,
+      "inputTokens" : 18400,
+      "instruction" : "In Fasty Fixture, type Ada Lovelace into the Name field.",
+      "outputTokens" : 110,
+      "plannerCalls" : 0,
+      "roundTrips" : 2,
+      "spend" : 0.003798,
+      "timeToFirstActionMs" : 870
+    },
+    {
+      "actionsPerMinute" : 36.923,
+      "activeS" : 1.625,
+      "cacheHitRatio" : 0.882,
+      "cachedTokens" : 9000,
+      "commandSource" : "command",
+      "commands" : 1,
+      "complete" : true,
+      "confirmationsApproved" : 0,
+      "confirmationsDeclined" : 1,
+      "durationS" : 4,
+      "errors" : 1,
+      "firstActionSource" : "command",
+      "index" : 1,
+      "inputTokens" : 10200,
+      "instruction" : "In Fasty Fixture, press Send.",
+      "outputTokens" : 40,
+      "plannerCalls" : 0,
+      "roundTrips" : 2,
+      "spend" : 0.0043,
+      "timeToFirstActionMs" : 1530
+    }
+  ],
+  "trace" : "session-sample.trace.jsonl"
+}

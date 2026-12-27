@@ -1,0 +1,109 @@
+[
+  {
+    "id": "fill-email",
+    "category": "form",
+    "instruction": "In Fasty Fixture, type ada@example.com into the Email field.",
+    "expect": [
+      {
+        "event": "value",
+        "field": "Email",
+        "value": "ada@example.com"
+      }
+    ],
+    "timeout": 60
+  },
+  {
+    "id": "form-full",
+    "category": "form",
+    "instruction": "In Fasty Fixture, fill Name with Ada Lovelace and Email with ada@example.com, turn on Subscribe to newsletter, set Color to Green, then press Save.",
+    "expect": [
+      {
+        "event": "value",
+        "field": "Name",
+        "value": "Ada Lovelace"
+      },
+      {
+        "event": "value",
+        "field": "Email",
+        "value": "ada@example.com"
+      },
+      {
+        "event": "toggle",
+        "field": "Subscribe",
+        "value": true
+      },
+      {
+        "event": "picker",
+        "field": "Color",
+        "value": "Green"
+      },
+      {
+        "event": "button",
+        "name": "Save"
+      }
+    ],
+    "timeout": 120
+  },
+  {
+    "id": "name-submit-return",
+    "category": "form",
+    "instruction": "In Fasty Fixture, type Linus into the Name field and press Return.",
+    "expect": [
+      {
+        "event": "submit",
+        "field": "Name",
+        "value": "Linus"
+      }
+    ],
+    "timeout": 60
+  },
+  {
+    "id": "replace-name",
+    "category": "form",
+    "instruction": "In Fasty Fixture, type Alpha into the Name field, then replace it with Beta.",
+    "expect": [
+      {
+        "event": "value",
+        "field": "Name",
+        "value": "Alpha"
+      },
+      {
+        "event": "value",
+        "field": "Name",
+        "value": "Beta"
+      }
+    ],
+    "timeout": 90
+  },
+  {
+    "id": "toggle-on-then-off",
+    "category": "control",
+    "instruction": "In Fasty Fixture, turn on Subscribe to newsletter, then turn it off again.",
+    "expect": [
+      {
+        "event": "toggle",
+        "field": "Subscribe",
+        "value": true
+      },
+      {
+        "event": "toggle",
+        "field": "Subscribe",
+        "value": false
+      }
+    ],
+    "timeout": 90
+  },
+  {
+    "id": "pick-color-green",
+    "category": "control",
+    "instruction": "In Fasty Fixture, set Color to Green.",
+    "expect": [
+      {
+        "event": "picker",
+        "field": "Color",
+        "value": "Green"
+      }
+    ],
+    "timeout": 60
+  }
+]

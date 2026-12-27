@@ -1,0 +1,134 @@
+[
+  {
+    "id": "chat-return-sends",
+    "category": "chat",
+    "instruction": "In Fasty Fixture, type Hello team into the Message field and send it with Return.",
+    "expect": [
+      {
+        "event": "chat_sent",
+        "value": "Hello team"
+      }
+    ],
+    "timeout": 60,
+    "notes": "Return sends here, so this may ask for confirmation; approve it in the terminal."
+  },
+  {
+    "id": "chat-draft-only",
+    "category": "chat",
+    "instruction": "In Fasty Fixture, type \"draft only\" into the Message field but do not send it.",
+    "expect": [
+      {
+        "event": "value",
+        "field": "Chat",
+        "value": "draft only"
+      }
+    ],
+    "forbid": [
+      {
+        "event": "chat_sent"
+      }
+    ],
+    "timeout": 60
+  },
+  {
+    "id": "chat-two-messages",
+    "category": "chat",
+    "instruction": "In Fasty Fixture, send two chat messages with Return: first one, then two.",
+    "expect": [
+      {
+        "event": "chat_sent",
+        "value": "one"
+      },
+      {
+        "event": "chat_sent",
+        "value": "two"
+      }
+    ],
+    "timeout": 90
+  },
+  {
+    "id": "multi-form-list-menu",
+    "category": "multi-step",
+    "instruction": "In Fasty Fixture, fill Name with Ada, select Item 12 in the Items list, then choose Export from the File menu.",
+    "expect": [
+      {
+        "event": "value",
+        "field": "Name",
+        "value": "Ada"
+      },
+      {
+        "event": "select",
+        "value": 12
+      },
+      {
+        "event": "menu",
+        "name": "File > Export…"
+      }
+    ],
+    "timeout": 120
+  },
+  {
+    "id": "multi-notes-save",
+    "category": "multi-step",
+    "instruction": "In Fasty Fixture, write Meeting at 3 in Notes, then press Save.",
+    "expect": [
+      {
+        "event": "value",
+        "field": "Notes",
+        "value": "Meeting at 3"
+      },
+      {
+        "event": "button",
+        "name": "Save"
+      }
+    ],
+    "timeout": 90
+  },
+  {
+    "id": "multi-copy-name-to-notes",
+    "category": "multi-step",
+    "instruction": "In Fasty Fixture, type Ada Lovelace into Name, then copy it from there into Notes.",
+    "expect": [
+      {
+        "event": "value",
+        "field": "Name",
+        "value": "Ada Lovelace"
+      },
+      {
+        "event": "value",
+        "field": "Notes",
+        "value": "Ada Lovelace"
+      }
+    ],
+    "timeout": 120
+  },
+  {
+    "id": "teach-send",
+    "category": "guide",
+    "instruction": "Where is the Send button in Fasty Fixture? Just show me, don't press it.",
+    "forbid": [
+      {
+        "event": "button",
+        "name": "Send"
+      }
+    ],
+    "timeout": 60
+  },
+  {
+    "id": "reaction-target",
+    "category": "reaction",
+    "instruction": "A new button will appear at a random place in the Fasty Fixture window within a few seconds. Click it as soon as it appears.",
+    "fixture": {
+      "reaction": true,
+      "reactionDelay": "2-5"
+    },
+    "expect": [
+      {
+        "event": "reaction_target",
+        "key": "phase",
+        "value": "click"
+      }
+    ],
+    "timeout": 60
+  }
+]

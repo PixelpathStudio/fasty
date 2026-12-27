@@ -1,0 +1,35 @@
+{"data":{"message":null,"state":"idle"},"kind":"state","t":0.0}
+{"data":{"source":"typed","speculative":false,"text":"In Fasty Fixture, type Ada Lovelace into the Name field."},"kind":"instruction","t":0.1}
+{"data":{"message":null,"state":"planning"},"kind":"state","t":0.12}
+{"data":{"entries":["user","synthetic"],"images":0,"lane":"act"},"kind":"turn.request","t":0.13}
+{"data":{"parsed":["header o1","command click","command type"],"script":"on o1\nclick e3\ntype \"Ada Lovelace\"\n"},"kind":"turn.script","t":0.9}
+{"data":{"context":{"app":"FastyFixture","blocked":[],"bundle":null,"element":{"isDefault":false,"isSecure":false,"label":"Name","role":"AXTextField","subrole":null},"elementAtPoint":null,"focused":null,"host":null,"pixelMode":false,"systemDialog":false},"decision":"allowed","final":"R1","line":"click e3","reasons":[],"tier0":"R1"},"kind":"gate","t":0.95}
+{"data":{"message":null,"state":"acting"},"kind":"state","t":0.96}
+{"data":{"finishedAt":1.01,"line":"click e3","ms":40,"outcome":"ok","startedAt":0.97},"kind":"command","t":1.01}
+{"data":{"context":{"app":"FastyFixture","blocked":[],"bundle":null,"element":{"isDefault":false,"isSecure":false,"label":"Name","role":"AXTextField","subrole":null},"elementAtPoint":null,"focused":null,"host":null,"pixelMode":false,"systemDialog":false},"decision":"allowed","final":"R1","line":"type \"Ada Lovelace\"","reasons":[],"tier0":"R1"},"kind":"gate","t":1.015}
+{"data":{"finishedAt":1.3,"line":"type \"Ada Lovelace\"","ms":280,"outcome":"ok","startedAt":1.02},"kind":"command","t":1.3}
+{"data":{"cached":7500,"id":"resp_1","input":9000,"output":80,"tier":"default","ttfe":0.61},"kind":"turn.completed","t":1.35}
+{"data":{"message":null,"state":"settling"},"kind":"state","t":1.4}
+{"data":{"message":null,"state":"planning"},"kind":"state","t":1.6}
+{"data":{"entries":["tool_output"],"images":0,"lane":"act"},"kind":"turn.request","t":1.61}
+{"data":{"parsed":["command done"],"script":"done \"Typed it.\"\n"},"kind":"turn.script","t":2.3}
+{"data":{"cached":8960,"id":"resp_2","input":9400,"output":30,"tier":"default","ttfe":0.55},"kind":"turn.completed","t":2.4}
+{"data":{"message":null,"state":"idle"},"kind":"state","t":2.5}
+{"data":{"source":"voice","speculative":false,"text":"In Fasty Fixture, press Send."},"kind":"instruction","t":5.0}
+{"data":{"message":null,"state":"planning"},"kind":"state","t":5.02}
+{"data":{"entries":["user","synthetic"],"images":1,"lane":"act"},"kind":"turn.request","t":5.03}
+{"data":{"parsed":["command click"],"script":"click e9\n"},"kind":"turn.script","t":5.8}
+{"data":{"message":"Send?","state":"confirming"},"kind":"state","t":5.85}
+{"data":{"context":{"app":"FastyFixture","blocked":[],"bundle":null,"element":{"isDefault":false,"isSecure":false,"label":"Send","role":"AXButton","subrole":null},"elementAtPoint":null,"focused":null,"host":null,"pixelMode":false,"systemDialog":false},"decision":"declined (declined)","final":"R3","line":"click e9","reasons":[],"tier0":"R3"},"kind":"gate","t":5.86}
+{"data":{"finishedAt":5.87,"line":"click e9","ms":10,"outcome":"declined","startedAt":5.86},"kind":"command","t":5.87}
+{"data":{"cached":9000,"id":"resp_3","input":10200,"output":40,"tier":"priority","ttfe":0.48},"kind":"turn.completed","t":5.9}
+{"data":{"message":null,"state":"planning"},"kind":"state","t":5.95}
+{"data":{"entries":["tool_output"],"images":0,"lane":"act"},"kind":"turn.request","t":5.96}
+{"data":{"parsed":["command click"],"script":"click e4\n"},"kind":"turn.script","t":6.5}
+{"data":{"context":{"app":"FastyFixture","blocked":[],"bundle":null,"element":{"isDefault":false,"isSecure":false,"label":"Show Alert","role":"AXButton","subrole":null},"elementAtPoint":null,"focused":null,"host":null,"pixelMode":false,"systemDialog":false},"decision":"allowed","final":"R1","line":"click e4","reasons":[],"tier0":"R1"},"kind":"gate","t":6.51}
+{"data":{"message":null,"state":"acting"},"kind":"state","t":6.52}
+{"data":{"finishedAt":6.6,"line":"click e4","ms":70,"outcome":"ok","startedAt":6.53},"kind":"command","t":6.6}
+{"data":{"kind":"mouse"},"kind":"takeover","t":6.7}
+{"data":{"message":"You took over.","state":"paused"},"kind":"state","t":6.745}
+{"data":{"message":"cancelled"},"kind":"error","t":6.76}
+{"data":{"message":null,"state":"idle"},"kind":"state","t":9.0}

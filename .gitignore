@@ -1,0 +1,13 @@
+.build/
+.swiftpm/
+build/
+*.app
+*.xcuserstate
+xcuserdata/
+DerivedData/
+.DS_Store
+*.trace.jsonl
+traces/
+.env
+.claude/worktrees/
+!bench/samples/*.trace.jsonl

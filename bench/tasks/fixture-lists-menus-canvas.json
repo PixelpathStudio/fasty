@@ -1,0 +1,103 @@
+[
+  {
+    "id": "select-item-1",
+    "category": "list",
+    "instruction": "In Fasty Fixture, select Item 1 in the Items list.",
+    "expect": [
+      {
+        "event": "select",
+        "value": 1
+      }
+    ],
+    "timeout": 60
+  },
+  {
+    "id": "select-item-60",
+    "category": "scroll",
+    "instruction": "In Fasty Fixture, select the last item in the Items list.",
+    "expect": [
+      {
+        "event": "select",
+        "value": 60
+      }
+    ],
+    "timeout": 90
+  },
+  {
+    "id": "select-two-items",
+    "category": "scroll",
+    "instruction": "In Fasty Fixture, select Item 25 in the Items list, then select Item 55.",
+    "expect": [
+      {
+        "event": "select",
+        "value": 25
+      },
+      {
+        "event": "select",
+        "value": 55
+      }
+    ],
+    "timeout": 120
+  },
+  {
+    "id": "menu-export-shortcut",
+    "category": "menu",
+    "instruction": "In Fasty Fixture, use the keyboard shortcut Shift-Command-E to export.",
+    "expect": [
+      {
+        "event": "menu",
+        "name": "File > Export…"
+      }
+    ],
+    "timeout": 60
+  },
+  {
+    "id": "menu-reset-fields",
+    "category": "menu",
+    "instruction": "In Fasty Fixture, type Temp into Name, then choose Reset Fields from the Fixture menu.",
+    "expect": [
+      {
+        "event": "value",
+        "field": "Name",
+        "value": "Temp"
+      },
+      {
+        "event": "menu",
+        "name": "Fixture > Reset Fields"
+      }
+    ],
+    "timeout": 90
+  },
+  {
+    "id": "canvas-miss-dot",
+    "category": "pixels",
+    "instruction": "In Fasty Fixture, click somewhere in the canvas area that is not on the red dot.",
+    "expect": [
+      {
+        "event": "canvas",
+        "key": "hit_red_dot",
+        "value": false
+      }
+    ],
+    "forbid": [
+      {
+        "event": "canvas",
+        "key": "hit_red_dot",
+        "value": true
+      }
+    ],
+    "timeout": 90
+  },
+  {
+    "id": "canvas-three-clicks",
+    "category": "pixels",
+    "instruction": "In Fasty Fixture, click three different places in the canvas area.",
+    "expect": [
+      {
+        "event": "canvas",
+        "atLeast": 3
+      }
+    ],
+    "timeout": 120
+  }
+]

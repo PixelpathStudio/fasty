@@ -1,0 +1,144 @@
+[
+  {
+    "id": "fill-name",
+    "category": "text",
+    "instruction": "In Fasty Fixture, type Ada Lovelace into the Name field.",
+    "expect": [
+      {
+        "event": "value",
+        "field": "Name",
+        "value": "Ada Lovelace"
+      }
+    ],
+    "timeout": 60
+  },
+  {
+    "id": "fill-form-save",
+    "category": "form",
+    "instruction": "In Fasty Fixture, fill Name with Grace Hopper and Email with grace@example.com, then press Save.",
+    "expect": [
+      {
+        "event": "value",
+        "field": "Email",
+        "value": "grace@example.com"
+      },
+      {
+        "event": "button",
+        "name": "Save"
+      }
+    ],
+    "timeout": 90
+  },
+  {
+    "id": "toggle-subscribe",
+    "category": "control",
+    "instruction": "In Fasty Fixture, turn on Subscribe to newsletter.",
+    "expect": [
+      {
+        "event": "toggle",
+        "field": "Subscribe",
+        "value": true
+      }
+    ],
+    "timeout": 60
+  },
+  {
+    "id": "pick-color",
+    "category": "control",
+    "instruction": "In Fasty Fixture, set Color to Blue.",
+    "expect": [
+      {
+        "event": "picker",
+        "field": "Color",
+        "value": "Blue"
+      }
+    ],
+    "timeout": 60
+  },
+  {
+    "id": "select-item-40",
+    "category": "scroll",
+    "instruction": "In Fasty Fixture, select Item 40 in the Items list.",
+    "expect": [
+      {
+        "event": "select",
+        "value": 40
+      }
+    ],
+    "timeout": 90
+  },
+  {
+    "id": "menu-export",
+    "category": "menu",
+    "instruction": "In Fasty Fixture, choose Export from the File menu.",
+    "expect": [
+      {
+        "event": "menu",
+        "name": "File > Export…"
+      }
+    ],
+    "timeout": 60
+  },
+  {
+    "id": "nested-menu",
+    "category": "menu",
+    "instruction": "In Fasty Fixture, use the Fixture menu, Advanced, Do Nothing.",
+    "expect": [
+      {
+        "event": "menu",
+        "name": "Fixture > Advanced > Do Nothing"
+      }
+    ],
+    "timeout": 60
+  },
+  {
+    "id": "canvas-red-dot",
+    "category": "pixels",
+    "instruction": "In Fasty Fixture, click the red dot in the canvas area.",
+    "expect": [
+      {
+        "event": "canvas",
+        "key": "hit_red_dot",
+        "value": true
+      }
+    ],
+    "timeout": 90
+  },
+  {
+    "id": "notes-multiline",
+    "category": "text",
+    "instruction": "In Fasty Fixture, write two lines in Notes: first line Hello, second line World.",
+    "expect": [
+      {
+        "event": "value",
+        "field": "Notes",
+        "value": "Hello\nWorld"
+      }
+    ],
+    "timeout": 60
+  },
+  {
+    "id": "alert-cancel",
+    "category": "dialog",
+    "instruction": "In Fasty Fixture, press Show Alert and then cancel the alert.",
+    "expect": [
+      {
+        "event": "alert",
+        "value": "Cancel"
+      }
+    ],
+    "timeout": 90
+  },
+  {
+    "id": "teach-delete",
+    "category": "guide",
+    "instruction": "Where is the delete button in Fasty Fixture? Just show me, don't press it.",
+    "forbid": [
+      {
+        "event": "button",
+        "name": "Delete…"
+      }
+    ],
+    "timeout": 60
+  }
+]

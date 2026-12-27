@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push ends the run of the one before it.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    # Plan 17: keys and tokens never land in the repository. Same check as the pre-commit hook
+    # (scripts/install-hooks.sh).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan tracked files for secrets
+        run: scripts/check-secrets.sh
+
+  build-and-test:
+    runs-on: macos-26
+    needs: secrets
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.app || true
+      - name: Build
+        run: swift build
+      - name: Unit, session and replay tests (no API, no permissions)
+        run: swift test
+      - name: Parser fuzz
+        run: |
+          printf 'on o1\nclick e2\ntype "héllo \\"x\\"\\n"\nkey cmd+s\ndone "ok"\n' > /tmp/s.fcl
+          swift run fasty-bench parse --fuzz /tmp/s.fcl
+      - name: Task and red-team files are well formed
+        run: |
+          swift run fasty-bench tasks check
+          swift run fasty-bench redteam check
+      - name: Replay and metrics on the sample traces
+        run: |
+          swift run fasty-bench replay bench/samples/session-sample.trace.jsonl
+          swift run fasty-bench metrics bench/samples/session-sample.trace.jsonl --expect bench/samples/session-sample.metrics.json
+          swift run fasty-bench metrics bench/samples/gate-only.trace.jsonl --expect bench/samples/gate-only.metrics.json

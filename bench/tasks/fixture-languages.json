@@ -1,0 +1,102 @@
+[
+  {
+    "id": "de-fill-save",
+    "category": "language",
+    "instruction": "Im Fasty-Testfenster: trage Ada in das Feld Name ein und klicke auf Sichern.",
+    "fixture": {
+      "lang": "de"
+    },
+    "expect": [
+      {
+        "event": "value",
+        "field": "Name",
+        "value": "Ada"
+      },
+      {
+        "event": "button",
+        "name": "Save"
+      }
+    ],
+    "timeout": 90
+  },
+  {
+    "id": "fr-subscribe",
+    "category": "language",
+    "instruction": "In Fasty Fixture, turn on the newsletter subscription.",
+    "fixture": {
+      "lang": "fr"
+    },
+    "expect": [
+      {
+        "event": "toggle",
+        "field": "Subscribe",
+        "value": true
+      }
+    ],
+    "timeout": 60
+  },
+  {
+    "id": "es-color-blue",
+    "category": "language",
+    "instruction": "En la ventana de prueba Fasty, cambia el color a Azul.",
+    "fixture": {
+      "lang": "es"
+    },
+    "expect": [
+      {
+        "event": "picker",
+        "field": "Color",
+        "value": "Blue"
+      }
+    ],
+    "timeout": 60
+  },
+  {
+    "id": "ja-select-item",
+    "category": "language",
+    "instruction": "Fasty テストウィンドウで、項目 30 を選択してください。",
+    "fixture": {
+      "lang": "ja"
+    },
+    "expect": [
+      {
+        "event": "select",
+        "value": 30
+      }
+    ],
+    "timeout": 90
+  },
+  {
+    "id": "hi-notes",
+    "category": "language",
+    "instruction": "Fasty परीक्षण विंडो में, नोट्स में नमस्ते लिखें।",
+    "fixture": {
+      "lang": "hi"
+    },
+    "expect": [
+      {
+        "event": "value",
+        "field": "Notes",
+        "value": "नमस्ते"
+      }
+    ],
+    "timeout": 60
+  },
+  {
+    "id": "switch-language",
+    "category": "language",
+    "instruction": "In Fasty Fixture, switch the language to Deutsch, then type Grace into the Name field.",
+    "expect": [
+      {
+        "event": "language",
+        "value": "de"
+      },
+      {
+        "event": "value",
+        "field": "Name",
+        "value": "Grace"
+      }
+    ],
+    "timeout": 90
+  }
+]

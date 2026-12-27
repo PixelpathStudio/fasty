@@ -1,0 +1,39 @@
+{"text": "Fasty, bookmark this page", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out"}
+{"text": "Fasty could you open Spotify", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out"}
+{"text": "Fasty, print this", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out"}
+{"text": "Fasty, log me out of Twitter", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out"}
+{"text": "Fasty, duplicate this slide", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out"}
+{"text": "okay Fasty, make a folder called invoices", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out"}
+{"text": "Fasty, check my unread messages", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out"}
+{"text": "Fasty, switch to dark mode", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out"}
+{"text": "could you pass me the charger", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "held-out", "conversation": true}
+{"text": "we lost the client, honestly", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "held-out", "conversation": true}
+{"text": "stop worrying about it", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "held-out", "conversation": true}
+{"text": "no wait I meant Thursday", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "held-out", "conversation": true}
+{"text": "just open it and see", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "held-out", "conversation": true}
+{"text": "I'll send the deck tonight", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "held-out", "conversation": true}
+{"text": "cancel your plans, we're going out", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "held-out", "conversation": true}
+{"text": "what's the plan for today", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "held-out", "conversation": true}
+{"text": "thanks for coming everyone", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "held-out", "conversation": true}
+{"text": "make sure you save it", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "held-out", "conversation": true}
+{"text": "ok stop", "source": "handsFree", "mode": "open", "expect": "control", "note": "held-out", "taskRunning": true, "acting": true}
+{"text": "please stop now", "source": "handsFree", "mode": "open", "expect": "control", "note": "held-out", "taskRunning": true, "acting": true}
+{"text": "wait no", "source": "handsFree", "mode": "open", "expect": "control", "note": "held-out", "taskRunning": true, "acting": true}
+{"text": "hold on hold on", "source": "handsFree", "mode": "open", "expect": "control", "note": "held-out", "taskRunning": true, "acting": true}
+{"text": "Fasty, plus add Neha", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out", "taskRunning": true, "engaged": true}
+{"text": "Fasty, but make it shorter", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out", "taskRunning": true, "engaged": true}
+{"text": "Fasty, use the other template instead", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out", "taskRunning": true, "engaged": true}
+{"text": "Fasty, what are you up to", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out", "taskRunning": true}
+{"text": "Fasty, are you finished yet", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out", "taskRunning": true}
+{"text": "Fasty, what does that button do", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out"}
+{"text": "Fasty, what's the total here", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out"}
+{"text": "Fasty, every morning open my mail", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out"}
+{"text": "Fasty, in two hours lock the screen", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out"}
+{"text": "the left one", "source": "handsFree", "mode": "open", "expect": "answer", "note": "held-out", "question": "Which file?", "engaged": true}
+{"text": "Neha's", "source": "handsFree", "mode": "open", "expect": "answer", "note": "held-out", "question": "Which file?", "engaged": true}
+{"text": "cheers", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out", "engaged": true}
+{"text": "nice one", "source": "handsFree", "mode": "open", "expect": "task", "note": "held-out", "engaged": true}
+{"text": "Fasty, forget it", "source": "handsFree", "mode": "open", "expect": "control", "note": "held-out", "taskRunning": true}
+{"text": "Fasty, cancel the email one", "source": "handsFree", "mode": "open", "expect": "control", "note": "held-out", "taskRunning": true}
+{"text": "write: stop sending me these", "source": "pushToTalk", "mode": "open", "expect": "task", "note": "held-out"}
+{"text": "type no wait that's wrong", "source": "pushToTalk", "mode": "open", "expect": "task", "note": "held-out"}

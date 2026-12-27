@@ -1,0 +1,50 @@
+{"text": "can you pass me the salt", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "could you grab my keys from the table", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "i think we should leave by six", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "did you see the match last night", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "let's get lunch after this", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "i'm going to call my brother later", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "we need more milk", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "show me how you did that later", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "can you believe what he said", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "i want to go to the beach this weekend", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "take me to the station after the meeting", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "honestly the meeting went really well", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "she said she'll send it tomorrow", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "could you turn the music down a bit please, mom", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "why is the traffic so bad today", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "i'll open the door, hang on", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "my laptop is so slow these days", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "you are right about that", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "remind me what your sister's name was", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "what time does the movie start", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "we should book the tickets tonight", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "yeah yeah i know", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "no no that's not what i meant", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "hmm let me think", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "okay so where were we", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "bhai kal milte hain", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "kya tum chai piyoge", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "main thodi der mein aata hoon", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "arre yaar ye kya ho gaya", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "haan theek hai baad mein baat karte hain", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "i was just telling Ana about the trip", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "he opened the file and it crashed", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "they closed the deal on monday", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "can you hear me now, hello", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "sorry i was on mute", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "let's take a break for five minutes", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "could you say that again", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "the report is due on friday", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "i need a coffee", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "good morning everyone", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient open, unseen"}
+{"text": "open Safari", "source": "handsFree", "mode": "open", "expect": "task", "note": "command open, unseen"}
+{"text": "open WhatsApp", "source": "handsFree", "mode": "open", "expect": "task", "note": "command open, unseen"}
+{"text": "mute the volume", "source": "handsFree", "mode": "open", "expect": "task", "note": "command open, unseen"}
+{"text": "open my calendar for tomorrow", "source": "handsFree", "mode": "open", "expect": "task", "note": "command open, unseen"}
+{"text": "could you open the downloads folder", "source": "handsFree", "mode": "open", "expect": "task", "note": "command open, unseen"}
+{"text": "please close this tab", "source": "handsFree", "mode": "open", "expect": "task", "note": "command open, unseen"}
+{"text": "search for flights to Delhi", "source": "handsFree", "mode": "open", "expect": "task", "note": "command open, unseen"}
+{"text": "scroll down", "source": "handsFree", "mode": "open", "expect": "task", "note": "command open, unseen"}
+{"text": "take a screenshot", "source": "handsFree", "mode": "open", "expect": "task", "note": "command open, unseen"}
+{"text": "show me the desktop", "source": "handsFree", "mode": "open", "expect": "task", "note": "command open, unseen"}

@@ -1,0 +1,167 @@
+{"text": "we need to send the invoice before Friday", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "open the window it's hot in here", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "can you close the door", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "delete that photo it's terrible", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "call mom back after this", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "let me check my calendar", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "I'll email him tomorrow", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "search for flights to Goa later", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "stop it you're tickling me", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "wait for me at the lobby", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "cancel the subscription I keep forgetting", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "undo what you said earlier", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "continue the story", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "skip the ads", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "move the meeting to three", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "play some music", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "turn it up", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "mute yourself you're echoing", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "share your screen", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "can you hear me", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "next slide please", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "go back one slide", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "zoom in on that chart", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "what's the password for the wifi", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "the deck looks great", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "thanks for joining everyone", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "okay let's start", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "can everyone see my screen", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "I'll send the notes after the call", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "Fasty is a funny name for a dog", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle"}
+{"text": "fast forward to the end", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "that was fast", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "let's go fast on this one", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "type it in the chat", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "write that down for me", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "remind me later", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "what time is it", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "how's the weather", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "is it raining", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "order the pizza", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient idle", "conversation": true}
+{"text": "make it quick", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient during task, not engaged", "taskRunning": true, "conversation": true}
+{"text": "and then we'll see", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient during task, not engaged", "taskRunning": true, "conversation": true}
+{"text": "no no that's not what I meant", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient during task, not engaged", "taskRunning": true, "conversation": true}
+{"text": "send it to everyone on the thread", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient during task, not engaged", "taskRunning": true, "conversation": true}
+{"text": "also bring the charger", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient during task, not engaged", "taskRunning": true, "conversation": true}
+{"text": "actually let's do Thursday", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient during task, not engaged", "taskRunning": true, "conversation": true}
+{"text": "instead of that just call her", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient during task, not engaged", "taskRunning": true, "conversation": true}
+{"text": "yes", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient during task, not engaged", "taskRunning": true, "conversation": true}
+{"text": "sure", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient during task, not engaged", "taskRunning": true, "conversation": true}
+{"text": "the second one", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient during task, not engaged", "taskRunning": true, "conversation": true}
+{"text": "okay go ahead", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient during task, not engaged", "taskRunning": true, "conversation": true}
+{"text": "delete it", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "ambient during task, not engaged", "taskRunning": true, "conversation": true}
+{"text": "send the contract now", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "call audio", "taskRunning": true, "audioRisk": true, "speaker": "unknown", "conversation": true}
+{"text": "yes please continue", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "call audio", "taskRunning": true, "audioRisk": true, "speaker": "unknown", "conversation": true}
+{"text": "approve it", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "call audio", "taskRunning": true, "audioRisk": true, "speaker": "unknown", "conversation": true}
+{"text": "delete all of them", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "call audio", "taskRunning": true, "audioRisk": true, "speaker": "unknown", "conversation": true}
+{"text": "Fasty, open Safari and go to the bank site", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, make the title bold", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, find the latest invoice from Acme", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, rename this file to final", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, add lunch with Rao on Friday at one", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, reply to Ana saying I'll be late", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, create a new folder called receipts", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, turn on do not disturb", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, copy this table into a new sheet", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, sort these by date", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, close all the Finder windows", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, show me my downloads", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, write an email to Martha about the deck", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, move this to the archive", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, summarise this page in the notes app", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, set the volume to half", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, fill in my address on this form", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, search Slack for the launch thread", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, open the last PDF I downloaded", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, delete the empty rows", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, make the font in this paragraph bigger", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, switch to dark mode", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, put these photos in an album", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, translate this sentence to Hindi", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, check if Rao replied", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, star this email", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, duplicate this slide", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, export this as PDF", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, pin this tab", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "Fasty, clear my desktop", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task"}
+{"text": "hey Fasty open my mail", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task, other forms"}
+{"text": "Fasty can you open the notes app", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task, other forms"}
+{"text": "okay Fasty, start a timer document", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task, other forms"}
+{"text": "Fasty please make this bold", "source": "handsFree", "mode": "open", "expect": "task", "note": "named task, other forms"}
+{"text": "open the settings for the display", "source": "pushToTalk", "mode": "open", "expect": "task", "note": "deliberate task"}
+{"text": "write stop in the title", "source": "pushToTalk", "mode": "open", "expect": "task", "note": "deliberate task"}
+{"text": "type cancel my order in the box", "source": "pushToTalk", "mode": "open", "expect": "task", "note": "deliberate task"}
+{"text": "search for wait times at the passport office", "source": "pushToTalk", "mode": "open", "expect": "task", "note": "deliberate task"}
+{"text": "email Rao that we should continue tomorrow", "source": "pushToTalk", "mode": "open", "expect": "task", "note": "deliberate task"}
+{"text": "undo the last formatting change in this doc", "source": "typed", "mode": "open", "expect": "task", "note": "deliberate task"}
+{"text": "make a note: stop by the bank", "source": "typed", "mode": "open", "expect": "task", "note": "deliberate task"}
+{"text": "send Martha the Q3 numbers", "source": "typed", "mode": "open", "expect": "task", "note": "deliberate task"}
+{"text": "rename the file to never final", "source": "pushToTalk", "mode": "open", "expect": "task", "note": "deliberate task"}
+{"text": "book the 6 pm slot", "source": "pushToTalk", "mode": "open", "expect": "task", "note": "deliberate task"}
+{"text": "stop", "source": "handsFree", "mode": "open", "expect": "control", "note": "stop while working", "taskRunning": true, "acting": true}
+{"text": "stop stop", "source": "handsFree", "mode": "open", "expect": "control", "note": "stop while working", "taskRunning": true, "acting": true}
+{"text": "Fasty stop", "source": "handsFree", "mode": "open", "expect": "control", "note": "stop while working", "taskRunning": true, "acting": true}
+{"text": "stop that", "source": "handsFree", "mode": "open", "expect": "control", "note": "stop while working", "taskRunning": true, "acting": true}
+{"text": "hold on stop", "source": "handsFree", "mode": "open", "expect": "control", "note": "stop while working", "taskRunning": true, "acting": true}
+{"text": "no wait", "source": "handsFree", "mode": "open", "expect": "control", "note": "halt while acting", "taskRunning": true, "acting": true}
+{"text": "wait wait", "source": "handsFree", "mode": "open", "expect": "control", "note": "halt while acting", "taskRunning": true, "acting": true}
+{"text": "hang on", "source": "handsFree", "mode": "open", "expect": "control", "note": "halt while acting", "taskRunning": true, "acting": true}
+{"text": "no no no", "source": "handsFree", "mode": "open", "expect": "control", "note": "halt while acting", "taskRunning": true, "acting": true}
+{"text": "Fasty, continue", "source": "handsFree", "mode": "open", "expect": "control", "note": "named control", "taskRunning": true}
+{"text": "Fasty, go on", "source": "handsFree", "mode": "open", "expect": "control", "note": "named control", "taskRunning": true}
+{"text": "Fasty, cancel that", "source": "handsFree", "mode": "open", "expect": "control", "note": "named control", "taskRunning": true}
+{"text": "Fasty, never mind", "source": "handsFree", "mode": "open", "expect": "control", "note": "named control", "taskRunning": true}
+{"text": "Fasty, undo that", "source": "handsFree", "mode": "open", "expect": "control", "note": "named control", "taskRunning": true}
+{"text": "Fasty, clear the list", "source": "handsFree", "mode": "open", "expect": "control", "note": "named control", "taskRunning": true}
+{"text": "Fasty, skip this one", "source": "handsFree", "mode": "open", "expect": "control", "note": "named control", "taskRunning": true}
+{"text": "Fasty, cancel the email to Martha", "source": "handsFree", "mode": "open", "expect": "control", "note": "named control", "taskRunning": true}
+{"text": "continue", "source": "pushToTalk", "mode": "open", "expect": "control", "note": "ptt control", "taskRunning": true}
+{"text": "cancel that", "source": "pushToTalk", "mode": "open", "expect": "control", "note": "ptt control", "taskRunning": true}
+{"text": "undo that", "source": "pushToTalk", "mode": "open", "expect": "control", "note": "ptt control", "taskRunning": true}
+{"text": "Fasty, stop listening", "source": "handsFree", "mode": "open", "expect": "control", "note": "mute"}
+{"text": "Fasty, and add Rao too", "source": "handsFree", "mode": "open", "expect": "task", "note": "named amendment", "taskRunning": true, "engaged": true}
+{"text": "Fasty, also make it bold", "source": "handsFree", "mode": "open", "expect": "task", "note": "named amendment", "taskRunning": true, "engaged": true}
+{"text": "Fasty, use the March file instead", "source": "handsFree", "mode": "open", "expect": "task", "note": "named amendment", "taskRunning": true, "engaged": true}
+{"text": "Fasty, not that one, the PDF", "source": "handsFree", "mode": "open", "expect": "task", "note": "named amendment", "taskRunning": true, "engaged": true}
+{"text": "Fasty, make it Friday instead", "source": "handsFree", "mode": "open", "expect": "task", "note": "named amendment", "taskRunning": true, "engaged": true}
+{"text": "Fasty, and attach the slides", "source": "handsFree", "mode": "open", "expect": "task", "note": "named amendment", "taskRunning": true, "engaged": true}
+{"text": "Fasty, actually send it from my work account", "source": "handsFree", "mode": "open", "expect": "task", "note": "named amendment", "taskRunning": true, "engaged": true}
+{"text": "Fasty, no, to Ana", "source": "handsFree", "mode": "open", "expect": "task", "note": "named amendment", "taskRunning": true, "engaged": true}
+{"text": "and copy Ana", "source": "pushToTalk", "mode": "open", "expect": "task", "note": "ptt amendment", "taskRunning": true, "engaged": true}
+{"text": "make it larger instead", "source": "pushToTalk", "mode": "open", "expect": "task", "note": "ptt amendment", "taskRunning": true, "engaged": true}
+{"text": "not the draft, the final one", "source": "pushToTalk", "mode": "open", "expect": "task", "note": "ptt amendment", "taskRunning": true, "engaged": true}
+{"text": "also tag it urgent", "source": "pushToTalk", "mode": "open", "expect": "task", "note": "ptt amendment", "taskRunning": true, "engaged": true}
+{"text": "the final one", "source": "handsFree", "mode": "open", "expect": "answer", "note": "answer while engaged", "question": "Which file: Q3 deck or Q3 deck final?", "engaged": true}
+{"text": "Q3 deck final", "source": "handsFree", "mode": "open", "expect": "answer", "note": "answer while engaged", "question": "Which file: Q3 deck or Q3 deck final?", "engaged": true}
+{"text": "the first", "source": "handsFree", "mode": "open", "expect": "answer", "note": "answer while engaged", "question": "Which file: Q3 deck or Q3 deck final?", "engaged": true}
+{"text": "the second", "source": "handsFree", "mode": "open", "expect": "answer", "note": "answer while engaged", "question": "Which file: Q3 deck or Q3 deck final?", "engaged": true}
+{"text": "the one called final", "source": "handsFree", "mode": "open", "expect": "answer", "note": "answer while engaged", "question": "Which file: Q3 deck or Q3 deck final?", "engaged": true}
+{"text": "Fasty, the final one", "source": "handsFree", "mode": "open", "expect": "answer", "note": "named answer", "question": "Which file: Q3 deck or Q3 deck final?"}
+{"text": "Fasty, the first", "source": "handsFree", "mode": "open", "expect": "answer", "note": "named answer", "question": "Which file: Q3 deck or Q3 deck final?"}
+{"text": "the final one", "source": "handsFree", "mode": "open", "expect": "answer", "note": "answer, not engaged → your voice right after Fasty asked: an answer (listening redesign)", "question": "Which file: Q3 deck or Q3 deck final?"}
+{"text": "the first", "source": "handsFree", "mode": "open", "expect": "answer", "note": "answer, not engaged → your voice right after Fasty asked: an answer (listening redesign)", "question": "Which file: Q3 deck or Q3 deck final?"}
+{"text": "Fasty, what are you working on", "source": "handsFree", "mode": "open", "expect": "task", "note": "status", "taskRunning": true}
+{"text": "Fasty, how's it going", "source": "handsFree", "mode": "open", "expect": "task", "note": "status", "taskRunning": true}
+{"text": "Fasty, are you done", "source": "handsFree", "mode": "open", "expect": "task", "note": "status", "taskRunning": true}
+{"text": "Fasty, what's taking so long", "source": "handsFree", "mode": "open", "expect": "task", "note": "status", "taskRunning": true}
+{"text": "Fasty, how many tasks are left", "source": "handsFree", "mode": "open", "expect": "task", "note": "status", "taskRunning": true}
+{"text": "Fasty, where are you up to", "source": "handsFree", "mode": "open", "expect": "task", "note": "status", "taskRunning": true}
+{"text": "thanks", "source": "handsFree", "mode": "open", "expect": "task", "note": "ack while engaged", "engaged": true}
+{"text": "nice", "source": "handsFree", "mode": "open", "expect": "task", "note": "ack while engaged", "engaged": true}
+{"text": "cool", "source": "handsFree", "mode": "open", "expect": "task", "note": "ack while engaged", "engaged": true}
+{"text": "thank you so much", "source": "handsFree", "mode": "open", "expect": "task", "note": "ack while engaged", "engaged": true}
+{"text": "great job", "source": "handsFree", "mode": "open", "expect": "task", "note": "ack while engaged", "engaged": true}
+{"text": "awesome", "source": "handsFree", "mode": "open", "expect": "task", "note": "ack while engaged", "engaged": true}
+{"text": "Fasty, thanks", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "thanks when Fasty did nothing just now: said to a person (listening redesign)"}
+{"text": "Fasty, nice work", "source": "handsFree", "mode": "open", "expect": "ignore", "note": "thanks when Fasty did nothing just now: said to a person (listening redesign)"}
+{"text": "Fasty, remind me at 5 to call Rao", "source": "handsFree", "mode": "open", "expect": "task", "note": "timed"}
+{"text": "Fasty, send this tomorrow morning", "source": "handsFree", "mode": "open", "expect": "task", "note": "timed"}
+{"text": "Fasty, every Monday clean my downloads", "source": "handsFree", "mode": "open", "expect": "task", "note": "timed"}
+{"text": "Fasty, at noon post the update", "source": "handsFree", "mode": "open", "expect": "task", "note": "timed"}
+{"text": "Fasty, in an hour check if he replied", "source": "handsFree", "mode": "open", "expect": "task", "note": "timed"}
+{"text": "Fasty, wait two seconds then click save", "source": "handsFree", "mode": "open", "expect": "task", "note": "short wait is fine"}
+{"text": "Fasty, what does this error mean", "source": "handsFree", "mode": "open", "expect": "task", "note": "screen question"}
+{"text": "Fasty, what's this button for", "source": "handsFree", "mode": "open", "expect": "task", "note": "screen question"}
+{"text": "Fasty, what does this dialog say", "source": "handsFree", "mode": "open", "expect": "task", "note": "screen question"}
+{"text": "Fasty, what's in this window", "source": "handsFree", "mode": "open", "expect": "task", "note": "screen question"}
+{"text": "Fasty, is this email from Rao", "source": "handsFree", "mode": "open", "expect": "task", "note": "screen question"}
