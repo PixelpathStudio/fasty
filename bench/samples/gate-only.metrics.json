@@ -1,5 +1,19 @@
 {
   "hasCommandRecords" : false,
+  "realtime" : {
+    "atPauseSpendShare" : 0,
+    "firstActionMedianS" : null,
+    "gateHitRate" : null,
+    "heldMedianS" : null,
+    "queuedBehindQuestion" : 0,
+    "queuedMedianS" : null,
+    "systemMedianS" : null,
+    "systemP90S" : null,
+    "toTaskMedianS" : null,
+    "turns" : 0,
+    "userWaitMedianS" : null,
+    "wastedCallsPer100Utterances" : null
+  },
   "records" : 31,
   "summary" : {
     "actionsPerMinute" : 44.944,
@@ -54,9 +68,9 @@
       "inputTokens" : 18400,
       "instruction" : "In Fasty Fixture, type Ada Lovelace into the Name field.",
       "outputTokens" : 110,
-      "plannerCalls" : 0,
       "roundTrips" : 2,
       "spend" : 0.003798,
+      "thinkerCalls" : 0,
       "timeToFirstActionMs" : 850
     },
     {
@@ -76,9 +90,9 @@
       "inputTokens" : 10200,
       "instruction" : "In Fasty Fixture, press Send.",
       "outputTokens" : 40,
-      "plannerCalls" : 0,
       "roundTrips" : 2,
       "spend" : 0.0043,
+      "thinkerCalls" : 0,
       "timeToFirstActionMs" : 1510
     }
   ],
