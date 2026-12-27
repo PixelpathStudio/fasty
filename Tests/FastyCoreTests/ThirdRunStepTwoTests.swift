@@ -154,7 +154,7 @@ struct TurnJudgeTests {
     func thePrompt() {
         let p = GateModelInput.instructions
         for s in ["`for_fasty`", "`finished`", "`relation`", "`status`", "\"more_coming\"", "\"no_request_yet\""] { #expect(p.contains(s), "\(s)") }
-        #expect(GateModelInput.version == "2026-12-26.gate.6")
+        #expect(GateModelInput.version == "2026-12-27.gate.7")
         #expect(p.contains("\"answers\"") && p.contains("Never choose \"answers\" when"))
         let input = GateModelInput(utterance: "is it done", dialogue: Dialogue.heading + "\nThe user said: \"x\"", tasks: ["t1 [running] x."],
                                    openQuestion: nil, frontApp: nil, windowTitle: nil, engaged: true)

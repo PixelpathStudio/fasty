@@ -1,24 +1,36 @@
 # Fasty website
 
-A single static page: `index.html`, `styles.css`, `main.js` and `favicon.svg`. There is no build step and nothing to install.
+A single static page with no build step: `index.html`, `styles.css`, `main.js`, `stats.js`, plus `fonts/` and `art/`. It loads nothing from other sites.
 
 ## Preview
 
 ```bash
-python3 -m http.server 8765 --bind 127.0.0.1 --directory website
+python3 -m http.server 8790 --bind 127.0.0.1 --directory website
 ```
 
-Then open http://127.0.0.1:8765.
+Then open http://127.0.0.1:8790.
 
-## Before going live
+## Going live
 
-- The download and GitHub buttons lead to `PixelpathStudio/fasty`: they work once it is public and has a release.
-- The page loads nothing from other sites. The text is set in Geist where it is installed, else in the system font.
-- Add a 1200×630 PNG social image and an `og:image` tag.
+The website is at `fasty.pixelpathstudio.in`, a Cloudflare Worker. The disk images are in its R2 bucket `fasty-downloads`, since a website file may not be over 25 MB there; `cloudflare/worker.js` hands them out under `/download`.
+
+1. `scripts/release.sh` makes the disk image.
+2. `python3 website/update-stats.py` refreshes the commit and star numbers. It uses the public repository when there is one, otherwise this checkout's history (`"source": "local"` in `stats.js`). The page never calls GitHub itself.
+3. `scripts/site.sh` puts what goes online in `build/site`: the page and `latest.json` (Fasty asks for it once a day).
+4. The disk image goes up first, then the website: from then on every Fasty tells about the new version.
+
+```bash
+V=$(cat VERSION)
+wrangler r2 object put "fasty-downloads/Fasty-$V.dmg" --file "build/release/Fasty-$V.dmg" --remote
+wrangler deploy -c website/cloudflare/wrangler.json --var "VERSION:$V"
+```
+
+The GitHub buttons work once `PixelpathStudio/fasty` is public.
 
 ## How it follows the brand
 
-- Light and dark follow the system setting. The button in the header cycles System, Light and Dark, and remembers the choice.
-- On dark, Fasty is white with ink eyes. The yellow-to-orange echo and speaking lines are the same in both modes.
-- The speaking animation is option B: four lines around Fasty follow the voice, each a beat apart. There are no dots or meter bars. "Hear Fasty" uses the browser's own voice; the lines follow its word timing, and the page shows the line as a caption.
-- With Reduce Motion on, nothing plays by itself. The demo shows a still frame and a Play button, and the speaking lines just appear and fade.
+- Light only, on white and cool sky blues. Yellow-to-orange appears only where there is energy.
+- Fasty is drawn in `main.js` from `brand/fasty.svg` and `brand/moods`. Each scene uses the mood the app would show; the body never changes. The puck, the target ring and the speaking sparks match the app.
+- The clouds are our own, made by `art/clouds.py`.
+- Type is Geist and Geist Mono (SIL Open Font License), served from `fonts/`.
+- With Reduce Motion on, nothing plays by itself; scrolling still steps through the demo.

@@ -128,6 +128,8 @@ public actor Session {
 
     /// The task that ran last (a dependent task keeps its Tier 2 record).
     var lastTaskID: UUID?
+    /// Lines that wrote into a password field: never in a trace.
+    var secretLines: Set<String> = []
 
     var askAboutHeldAfter = false
     var finishedInARow = 0
@@ -321,8 +323,8 @@ public actor Session {
     public func update(config newConfig: SessionConfig) async {
         config = newConfig
         await deps.input?.setSpeed(newConfig.speed)
-        await deps.builder.setBlocked(newConfig.blockedBundleIDs)
-        for run in runs.values { await run.builder.setBlocked(newConfig.blockedBundleIDs) }
+        await deps.builder.setBlocked(newConfig.blockedBundleIDs, hosts: newConfig.blockedHosts)
+        for run in runs.values { await run.builder.setBlocked(newConfig.blockedBundleIDs, hosts: newConfig.blockedHosts) }
     }
 
     public var spend: CostMeter { cost }
@@ -558,8 +560,21 @@ public actor Session {
     /// completed it. Nothing waits for them.
     func trace(_ kind: String, _ data: JSONValue) async {
         let faults = selfCheck.observe(kind, data)
-        await deps.trace?.write(kind, data)
+        await deps.trace?.write(kind, forTrace(data))
         for f in faults { await deps.trace?.write("signal.fault", f.record) }
+    }
+
+    /// What was typed is left out of every command a record holds: always when it is a password or
+    /// looks like a card, a key or an ID number, and all of it when what you say is not kept.
+    private func forTrace(_ data: JSONValue) -> JSONValue {
+        guard case .object(var d) = data else { return data }
+        for key in ["line", "script"] {
+            guard let s = d[key]?.stringValue else { continue }
+            if !config.speechInTraces || secretLines.contains(where: { s.contains($0) }) || !RiskClassifier.sensitiveTextReasons(s).isEmpty {
+                d[key] = .string(Self.redactText(s))
+            }
+        }
+        return .object(d)
     }
 
     /// A fault a part of the session found in its own signal, where it happened.

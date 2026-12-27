@@ -643,6 +643,7 @@ public final class AXReader: AXSource, @unchecked Sendable {
     static func descendantText(of e: AXUIElement, depth: Int) -> String {
         guard depth > 0, let kids = attr(e, kAXChildrenAttribute) as? [AXUIElement] else { return "" }
         for k in kids.prefix(8) {
+            if string(attr(k, kAXSubroleAttribute)) == "AXSecureTextField" { continue }
             let role = string(attr(k, kAXRoleAttribute)) ?? ""
             if role == "AXStaticText" || role == "AXTextField" {
                 if let v = string(attr(k, kAXValueAttribute)), !v.isEmpty { return v }

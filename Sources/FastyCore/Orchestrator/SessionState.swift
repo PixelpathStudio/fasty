@@ -83,8 +83,6 @@ public enum SessionEvent: Sendable, Equatable {
     case progress(steps: Int, elapsedSeconds: Double)
     /// The service tier the API used, and whether it differs from the one requested (plan 11).
     case serviceTier(requested: String?, used: String?)
-    /// A short record of the task that just ended, kept so it can be shown after a relaunch (plan 11).
-    case taskSummary(String)
     /// The task list changed (conversation plan 4.5): for the "+N" count and the menu bar list.
     case tasks([TaskSummary])
     /// A short line for the bubble ("Next: …", "Got it: …", "Stopped. 2 more waiting").

@@ -11,3 +11,12 @@ traces/
 .env
 .claude/worktrees/
 !bench/samples/*.trace.jsonl
+.wrangler/
+.env.*
+*.p12
+*.p8
+*.pem
+*.cer
+*.mobileprovision
+*.dmg
+.claude/settings.local.json

@@ -86,9 +86,8 @@ final class AppController {
 
     // MARK: Startup
 
-    /// `lastTask` is the previous task's summary when the previous run ended abnormally.
-    func start(lastTask: String?) async {
-        if let lastTask { model.log(.lastTask, "Last time: \(lastTask)") }
+    func start() async {
+        TraceWriter.protect(Self.tracesDirectory)
         TraceWriter.purge(directory: Self.tracesDirectory, olderThanDays: model.settings.traceRetentionDays)
         stageOverlay.onFrames = { [weak self] f in
             let s = self?.session
@@ -170,7 +169,9 @@ final class AppController {
         tasks.append(Task { [weak self] in
             while !Task.isCancelled {
                 await self?.lookForNewVersion()
-                try? await Task.sleep(for: .seconds(24 * 3600))
+                try? await Task.sleep(for: .seconds(3600))
+                // The trace in use is written to all the time, so it is never as old as a day.
+                if let self { TraceWriter.purge(directory: Self.tracesDirectory, olderThanDays: max(1, self.model.settings.traceRetentionDays)) }
             }
         })
         await listener.refreshClassifier()
@@ -195,13 +196,16 @@ final class AppController {
         arbiter.setOwnUI(rects: rects, typing: hud.isTyping || (NSApp.isActive && NSApp.keyWindow?.level == .normal))
     }
 
-    /// Asks GitHub for the project's latest release. A newer one shows in the menu and in
+    /// Asks Fasty's website for the published version. A newer one shows in the menu and in
     /// Settings, and is said once. No answer (offline, no release yet) means nothing to tell.
     private func lookForNewVersion() async {
+        let askedAt = "dev.fasty.askedVersionAt"
         guard model.settings.tellNewVersions, model.newVersion == nil,
+              Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: askedAt) >= 24 * 3600,
               let mine = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
-              let (data, _) = try? await URLSession.shared.data(from: NewVersion.latest),
-              let new = NewVersion(answer: data, newerThan: mine) else { return }
+              let data = await NewVersion.ask() else { return }
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: askedAt)
+        guard let new = NewVersion(answer: data, newerThan: mine) else { return }
         model.newVersion = new
         let told = "dev.fasty.toldVersion"
         guard UserDefaults.standard.string(forKey: told) != new.version else { return }
@@ -245,7 +249,8 @@ final class AppController {
         let textReader = VisionTextReader(capturer: capture)
         let builder = ObservationBuilder(scene: scene, ax: ax, screen: capture, user: arbiter, hints: hints,
                                          ownPID: ProcessInfo.processInfo.processIdentifier,
-                                         blockedBundleIDs: Set(settings.blockedBundleIDs), textReader: textReader)
+                                         blockedBundleIDs: Set(settings.blockedBundleIDs),
+                                         blockedHosts: Set(settings.blockedHosts.map { $0.lowercased() }), textReader: textReader)
         let settle = SettleDetector(screen: capture, axEvents: ax.events())
         let trace = try? TraceWriter(directory: Self.tracesDirectory, includeImages: settings.recordFramesInTrace)
         let health = self.health
@@ -319,8 +324,6 @@ final class AppController {
         case .state(let s, _):
             overlay.setWorking([.planning, .acting, .settling, .watching].contains(s))
             if s == .confirming || s == .paused || s == .degraded { hud.show() }
-        case .taskSummary(let t):
-            LastRun.saveSummary(t)
         case .answer(let t):
             if model.settings.speakReplies { speaker.speak(t) }
         case .question(let t, _):
@@ -607,7 +610,6 @@ final class AppController {
         TraceWriter.purge(directory: dir, olderThanDays: 0)
         // Anything else in the folder (debug frames) goes too.
         for f in (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [] { try? fm.removeItem(at: f) }
-        try? fm.removeItem(at: AppPaths.lastTask)
         model.traceMessage = before == 0 ? "There were no traces to delete." : "Deleted \(before) trace file\(before == 1 ? "" : "s")."
         // The open trace file was deleted; an idle session starts a new one.
         if session != nil, !model.state.isBusy { Task { await rebuildSession() } }

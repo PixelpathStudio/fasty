@@ -1,242 +1,149 @@
-/* Fasty website behaviour: theme, speaking lines (B), product demo. No dependencies. */
-(() => {
-  "use strict";
+// Fasty website. No libraries, nothing loaded from other sites.
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
-  const root = document.documentElement;
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const $ = (sel, el = document) => el.querySelector(sel);
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/* ---- Fasty, from brand/fasty.svg and brand/moods ---- */
+const BODY = "M158 24 H206 Q182 62 168 96 H208 Q162 160 118 216 Q126 170 140 132 H96 Q124 72 158 24 Z";
+const TILT = { ready: 0, listening: -4, thinking: -3, working: 10, asking: 0, driving: -9, done: 4 };
+const cap = (x1, x2, y, h = 18) => [x1, x2].map((x) => `<rect x="${x}" y="${y}" width="9" height="${h}" rx="4.5"/>`).join("");
+const EYES = {
+  ready: cap(143, 163, 54), listening: cap(143, 163, 50), thinking: cap(139, 159, 50), working: cap(149, 169, 56), driving: cap(138, 158, 60),
+  asking: '<rect x="143" y="57" width="9" height="15" rx="4.5"/><rect x="163" y="49" width="9" height="22" rx="4.5"/>',
+  done: '<path d="M141 64Q147.5 55 154 64M161 64Q167.5 55 174 64" fill="none" stroke-width="3.6" stroke-linecap="round"/>',
+};
+const line = 'fill="none" stroke="#8E939C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"';
+const SIGNALS = {
+  listening: `<path d="M224 56A16 16 0 0 1 224 88" ${line}/><path d="M238 44A30 30 0 0 1 238 100" ${line} opacity=".55"/>`,
+  thinking: '<g class="on" fill="#8E939C"><circle cx="214" cy="48" r="4"/><circle cx="229" cy="35" r="5"/><circle cx="246" cy="21" r="6.5"/></g>',
+  working: '<g class="on speed" fill="none" stroke="url(#gSpeed)" stroke-width="5" stroke-linecap="round"><path d="M28 104H72"/><path d="M40 128H80"/><path d="M54 152H88"/></g>',
+  asking: '<path d="M226 42Q226 30 237 30Q248 30 248 41Q248 49 237 52V58" fill="none" stroke="#F0661A" stroke-width="4" stroke-linecap="round"/><circle cx="237" cy="68" r="3.2" fill="#F0661A"/>',
+  driving: '<path d="M42 140V182L52 173L59 189L66 186L59 170H72Z" fill="#fff" stroke="#16181D" stroke-width="2.6" stroke-linejoin="round"/>',
+  done: `<path d="M224 50L234 61L252 38" ${line}/>`,
+};
+const SPARKS = ["M222 30L238 16", "M236 64L258 58", "M78 182L60 196", "M70 146L48 150"];
+function draw(el) {
+  const dark = el.classList.contains("dark"), flat = dark || el.closest(".logo"), eye = dark ? "#111214" : flat ? "#fff" : "#E9EBEF";
+  const fill = dark ? "#fff" : flat ? "#16181D" : "url(#gBody)";
+  el.innerHTML = `<svg viewBox="${flat && !("echo" in el.dataset) ? "51 19 202 202" : "38 6 228 228"}" aria-hidden="true">
+    ${"echo" in el.dataset ? `<path d="${BODY}" transform="translate(-16 8)" fill="url(#gFlash)" stroke="url(#gFlash)" stroke-width="10" stroke-linejoin="round" opacity=".9"/>` : ""}
+    <g class="sp" fill="none">${"sparks" in el.dataset ? SPARKS.map((d) => `<path pathLength="1" d="${d}"/>`).join("") : ""}</g>
+    <g class="sg">${flat ? "" : Object.entries(SIGNALS).map(([m, s]) => `<g data-m="${m}">${s}</g>`).join("")}</g>
+    <g class="bd">${flat ? "" : `<path d="${BODY}" fill="none" stroke="url(#gRim)" stroke-width="13" stroke-linejoin="round"/>`}
+      <path d="${BODY}" fill="${fill}" stroke="${fill}" stroke-width="${flat ? 12 : 10}" stroke-linejoin="round"/>
+      ${flat ? "" : '<path d="M150 42Q128 70 116 100" stroke="#D3D7DE" stroke-opacity=".4" stroke-width="4" stroke-linecap="round" fill="none"/>'}
+      <g class="ey" fill="${eye}" stroke="none"><g ${flat ? 'transform="translate(157 63) scale(1.45) translate(-157 -63)" class="on"' : 'class="on"'}>${Object.entries(EYES).map(([m, s]) => `<g data-m="${m}" ${m === "done" ? `stroke="${eye}"` : ""}>${s}</g>`).join("")}</g></g></g></svg>`;
+  mood(el, el.dataset.mood || "ready");
+}
+function mood(el, m) {
+  if (el.dataset.now === m) return;
+  el.dataset.now = m; el.style.setProperty("--tilt", (TILT[m] || 0) + "deg");
+  $$("[data-m]", el).forEach((g) => { g.classList.toggle("on", g.dataset.m === m); g.classList.toggle("blink", g.dataset.m === m && m !== "done" && !!g.closest(".ey")); });
+}
+$$(".bolt").forEach(draw);
 
-  /* ---------- Theme: system → light → dark ---------- */
-  const themeBtn = $("#theme");
-  const ORDER = ["system", "light", "dark"];
-  const LABEL = { system: "Theme: system", light: "Theme: light", dark: "Theme: dark" };
-  function setTheme(t) {
-    root.dataset.theme = t;
-    themeBtn.setAttribute("aria-label", LABEL[t] + ". Change theme");
-    themeBtn.title = LABEL[t];
-    try { t === "system" ? localStorage.removeItem("fasty-theme") : localStorage.setItem("fasty-theme", t); } catch (e) {}
+/* ---- GitHub numbers, written by update-stats.py ---- */
+const st = window.FASTY_STATS;
+if (st) {
+  const n = (v) => v.toLocaleString("en-GB"), max = Math.max(...st.days.map((d) => d[1]), 1);
+  $(".gh-commits").textContent = `${n(st.commits)} commits`; $(".gh-word").hidden = true;
+  $(".gh-bars").innerHTML = st.days.slice(-10).map((d) => `<i style="height:${Math.max(12, d[1] / max * 100)}%"></i>`).join("");
+  if (st.stars) { const s = $(".gh-stars"); s.hidden = false; s.textContent = `★ ${n(st.stars)}`; $("#starsBox").hidden = false; $("#stars").textContent = n(st.stars); }
+  $("#commits").textContent = n(st.commits);
+  $("#since").textContent = "since " + new Date(st.since + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  $("#bars").innerHTML = st.days.map((d, i) => `<i style="--h:${Math.max(.03, d[1] / max)};--i:${i}" title="${d[0]}: ${d[1]} commits"></i>`).join("");
+  new IntersectionObserver((es, o) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); o.disconnect(); } }), { threshold: .3 }).observe($("#bars"));
+}
+
+/* ---- Hero: Fasty watches the pointer, hears a request, answers ---- */
+const hero = $(".hero"), big = $("#heroBolt"), you = $("#heroYou"), it = $("#heroIt");
+const LINES = [["“Send Martha the deck.”", "Shall I send it?", "asking"], ["“What’s on my calendar tomorrow?”", "Let me look.", "working"], ["“Total my last three invoices.”", "On it.", "working"], ["“Put these notes in a table.”", "Done.", "done"]];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let voice = 0, talking = false;
+function sparks(t) {
+  if (!voice) return;
+  $$(".sp path", big).forEach((p, i) => p.style.setProperty("--v", clamp(voice * (.45 + .55 * Math.sin(t / 85 - i * 1.1) * Math.sin(t / 210 + i)))));
+  requestAnimationFrame(sparks);
+}
+const speakOn = () => { voice = 1; requestAnimationFrame(sparks); };
+const speakOff = () => { voice = 0; $$(".sp path", big).forEach((p) => p.style.setProperty("--v", 0)); };
+async function chat() {
+  for (let i = 0; ; i = (i + 1) % LINES.length) {
+    while (talking || document.hidden || scrollY > innerHeight) await wait(500);
+    const [q, a, m] = LINES[i];
+    it.classList.remove("show"); you.textContent = q; you.classList.add("show"); mood(big, "listening"); await wait(1900);
+    if (talking) continue;
+    mood(big, m); it.textContent = a; it.classList.add("show"); speakOn(); await wait(1100); if (!talking) speakOff(); await wait(1700);
+    if (talking) continue;
+    you.classList.remove("show"); it.classList.remove("show"); mood(big, "ready"); await wait(1300);
   }
-  setTheme(root.dataset.theme || "system");
-  themeBtn.addEventListener("click", () => setTheme(ORDER[(ORDER.indexOf(root.dataset.theme) + 1) % ORDER.length]));
+}
+if (calm) { you.textContent = LINES[0][0]; it.textContent = LINES[0][1]; you.classList.add("show"); it.classList.add("show"); mood(big, "asking"); } else setTimeout(chat, 900);
+big.addEventListener("click", () => {
+  const text = "Hi, I’m Fasty. Say what you want done.";
+  talking = true; you.classList.remove("show"); it.textContent = text; it.classList.add("show"); $("#heroLive").textContent = text; mood(big, "ready"); speakOn();
+  const end = () => { if (!talking) return; talking = false; speakOff(); setTimeout(() => it.classList.remove("show"), 900); };
+  if ("speechSynthesis" in window) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "en-GB"; u.onend = u.onerror = end; speechSynthesis.speak(u); setTimeout(end, 6000); } else setTimeout(end, 2600);
+});
+if (!calm) addEventListener("pointermove", (e) => {
+  hero.style.setProperty("--mx", (e.clientX / innerWidth * 2 - 1).toFixed(3)); hero.style.setProperty("--my", (e.clientY / innerHeight * 2 - 1).toFixed(3));
+  const r = big.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height * .25), d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 260);
+  $(".ey", big).style.transform = `translate(${(dx / d * 5 * k).toFixed(1)}px,${(dy / d * 5 * k).toFixed(1)}px)`;
+}, { passive: true });
 
-  /* ---------- Header border once scrolled ---------- */
-  const nav = $(".nav");
-  const onScroll = () => nav.classList.toggle("scrolled", window.scrollY > 8);
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
+/* ---- Demo: the scroll plays one request ---- */
+const demo = $("#demo"), mac = $("#mac"), say = $("#macSay"), puck = $(".puck", mac), pb = $(".bolt", puck), beats = $$("#beats li"), dots = $$("#dots i");
+const REQUEST = "“Send Martha the deck from Downloads.”", STEPS = [["listening", "hear"], ["thinking", "work"], ["working", "work"], ["asking", "ask"], ["done", ""]];
+const typed = (s, k) => s.slice(0, Math.round(s.length * clamp(k)));
+let last = "";
+function playDemo(p) {
+  const x = Math.min(4.999, p * 5), s = Math.floor(x), k = x - s;
+  $(".panel", demo).style.setProperty("--p", p.toFixed(4));
+  beats.forEach((b, i) => { b.classList.toggle("on", i === s); b.classList.toggle("past", i < s); }); dots.forEach((d, i) => d.classList.toggle("on", i === s));
+  mac.dataset.step = s; mood(pb, STEPS[s][0]); puck.dataset.ring = STEPS[s][1];
+  const w = s > 2 ? 1 : s < 2 ? 0 : k;
+  $("#mTo").textContent = typed("Martha", w / .22); $("#mSub").textContent = typed("Deck", (w - .27) / .15);
+  $("#mBody").textContent = typed("Hi Martha, here’s the deck.", (w - .45) / .25); $("#mAtt").classList.toggle("show", w > .8);
+  const aim = s === 2 ? (w < .25 ? 0 : w < .45 ? 1 : 2) : s === 3 ? 3 : -1;
+  $$("[data-t]", mac).forEach((e, i) => e.classList.toggle("aim", i === aim));
+  const t = s === 0 ? typed(REQUEST, k * 1.5 + .12) : s === 1 ? "Reading Mail" : s === 2 ? (w > .72 ? "Attaching Deck.pdf" : "Writing to Martha") : s === 3 ? 'Send this to Martha?<span class="q"><i>Send</i><i>Not yet</i></span>' : "Sent to Martha.";
+  if (t !== last) say.innerHTML = last = t;
+}
 
-  /* ---------- Gentle reveal of sections ---------- */
-  const revealables = document.querySelectorAll(".sec h2, .steps li, .points, .keys, .split .col, .install, .sec .sub, .reqs");
-  if ("IntersectionObserver" in window && !reduceMotion.matches) {
-    revealables.forEach((el) => el.classList.add("reveal"));
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
-    }, { rootMargin: "0px 0px -8% 0px" });
-    revealables.forEach((el) => io.observe(el));
-  }
+/* ---- How it works: pull the layers apart ---- */
+const how = $("#how"), scene = $("#scene"), layers = $$("#layers li");
+function playHow(p) {
+  const e = clamp((p - .08) / .72); scene.style.setProperty("--e", e.toFixed(4));
+  const at = e < .3 ? 2 : e < .68 ? 1 : 0;
+  layers.forEach((l, i) => { l.classList.toggle("on", i >= at); l.classList.toggle("cur", i === at); });
+}
 
-  /* ---------- Speaking lines (option B): four lines follow the voice, a beat apart ---------- */
-  class Speaker {
-    constructor(svg) {
-      this.svg = svg;
-      this.sparks = [...svg.querySelectorAll(".spark")];
-      this.delay = [0, 4, 2, 6];          // frames: each line a beat behind the last
-      this.gain = [1, 0.86, 0.94, 0.8];
-      this.level = 0;
-      this.target = 0;
-      this.history = new Array(12).fill(0);
-      this.speaking = false;
-      this.raf = 0;
-      this.syllableTimer = 0;
-    }
-    start() {
-      this.speaking = true;
-      this.svg.classList.add("is-speaking");
-      if (reduceMotion.matches) { this.sparks.forEach((s) => { s.style.opacity = "1"; s.style.transform = "scale(1)"; }); return; }
-      this.nextSyllable();
-      if (!this.raf) this.loop();
-    }
-    stop() {
-      this.speaking = false;
-      this.svg.classList.remove("is-speaking");
-      clearTimeout(this.syllableTimer);
-      this.target = 0;
-      if (reduceMotion.matches) this.sparks.forEach((s) => { s.style.opacity = "0"; s.style.transform = "scale(0.15)"; });
-    }
-    // A word boundary from a real voice: restart the rhythm on the word.
-    kick() { if (this.speaking) { clearTimeout(this.syllableTimer); this.nextSyllable(true); } }
-    // Speech-like loudness: syllables, short gaps, the odd pause.
-    nextSyllable(onWord = false) {
-      if (!this.speaking) return;
-      const r = Math.random();
-      let amp, dur;
-      if (onWord || r < 0.62) { amp = 0.55 + Math.random() * 0.45; dur = 90 + Math.random() * 110; }
-      else if (r < 0.9) { amp = 0.22; dur = 40 + Math.random() * 50; }
-      else { amp = 0.06; dur = 170 + Math.random() * 120; }
-      this.target = amp;
-      this.syllableTimer = setTimeout(() => this.nextSyllable(), dur);
-    }
-    loop() {
-      const k = this.target > this.level ? 0.38 : 0.14;   // quick rise, slower fall
-      this.level += (this.target - this.level) * k;
-      this.history.push(this.level);
-      this.history.shift();
-      const n = this.history.length - 1;
-      this.sparks.forEach((s, i) => {
-        const l = this.history[n - this.delay[i]] * this.gain[i];
-        s.style.opacity = Math.min(1, l * 1.25).toFixed(3);
-        s.style.transform = `scale(${(0.18 + 0.86 * l).toFixed(3)})`;
-      });
-      const quiet = !this.speaking && this.history.every((v) => v < 0.01);
-      if (quiet) { this.raf = 0; this.sparks.forEach((s) => { s.style.opacity = "0"; }); return; }
-      this.raf = requestAnimationFrame(() => this.loop());
-    }
-    // Speak for a while without audio (used for the intro and the demo).
-    async play(ms) { this.start(); await sleep(ms); this.stop(); }
-  }
+/* ---- Scroll ---- */
+const progress = (el) => { const r = el.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)); };
+const get = $("#get"), nav = $("#nav"); let queued = false;
+function frame() {
+  queued = false; nav.classList.toggle("solid", scrollY > 24);
+  if (!calm) { hero.style.setProperty("--s", clamp(scrollY / innerHeight).toFixed(4)); const g = get.getBoundingClientRect(); get.style.setProperty("--g", clamp((innerHeight - g.top) / (innerHeight * .9)).toFixed(3)); }
+  playDemo(progress(demo)); playHow(progress(how));
+}
+const ask = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
+addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask); frame();
 
-  /* ---------- Hero: speak once on arrival, and "Hear Fasty" ---------- */
-  const heroSvg = $("#heroMark svg");
-  const hero = new Speaker(heroSvg);
-  const hearBtn = $("#hear");
-  const hearStatus = $("#hearStatus");
-  const LINE = "Hi, I'm Fasty. Say it, and it's done.";
-  let utter = null;
-
-  if (!reduceMotion.matches) setTimeout(() => hero.play(1700), 700);
-
-  function hearDone() {
-    hero.stop();
-    utter = null;
-    hearBtn.setAttribute("aria-pressed", "false");
-    hearBtn.querySelector("span").textContent = "Hear Fasty";
-    setTimeout(() => { if (!utter) hearStatus.textContent = ""; }, 1800);
-  }
-  hearBtn.setAttribute("aria-pressed", "false");
-  hearBtn.addEventListener("click", () => {
-    if (utter) { window.speechSynthesis && speechSynthesis.cancel(); hearDone(); return; }
-    hearStatus.textContent = "“" + LINE + "”";
-    hearBtn.setAttribute("aria-pressed", "true");
-    hearBtn.querySelector("span").textContent = "Stop";
-    if (!("speechSynthesis" in window)) {          // no voice: show the line and the motion anyway
-      utter = {};
-      hero.play(2200).then(hearDone);
-      return;
-    }
-    const u = new SpeechSynthesisUtterance(LINE);
-    utter = u;
-    let started = false;
-    u.rate = 1.02;
-    u.onstart = () => { started = true; hero.start(); };
-    u.onboundary = () => hero.kick();
-    const fallback = () => { utter = {}; hero.play(2200).then(hearDone); };   // no audio: still show the line and the motion
-    u.onend = u.onerror = (e) => {
-      if (utter !== u) return;
-      if (!started && !(e && (e.error === "canceled" || e.error === "interrupted"))) fallback();
-      else hearDone();
-    };
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
-    // Some browsers never fire onstart (no voices installed): fall back to motion only.
-    setTimeout(() => { if (utter === u && !started) { speechSynthesis.cancel(); fallback(); } }, 1500);
-  });
-
-  /* ---------- Product demo: Fasty sends an email ---------- */
-  const screen = $("#demo");
-  const island = $(".island", screen);
-  const islState = $("#islState");
-  const islText = $("#islText");
-  const ring = $("#ring");
-  const ringLabel = $("#ringLabel");
-  const mail = $(".mail", screen);
-  const fTo = $("#fTo"), fSub = $("#fSub"), fAtt = $("#fAtt"), fSend = $("#fSend");
-  const toggle = $("#demoToggle");
-  const islSpeaker = new Speaker($(".isl-mark", screen));
-
-  let instant = false;       // true when drawing a still frame (reduced motion)
-  let runId = 0;
-  let paused = false;
-  let visible = false;
-
-  const wait = async (ms, id) => {
-    if (instant) return;
-    let left = ms;
-    while (left > 0) {
-      await sleep(Math.min(left, 100));
-      if (id !== runId) throw new Error("stopped");
-      if (!paused && visible) left -= 100;
-    }
-  };
-  async function type(el, text, id, speed = 32) {
-    if (instant) { el.textContent = text; return; }
-    el.textContent = "";
-    for (const ch of text) { el.textContent += ch; await wait(speed, id); }
-  }
-  function state(html) { islState.innerHTML = html; }
-  function point(el, label) {
-    const s = screen.getBoundingClientRect(), r = el.getBoundingClientRect();
-    const pad = 6;
-    Object.assign(ring.style, { left: r.left - s.left - pad + "px", top: r.top - s.top - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
-    ringLabel.textContent = label;
-    ring.classList.add("on");
-  }
-  function reset() {
-    fTo.textContent = ""; fSub.textContent = ""; fAtt.classList.remove("on");
-    mail.classList.remove("sent"); fSend.classList.remove("pressed"); fSend.textContent = "Send";
-    ring.classList.remove("on"); island.classList.remove("open"); islText.textContent = "";
-    state("Ready");
-  }
-  const work = (n) => `Working <span class="prog">${n} of 4</span>`;
-
-  async function run(id) {
-    reset();
-    await wait(900, id);
-    state("Listening"); island.classList.add("open");
-    await type(islText, "Send Martha the deck from Downloads.", id, 34);
-    await wait(500, id);
-    state("Thinking"); await wait(700, id);
-    island.classList.remove("open");
-    state(work(1)); point(fTo.parentElement, "type · To");
-    await wait(450, id); await type(fTo, "Martha Sharma", id, 45); await wait(350, id);
-    state(work(2)); point(fSub.parentElement, "type · Subject");
-    await wait(450, id); await type(fSub, "The deck", id, 50); await wait(350, id);
-    state(work(3)); point($(".mail-body", screen), "attach · Deck.pdf");
-    await wait(500, id); fAtt.classList.add("on"); await wait(700, id);
-    state(work(4)); point(fSend, "click · Send");
-    if (instant) return;                       // the still frame stops on the last step
-    await wait(900, id); fSend.classList.add("pressed"); await wait(160, id);
-    ring.classList.remove("on"); mail.classList.add("sent"); fSend.classList.remove("pressed"); fSend.textContent = "Sent ✓";
-    state("Done"); islText.textContent = "Sent. Martha has the deck."; island.classList.add("open");
-    islSpeaker.start(); await wait(1900, id); islSpeaker.stop();
-    await wait(1800, id);
-  }
-  async function loop() {
-    const id = ++runId;
-    try { for (;;) await run(id); } catch (e) { /* a newer run took over */ }
-  }
-  function setPaused(p) {
-    paused = p;
-    screen.classList.toggle("paused", p);
-    toggle.setAttribute("aria-label", p ? "Play the demo" : "Pause the demo");
-    if (p) islSpeaker.stop();
-  }
-  toggle.addEventListener("click", () => {
-    if (instant) { instant = false; setPaused(false); loop(); return; }
-    setPaused(!paused);
-  });
-
-  if (reduceMotion.matches) {
-    // No autoplay: show a still frame of Fasty about to click Send. Play is one click away.
-    instant = true; visible = true; setPaused(true);
-    requestAnimationFrame(() => run(++runId));
-  } else {
-    visible = true;
-    loop();
-  }
-  if ("IntersectionObserver" in window) {
-    new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.25 }).observe(screen);
-  }
-  // Keep the ring on its target if the layout changes.
-  window.addEventListener("resize", () => { ring.classList.remove("on"); });
-})();
+/* ---- Control: your pointer pauses Fasty, and it waits for your word ---- */
+const ROWS = [["Vendor", "Date", "Amount"], ["Northline", "2 Dec", "£420.00"], ["Pine & Co", "9 Dec", "£86.50"], ["Lumen Ltd", "16 Dec", "£214.00"], ["Total", "", "£720.50"]];
+const cells = $("#cells"), box = $("#try"), tb = $("#tryBolt"), tsay = $("#trySay"); let at = calm ? 99 : 4;
+cells.innerHTML = ROWS.flatMap((r, y) => r.map((v, x) => `<span class="${y ? "" : "h"} ${x === 2 ? "n" : ""} ${y === 4 ? "t" : ""}" data-v="${v}">${y ? "" : v}</span>`)).join("");
+const cs = $$("span", cells), work = cs.map((c, i) => i).filter((i) => i > 2 && cs[i].dataset.v);
+function paint() { work.forEach((c, i) => { cs[c].textContent = i < at ? cs[c].dataset.v : ""; cs[c].classList.toggle("aim", i === at); }); }
+paint();
+const paused = () => box.dataset.paused === "true";
+setInterval(() => {
+  if (calm || paused() || document.hidden) return;
+  if (++at === work.length) { mood(tb, "done"); tsay.textContent = "£720.50 in total."; }
+  if (at > work.length + 4) { at = 0; mood(tb, "working"); tsay.textContent = "Adding up your invoices"; }
+  paint();
+}, 620);
+const pause = (e) => { if (paused() || at >= work.length || e.target.closest("#tryGo")) return; box.dataset.paused = "true"; mood(tb, "driving"); tsay.textContent = "You’re driving. Say what’s next."; };
+box.addEventListener("pointermove", pause); box.addEventListener("pointerdown", pause);
+let grace = 0;
+$("#tryGo").addEventListener("click", () => { box.dataset.paused = "false"; mood(tb, "working"); tsay.textContent = "Adding up your invoices"; box.removeEventListener("pointermove", pause); clearTimeout(grace); grace = setTimeout(() => box.addEventListener("pointermove", pause), 1800); });

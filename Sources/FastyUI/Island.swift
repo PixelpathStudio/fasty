@@ -1278,7 +1278,7 @@ enum PermissionText {
         switch p {
         case .screenRecording: "Lets Fasty see apps that don't describe what they show."
         case .accessibility: "Lets Fasty read what is on screen, click and type for you."
-        case .inputMonitoring: "Lets Fasty stop the moment you touch the mouse or keyboard."
+        case .inputMonitoring: "Lets Fasty notice when you take over with the mouse or keyboard."
         case .postEvents: "Click and type for you."
         case .microphone: "Lets Fasty hear you. Without it you can still type."
         case .speechRecognition: "Turns what you say into text, on this Mac."

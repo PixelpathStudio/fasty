@@ -18,17 +18,40 @@ public struct TraceRecord: Codable, Sendable, Equatable {
 /// Writes a local trace. Never uploads anything and never records the API key. Frames are not
 /// recorded unless debug capture is on.
 public actor TraceWriter {
-    private let url: URL
+    private var url: URL
+    private let directory: URL
+    /// A long session goes on in a new file each day, so that old ones can go.
+    private var opened = MonoInstant.now
+    private let newFileAfter: Double
     private var handle: FileHandle?
     private let start = MonoInstant.now
     public let includeImages: Bool
 
-    public init(directory: URL, sessionName: String = TraceWriter.defaultName(), includeImages: Bool = false) throws {
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    public init(directory: URL, sessionName: String = TraceWriter.defaultName(), includeImages: Bool = false, newFileAfter: Double = 86400) throws {
+        let fm = FileManager.default
+        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        self.directory = directory
+        self.newFileAfter = newFileAfter
         url = directory.appendingPathComponent("\(sessionName).trace.jsonl")
-        FileManager.default.createFile(atPath: url.path, contents: nil)
-        handle = try FileHandle(forWritingTo: url)
+        handle = try Self.open(url)
         self.includeImages = includeImages
+    }
+
+    /// Only you can read a trace.
+    private static func open(_ url: URL) throws -> FileHandle {
+        FileManager.default.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600])
+        return try FileHandle(forWritingTo: url)
+    }
+
+    /// The app's own folder of traces: only you can open it, and backups leave it out.
+    public static func protect(_ directory: URL) {
+        let fm = FileManager.default
+        try? fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var d = directory
+        try? d.setResourceValues(values)
     }
 
     public static func defaultName() -> String {
@@ -50,6 +73,13 @@ public actor TraceWriter {
         let enc = JSONEncoder()
         enc.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         guard var line = try? enc.encode(rec) else { return }
+        if handle != nil, seconds(from: opened, to: .now) >= newFileAfter {
+            let next = directory.appendingPathComponent("\(Self.defaultName())-\(UUID().uuidString.prefix(4)).trace.jsonl")
+            if let h = try? Self.open(next) {
+                try? handle?.close()
+                (handle, url, opened) = (h, next, .now)
+            }
+        }
         line.append(0x0A)
         handle?.write(line)
     }

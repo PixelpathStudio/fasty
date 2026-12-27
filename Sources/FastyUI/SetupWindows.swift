@@ -225,14 +225,14 @@ struct OnboardingView: View {
             .padding(.top, 8)
             VStack(alignment: .leading, spacing: 8) {
                 Text("Hi, I'm Fasty.").font(FastyTheme.title(32)).tracking(-0.8)
-                Text("Say what you want done on your Mac, and I'll do it. You can watch every step, and take over any time: just move the mouse.")
+                Text("Say what you want done on your Mac, and I'll do it. You can watch every step, and take over any time: click or type in the same window.")
                     .font(.system(size: 15)).foregroundStyle(FastyTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: 12) {
                 pillar("bolt.fill", "Fast", "I start while you're still talking.")
                 pillar("eye", "In plain sight", "Every step shows on screen. Every line of my code is open.")
-                pillar("hand.raised", "You drive", "Touch the mouse or keyboard and I let go. Stop is always one click away.")
+                pillar("hand.raised", "You drive", "Click or type where I work and I let go. Stop is always one click away.")
             }
             Text("Setting up takes about three minutes. Have your OpenAI key ready.")
                 .font(.system(size: 12)).foregroundStyle(FastyTheme.secondary)
@@ -377,7 +377,7 @@ struct OnboardingView: View {
     var voice: some View {
         VStack(alignment: .leading, spacing: 16) {
             heading(model.voiceProfiles.isEmpty ? .listening : .done, "Your voice",
-                    model.voiceProfiles.isEmpty ? "Read this aloud once, so I act only on your voice and not on the TV. It stays on this Mac." : "I act only on your voice now, not on the TV or other people.")
+                    model.voiceProfiles.isEmpty ? "Read this aloud once, so I act only on your voice and not on the TV. It stays on this Mac. Without it, the words of everyone I hear go to OpenAI as text." : "I act only on your voice now, not on the TV or other people.")
             if let enroller = model.voiceEnroller, enrolling ?? model.voiceProfiles.isEmpty {
                 EnrolmentView(model: model, enroller: enroller(), embedded: true)
                     .padding(.top, 4)
@@ -529,7 +529,7 @@ struct OnboardingSetup: View {
 /// "Keep what I say in traces": the same words in onboarding and Settings.
 enum SpeechInTraces {
     static let title = "Keep what I say in local traces to help fix mistakes"
-    static let explanation = "Traces stay on this Mac for the days set in Settings › Privacy. Off, the words Fasty heard you say are left out of them."
+    static let explanation = "Traces stay on this Mac for the days set in Settings › Privacy. They hold what Fasty did and the text it read on the screen. Off, the words Fasty heard you say are left out of them."
 }
 
 /// The choices that shape how Fasty works for you, in onboarding's "Your setup" step.
@@ -692,8 +692,8 @@ struct SettingsView: View {
                     Text("Never ask: do what I say").tag(ConfirmationPolicy.never)
                 }
                 Text(model.settings.confirmations == .never
-                     ? "Fasty does what you say without asking, and asks only when it cannot tell what you meant, such as which of two people. When a request was not clearly yours (another voice, or sound playing), it leaves sending, paying and deleting to you. It never solves CAPTCHAs, changes passwords or bypasses security warnings, and never acts in blocked apps and sites."
-                     : "A card asks you before Fasty sends, posts, deletes, pays or changes settings.")
+                     ? "Fasty does what you say without asking, commands in a terminal and installers too, and asks only when it cannot tell what you meant, such as which of two people. When a request was not clearly yours (another voice, or sound playing), it leaves sending, paying and deleting to you. It never solves CAPTCHAs, changes passwords or bypasses security warnings, and never acts in blocked apps and sites."
+                     : "A card asks you before Fasty sends, posts, deletes, pays, runs a command, opens an installer or changes System Settings.")
                     .font(.system(size: 11)).foregroundStyle(FastyTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -731,7 +731,7 @@ struct SettingsView: View {
                     TextEditor(text: $blocklistText).font(.system(size: 11, design: .monospaced)).frame(height: 90)
                 }
                 VStack(alignment: .leading) {
-                    Text("Websites Fasty never acts on (one host per line; subdomains included)").font(.system(size: 12))
+                    Text("Websites Fasty never looks at or acts on (one host per line; subdomains included)").font(.system(size: 12))
                     TextEditor(text: $hostsText).font(.system(size: 11, design: .monospaced)).frame(height: 90)
                     Button("Restore default sites") {
                         hostsText = SessionConfig.defaultBlockedHosts.sorted().joined(separator: "\n")
@@ -799,10 +799,10 @@ struct SettingsView: View {
             Section("About") {
                 LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "built from source")
                 if let v = model.newVersion {
-                    Button("Fasty \(v.version) is out. See what's new…") { NSWorkspace.shared.open(v.page) }
+                    Button("Fasty \(v.version) is out. See what's new…") { NSWorkspace.shared.open(NewVersion.page) }
                 }
                 Toggle("Tell me about new versions", isOn: applied(\.tellNewVersions))
-                Text("Fasty asks GitHub once a day for its latest release. Nothing about you or this Mac is sent, and nothing is downloaded.")
+                Text("Fasty asks its website once a day for the latest version. Nothing about you or this Mac is sent, and nothing is downloaded.")
                     .font(.system(size: 11)).foregroundStyle(FastyTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -930,12 +930,11 @@ public enum LearningCopy {
 
 /// Wording shared by the two places Settings shows it.
 enum SettingsText {
-    /// Said before the first request (RELEASE_PLAN 2.4). From the owner's sessions, 25 to 27
-    /// December 2026: 28 finished tasks, from 2 cents to about 2 dollars.
+    /// Said before the first request (RELEASE_PLAN 2.4). From real sessions in December 2026.
     static let cost = "OpenAI bills your key for what Fasty does. A short request costs a few cents; a long one, such as research over many pages, can cost a dollar or more. At the daily limit Fasty stops and says so. Settings shows what was spent today."
     /// In setup: the same fact, short.
     static let soundShort = "The sound of a request also goes to OpenAI, so names and numbers are understood better. Off: no sound leaves this Mac."
-    static let sound = "Speech is recognised on this Mac. Once Fasty takes a request as said to it, the sound of that request also goes to OpenAI for a second, more accurate transcript. Nothing is sent during a call, or when another voice or the Mac\u{2019}s own sound is in it. Off: no sound leaves this Mac, and names and numbers are misheard more often."
+    static let sound = "Speech is recognised on this Mac. Once Fasty takes a request as said to it, the sound of that request also goes to OpenAI for a second, more accurate transcript. Nothing is sent during a call. Without the talk key, nothing is sent when another voice or the Mac\u{2019}s own sound is in it. Off: no sound leaves this Mac, and names and numbers are misheard more often."
     /// Explanations are for the eyes (VISUAL_PLAN 3.1).
     static let explanations = "Explanations are shown, not spoken: Fasty draws on the screen and writes each line under it. While it explains you can say \u{201C}wait\u{201D}, \u{201C}next\u{201D}, \u{201C}go back\u{201D}, \u{201C}again\u{201D} or \u{201C}stop\u{201D}, or ask about it."
 }

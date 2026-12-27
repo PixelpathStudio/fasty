@@ -9,7 +9,7 @@
 #   1. Xcode, Settings, Accounts, the team, Manage Certificates, +, "Developer ID Application".
 #   2. xcrun notarytool store-credentials fasty-notary --apple-id <your Apple ID> --team-id <team>
 #      It asks for an app-specific password (account.apple.com) and keeps it in the Keychain.
-# Nothing is published here: the draft release on GitHub is a step of its own.
+# Nothing is published here: scripts/site.sh makes the website that offers this file.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

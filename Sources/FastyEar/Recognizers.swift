@@ -137,7 +137,8 @@ final class LegacyRecognizer: EarRecognizer, @unchecked Sendable {
     }
 
     func start(_ onWords: @escaping @Sendable (Recognized) -> Void) async throws {
-        guard let recognizer, recognizer.isAvailable else { throw EarError.recognizerUnavailable }
+        // Only on this Mac: where macOS could only do it on Apple's servers, Fasty does not listen.
+        guard let recognizer, recognizer.isAvailable, recognizer.supportsOnDeviceRecognition else { throw EarError.recognizerUnavailable }
         lock.withLock { self.onWords = onWords }
         begin(at: 0)
     }
@@ -145,7 +146,7 @@ final class LegacyRecognizer: EarRecognizer, @unchecked Sendable {
     private func begin(at t: Double) {
         guard let recognizer else { return }
         let r = SFSpeechAudioBufferRecognitionRequest()
-        r.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition
+        r.requiresOnDeviceRecognition = true
         r.shouldReportPartialResults = true
         r.taskHint = .dictation
         r.addsPunctuation = true

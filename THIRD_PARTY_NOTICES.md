@@ -55,3 +55,8 @@ new in Swift. Its licence:
     LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
+
+## Geist and Geist Mono (the website's fonts)
+
+`website/fonts/geist.woff2` and `geist-mono.woff2`, Copyright 2024 The Geist Project Authors, under the
+SIL Open Font License 1.1: see [website/fonts/OFL.txt](website/fonts/OFL.txt). The app uses the fonts of macOS.

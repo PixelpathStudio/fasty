@@ -690,6 +690,10 @@ extension Session {
                 elementsAtPoints = [found]
             }
         }
+        // Let go on an element (the Trash, a folder): that element decides, like the one under a point.
+        if case .drag(_, .element(let to)) = cmd.verb {
+            elementAtPoint = await deps.ax.resolve(to) ?? obs.elements[to]
+        }
         // A task that was not clearly the user's presses nothing nameless where something can be
         // sent: only elements, which the label rules can read (SMART_DESIGN_PLAN 5.4). Drawing,
         // and a press where nothing goes out, is held to no more than any other task.
@@ -723,23 +727,42 @@ extension Session {
         await noteScreenApps(run)
         let scene = await screenView(run)
         let ownerWindow = scene.windows.first { $0.pid == (element?.pid ?? elementAtPoint?.pid ?? actingPID) }
-        let bundle = (element?.pid).flatMap { pid in scene.windows.first { $0.pid == pid }?.bundleID } ?? obs.targetBundleID
+        // It is judged by the app it acts in now, never by the one the look saw: after `open app
+        // Terminal`, Return runs a command, whatever was in front before.
+        let elsewhere = actingPID != nil && actingPID != obs.targetPID
+        let bundle = ownerWindow?.bundleID ?? (scene.frontmostPID == actingPID ? scene.frontmostBundleID : nil) ?? (elsewhere ? nil : obs.targetBundleID)
+        // Fasty's own windows are the user's: its settings, its card. Nothing Fasty does acts there.
+        if !cmd.verb.isReadOnly, actingPID == ProcessInfo.processInfo.processIdentifier || element?.pid == ProcessInfo.processInfo.processIdentifier {
+            return result(.blocked("Fasty does not act in its own windows. Hand this step to the user"))
+        }
+        if case .key(let chords) = cmd.verb, RiskClassifier.pressesUnseen(chords) {
+            return result(.failed("Tab moves the focus first, so what Return or Space presses is not known yet. Put them in a `key` line of their own after the Tab"))
+        }
         var focused: ElementSummary?
-        if case .type = cmd.verb, let pid = obs.targetPID { focused = await deps.ax.focusedElement(pid: pid) }
-        if case .key = cmd.verb, let pid = obs.targetPID { focused = await deps.ax.focusedElement(pid: pid) }
+        if case .type = cmd.verb, let pid = actingPID { focused = await deps.ax.focusedElement(pid: pid) }
+        if case .key = cmd.verb, let pid = actingPID { focused = await deps.ax.focusedElement(pid: pid) }
+        // The page too: a step of this script may have led to another one since the look.
+        var host = elsewhere ? nil : obs.urlHost
+        if elsewhere || run.actedSinceLook == obs.id, !cmd.verb.isReadOnly, let pid = actingPID, bundle.map({ RiskClassifier.browserBundles.contains($0) }) ?? (obs.urlHost != nil),
+           let now = await deps.ax.pageAddress(in: scene.scope(of: pid)) {
+            host = RiskClassifier.urlHost(of: now) ?? host
+        }
+        if !cmd.verb.isReadOnly { run.actedSinceLook = obs.id }
         var ctx = RiskContext(
-            appBundleID: bundle, appName: ownerWindow?.ownerName ?? obs.targetApp, element: element, elementAtPoint: elementAtPoint,
-            focused: focused, urlHost: obs.urlHost,
-            targetIsSystemDialog: ownerWindow.map { RiskClassifier.systemDialogOwners.contains($0.ownerName) } ?? false,
+            appBundleID: bundle, appName: ownerWindow?.ownerName ?? (elsewhere ? scene.frontmostName : nil) ?? obs.targetApp, element: element, elementAtPoint: elementAtPoint,
+            focused: focused, urlHost: host,
+            targetIsSystemDialog: ownerWindow.map { RiskClassifier.systemDialogOwners.contains($0.ownerName) } ?? false
+                || bundle.map { RiskClassifier.systemSettingsBundles.contains($0) } ?? false,
             blockedBundleIDs: config.blockedBundleIDs, pixelMode: obs.mode == .pixels
         )
         ctx.blockedHosts = config.blockedHosts
         ctx.uiLanguage = Locale.preferredLanguages.first
         ctx.elementsAtPoints = elementsAtPoints
         let tier0 = RiskClassifier.classify(cmd.verb, context: ctx)
-        var verdict = run.trajectory.adjust(tier0, verb: cmd.verb, app: ctx.appName, host: obs.urlHost)
+        var verdict = run.trajectory.adjust(tier0, verb: cmd.verb, app: ctx.appName, host: host)
         gateRisk = verdict.risk
         gateReasons = verdict.reasons
+        if verdict.reasons.contains(where: { $0.contains("password field") }) { secretLines.insert(cmd.line) }
         var decision = "allowed"
         var countdown: Double?
 
@@ -829,7 +852,7 @@ extension Session {
         let places: [(at: CGPoint, found: ElementSummary?)] = element.map { [($0.frame.center, $0)] }
             ?? zip(cmd.verb.pointerPoints, elementsAtPoints).map { (obs.space.toGlobal($0), $1) }
         let outside: OutsideCheck = if let t = task { await outsideTheRequest(run, t, cmd: cmd, kinds: verdict.outbound, target: element ?? elementAtPoint,
-                                                                pressed: places, app: ctx.appName, bundle: bundle, obs: obs) } else { .fine }
+                                                                pressed: places, app: ctx.appName, bundle: bundle, obs: obs, serious: verdict.risk >= .r3) } else { .fine }
         switch outside {
         case .fine: break
         case .goesOut:
@@ -880,7 +903,7 @@ extension Session {
         // (SMART_DESIGN_PLAN 5.13): the task is not paused and nothing is asked. A step that
         // sends, deletes or pays, or a serious one, is left out, whatever the confirmation
         // setting; the row says why; everything else goes on.
-        if run.trajectory.injectionSeen, !verdict.outbound.isEmpty || tier0.risk >= .r3 {
+        if run.trajectory.injectionSeen, !verdict.outbound.isEmpty || tier0.risk >= .r3 || Self.submits(cmd.verb, target: element ?? elementAtPoint ?? focused) {
             let title = confirmationTitle(cmd.verb, element: element ?? elementAtPoint, app: ctx.appName).trimmingCharacters(in: CharacterSet(charactersIn: "?"))
             decision = "left for the user: text on screen tried to give instructions"
             emit(.brief("Left for you: " + title))

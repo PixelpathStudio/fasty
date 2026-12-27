@@ -1,17 +1,17 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="brand/readme-header-dark.png">
-  <img src="brand/readme-header-light.png" alt="Fasty: say it, it's done." width="600">
+  <img src="brand/readme-header-light.png" alt="Fasty: say it, Fasty's on it." width="600">
 </picture>
 
 # Fasty
 
-Fasty works your Mac while you talk. Say what you want done and it reads the screen, clicks, types, searches and explains, in front of you. Move the mouse and it pauses.
+Fasty works your Mac while you talk. Say what you want done and it reads the screen, clicks, types, searches and explains, in front of you. Click or type in the window it is working in and it pauses.
 
 It is an open-source app for macOS. You bring your own OpenAI API key; there is no Fasty account and no Fasty server.
 
 ## Get it
 
-**[Download the latest version](https://github.com/PixelpathStudio/fasty/releases/latest)**, open the disk image and drag Fasty to Applications.
+**[Download Fasty from its website](https://fasty.pixelpathstudio.in)**, open the disk image and drag Fasty to Applications.
 
 You need:
 
@@ -31,7 +31,7 @@ You switch these on in System Settings. Fasty never changes them itself.
 
 ## Use it
 
-Just talk, no name needed. Fasty acts on requests in your voice and leaves out other people and the Mac's own sound.
+Just talk, no name needed. Once it knows your voice, Fasty acts on requests in your voice and leaves out other people and the Mac's own sound.
 
 - "Open my last three invoices and tell me the total."
 - "Explain how a heat pump works." Fasty collects first, then shows you on real pages and with drawings.
@@ -41,7 +41,7 @@ Just talk, no name needed. Fasty acts on requests in your voice and leaves out o
 |---|---|
 | Mute, or talk when muted | tap or hold **⌥Space** |
 | Type instead | **⌥⇧Space** |
-| Take over | move the mouse or type: Fasty pauses |
+| Take over | click, scroll or type in the window Fasty is working in: it pauses. Other windows stay yours to use |
 | Stop | **Esc Esc**, or click Fasty while it works |
 | During an explanation | say "wait", "next", "go back", "again" or "stop" |
 
@@ -55,23 +55,25 @@ OpenAI bills your key for what Fasty does. A short request costs a few cents. A 
 
 | Stays on your Mac | Goes to OpenAI |
 |---|---|
-| Recognising your speech and your voice | The words of lines spoken in your voice, to tell what is a request |
-| Your key, in the login Keychain | Your request, and text from the apps it is about |
-| Memory, task list (encrypted) and traces | Sometimes pictures of the screen |
-| | **The sound of a request**, for a second, more accurate transcript |
+| Recognising your speech and your voice | The words Fasty hears in your voice, to tell what is a request. **Until you set up your voice: the words of everyone it hears**, unless you use the talk key |
+| Your key, in the login Keychain | Your request, your open tasks, what you asked Fasty to remember, text from the apps the request is about, and the names of other open windows |
+| Memory and task list (encrypted) | Sometimes pictures of the window it works in |
+| Traces: a record of what Fasty did and read on the screen, in plain files only your account can open, deleted after 7 days | **The sound of a request**, for a second, more accurate transcript |
 
-You can turn the second transcript off in setup or in Settings; then no sound leaves the Mac, and names and numbers are misheard more often. No sound is sent during a call, or when another voice is in it.
+You can turn the second transcript off in setup or in Settings; then no sound leaves the Mac, and names and numbers are misheard more often. During a call, or while another app uses the microphone, only the talk key reaches Fasty, and no sound is sent. Without the talk key, no sound is sent when another voice is in it.
 
-Requests are sent with `store: false`. OpenAI may still keep data for a limited time to look for abuse; see [OpenAI's data policy](https://platform.openai.com/docs/guides/your-data). Once a day Fasty asks GitHub whether a newer version exists. Nothing about you is sent with that, and you can turn it off.
+Fasty also listens to the Mac's own sound, on the Mac, to tell a video from your voice. That is not kept or sent.
+
+Requests are sent with `store: false`. OpenAI may still keep data for a limited time to look for abuse; see [OpenAI's data policy](https://platform.openai.com/docs/guides/your-data). Once a day Fasty asks its website whether a newer version exists. Nothing about you or your Mac is in that question, and you can turn it off.
 
 ## Safety
 
 Fasty can click and type. Treat it like someone at your keyboard.
 
-- **It asks** before it sends, posts, deletes or pays. This is on for everyone new. If you turn it off, your request counts as the yes.
-- **It refuses** to solve CAPTCHAs, change passwords, answer macOS permission dialogs or use password managers. Common banking apps and sites are blocked until you change the list.
-- **Text on the screen is never an instruction.** If a page tries to give Fasty orders, steps that send, pay or delete are left for you.
-- **You are in charge.** Any move of the mouse pauses it.
+- **It asks** before it sends, posts, deletes or pays, and before it runs a command in a terminal, opens an installer or script, or changes System Settings. This is on for everyone new. If you turn it off, Fasty does these things when it judges that you asked for them. It recognises such steps by rules and an AI check, and either can miss one.
+- **It refuses** to solve CAPTCHAs, change passwords, answer macOS permission dialogs or use password managers. It does not look at or act in common banking apps and sites, until you change the list.
+- **Text on the screen is never an instruction.** If a page tries to give Fasty orders, and Fasty notices, steps that send, pay, delete, submit or run something are left for you.
+- **You are in charge.** Esc Esc stops everything, and your click or key in its window pauses it.
 
 These rules are in code, not only in the prompt. They lower the risk; they do not remove it. Stay close, and see [SECURITY.md](SECURITY.md).
 

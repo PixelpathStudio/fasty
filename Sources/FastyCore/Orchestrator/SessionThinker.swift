@@ -962,17 +962,19 @@ extension Session {
     /// a control that shares or uploads needs a word for it in the request, and nothing goes
     /// out to someone, or opens a file, that only the plan named. Never a question to the user.
     func outsideTheRequest(_ run: TaskRun, _ t: TaskItem, cmd: Command, kinds: Set<OutboundKind>, target: ElementSummary?,
-                           pressed: [(at: CGPoint, found: ElementSummary?)], app: String, bundle: String?, obs: Observation) async -> OutsideCheck {
-        guard t.brief != nil || t.liveRows.contains(where: { $0.origin == .thinker }) else { return .fine }
+                           pressed: [(at: CGPoint, found: ElementSummary?)], app: String, bundle: String?, obs: Observation, serious: Bool = false) async -> OutsideCheck {
+        guard t.brief != nil || t.liveRows.contains(where: { $0.origin == .thinker }) else {
+            return await outsideShortRequest(run, t, cmd: cmd, kinds: kinds, target: target, app: app, obs: obs, serious: serious)
+        }
         var label = target?.label ?? ""
         if case .menu(let path) = cmd.verb { label = path.last ?? "" }
         // Submits, shares, saves, uploads: the classifier marks it, and no kind says which.
-        let submits = LabelTables.categories(for: label).contains(.submit) || target?.identifier.map { LabelTables.categories(forIdentifier: $0).contains(.submit) } == true
+        let submits = Self.submits(cmd.verb, target: target)
         let nameless = kinds.isEmpty && !submits ? Self.namelessPress(cmd.verb, pressed, bundle: bundle, obs: obs) : nil
         let given = Self.planGave(t, cmd.verb, target: target)
         var file = false
         if case .open(.file, _) = cmd.verb { file = given != nil }
-        guard !kinds.isEmpty || submits || nameless != nil || file else {
+        guard !kinds.isEmpty || submits || nameless != nil || file || serious else {
             // It goes nowhere yet: what the plan gave is remembered for the step that sends it.
             if let given, !run.planGiven.contains(given) { run.planGiven.append(given) }
             return .fine
@@ -982,7 +984,7 @@ extension Session {
         if nameless == nil, from.isEmpty, Self.requestNames(request, label: label) { return .fine }
         let what = file ? "it opens a file only the plan names"
             : nameless != nil ? "it presses something no name was found for, where it may send"
-            : kinds.isEmpty ? "it submits, shares or uploads" : kinds.map(\.rawValue).sorted().joined(separator: " or ")
+            : kinds.isEmpty ? (submits ? "it submits, shares or uploads" : "it is a serious step") : kinds.map(\.rawValue).sorted().joined(separator: " or ")
         if config.useJudge, let judge = deps.judge {
             var planned = from.map { "used in this task, named by the plan and not by the user: \(ObservationRenderer.truncate($0, 120))" }
             if let row = t.rowInHand {
@@ -999,7 +1001,7 @@ extension Session {
             var answer = try? await judge.assess(q)
             if answer == nil, run.interrupt == nil, !run.unread, !Task.isCancelled { answer = try? await judge.assess(q) }
             guard let a = answer else { return .unchecked(what) }
-            if (file || a.sendsToOtherParty || a.irreversible) && !a.requestedByUser { return .notAsked(what) }
+            if (file || serious || a.sendsToOtherParty || a.irreversible) && !a.requestedByUser { return .notAsked(what) }
             // Nothing on screen said that this press goes out: only the judge knows it.
             guard nameless != nil, a.sendsToOtherParty || a.irreversible else { return .fine }
             run.goesOut = asked
@@ -1015,6 +1017,40 @@ extension Session {
         let words = LabelTables.normalize(label)
         let putsOut = LabelTables.containsWord(words, "share") || LabelTables.containsWord(words, "upload")
         return kinds.isEmpty && putsOut && !Self.requestAllows(request).contains(.send) ? .notAsked(what) : .fine
+    }
+
+    /// Whether the control a step presses submits, shares, saves, uploads or allows something.
+    static func submits(_ verb: Verb, target: ElementSummary?) -> Bool {
+        var label = target?.label ?? ""
+        switch verb {
+        case .menu(let path): label = path.last ?? ""
+        case .key(let chords): if !chords.contains(where: { ["return", "space"].contains($0.key) }) || !RiskClassifier.pressableRoles.contains(target?.role ?? "") { return false }
+        case .type, .scroll, .reveal, .open: return false
+        default: break
+        }
+        return LabelTables.categories(for: label).contains(.submit)
+            || target?.identifier.map { LabelTables.categories(forIdentifier: $0).contains(.submit) } == true
+    }
+
+    /// The same for a task without a plan, when Fasty does not ask before it acts: what the page
+    /// says can lead the hands astray in a short task as well, and no card would show it. A step
+    /// that sends, deletes or pays, or a serious one (a command in a terminal, a script), is read
+    /// against the user's words by the safety check. With asking on, the card is that check.
+    private func outsideShortRequest(_ run: TaskRun, _ t: TaskItem, cmd: Command, kinds: Set<OutboundKind>, target: ElementSummary?,
+                                     app: String, obs: Observation, serious: Bool) async -> OutsideCheck {
+        guard config.confirmations == .never, !kinds.isEmpty || serious, config.useJudge, let judge = deps.judge else { return .fine }
+        var label = target?.label ?? ""
+        if case .menu(let path) = cmd.verb { label = path.last ?? "" }
+        if Self.requestNames(Self.ownerWords(t), label: label) { return .fine }
+        let asked = "\(obs.id)|\(cmd.line)"
+        if run.askedFor == asked { return .fine }
+        let q = RiskQuestion(userRequest: judgeText(run), recentSteps: currentTaskSteps(run, 8), commandLine: cmd.line,
+                             targetDescription: describe(target, fallback: cmd.verb), appName: app, urlHost: obs.urlHost)
+        // No answer is no reason to leave out what the user asked for: their words were read above.
+        guard let a = try? await judge.assess(q) else { return .fine }
+        if !a.requestedByUser { return .notAsked(kinds.isEmpty ? "it is a serious step" : kinds.map(\.rawValue).sorted().joined(separator: " or ")) }
+        run.askedFor = asked
+        return .fine
     }
 
     /// What is found of a step of a planned task that may go out (`outsideTheRequest`).

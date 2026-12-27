@@ -23,7 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Read and re-arm the clean-quit marker before anything else can fail.
-        let lastTask = LastRun.begin()
+        LastRun.begin()
         // Text-input APIs are main-thread only; read them here once (see KeyboardLayout).
         KeyboardLayout.prime()
         watchdog = Watchdog.spawn()
@@ -35,7 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         controller = c
         buildMenu(model: c.model)
         buildEditMenu()
-        Task { await c.start(lastTask: lastTask) }
+        Task { await c.start() }
     }
 
     /// Never blocks the main thread for more than about 300 ms (plan 8.3).
@@ -119,7 +119,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func stop() { controller?.model.stop() }
     @objc private func toggleMic() { controller?.model.toggleMicrophone() }
     @objc private func openNewVersion() {
-        if let v = controller?.model.newVersion { NSWorkspace.shared.open(v.page) }
+        NSWorkspace.shared.open(NewVersion.page)
     }
     @objc private func voiceSetup() { controller?.model.openEnrolment() }
 

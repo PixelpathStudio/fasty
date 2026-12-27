@@ -11,28 +11,21 @@ enum AppPaths {
     static var traces: URL { support.appendingPathComponent("Traces", isDirectory: true) }
     /// Written at a normal quit and removed at launch; missing at launch means the last run ended abnormally.
     static var cleanQuitMarker: URL { support.appendingPathComponent("clean-quit") }
-    /// Summary of the last task, kept so it can be shown after a crash (plan 11).
-    static var lastTask: URL { support.appendingPathComponent("last-task.txt") }
     /// The task list, kept 24 h so unfinished tasks can be offered after a crash (conversation plan 4.5).
     static var taskList: URL { support.appendingPathComponent("tasks.json") }
     /// Facts you told Fasty and routines that worked, encrypted with a key in the Keychain.
     static var memory: URL { support.appendingPathComponent("memory.sealed") }
 }
 
-/// What the previous run left behind (plan 11: "On relaunch, offer the last task's summary;
-/// never resume acting automatically").
+/// Whether the previous run ended in order. What it was working on is in the encrypted task list.
 enum LastRun {
-    /// Call once at launch. Returns the previous task's summary when the previous run did not
-    /// quit cleanly, and arms the marker for this run.
-    static func begin() -> String? {
+    /// Call once at launch: arms the marker for this run.
+    static func begin() {
         let fm = FileManager.default
         try? fm.createDirectory(at: AppPaths.support, withIntermediateDirectories: true)
-        let hadMarker = fm.fileExists(atPath: AppPaths.cleanQuitMarker.path)
         try? fm.removeItem(at: AppPaths.cleanQuitMarker)
-        // No marker and no summary: first launch, or a crash before any task. Nothing to show.
-        guard !hadMarker, let text = try? String(contentsOf: AppPaths.lastTask, encoding: .utf8) else { return nil }
-        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return t.isEmpty ? nil : t
+        // Versions before this one kept the last task here as plain text.
+        try? fm.removeItem(at: AppPaths.support.appendingPathComponent("last-task.txt"))
     }
 
     static func markCleanQuit() {
@@ -40,11 +33,6 @@ enum LastRun {
     }
 
     static var quitCleanly: Bool { FileManager.default.fileExists(atPath: AppPaths.cleanQuitMarker.path) }
-
-    static func saveSummary(_ summary: String) {
-        try? FileManager.default.createDirectory(at: AppPaths.support, withIntermediateDirectories: true)
-        try? summary.write(to: AppPaths.lastTask, atomically: true, encoding: .utf8)
-    }
 }
 
 /// Crash safety (plan 8.3): a second copy of the executable waits for Fasty to exit and then

@@ -249,7 +249,7 @@ extension Session {
                 lastLater = nil
                 if let r = tasks.removeLater(l.id) {
                     persist()
-                    await trace("later.cancelled", ["text": .string(r.text)])
+                    await trace("later.cancelled", ["text": .string(config.speechInTraces ? r.text : "(left out)")])
                     return emit(.brief("Cancelled: \(ObservationRenderer.truncate(r.text, 60))"))
                 }
             }
@@ -738,9 +738,9 @@ extension Session {
         case .screensSlept:
             sceneEpoch += 1
             sceneEpochReason = "the displays went to sleep"
-            await systemPause("the displays went to sleep")
-        case .screensWoke:
-            await systemResume()
+        // Pausing and going on is `SystemEventsObserver`'s alone: it knows of the lock screen too,
+        // so a display that wakes behind it starts nothing.
+        case .screensWoke: break
         case .displaysChanged:
             sceneEpoch += 1
             sceneEpochReason = "the display arrangement changed"

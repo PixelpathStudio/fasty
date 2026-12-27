@@ -91,6 +91,35 @@ public enum RiskClassifier {
         "com.apple.Terminal", "com.googlecode.iterm2", "dev.warp.Warp-Stable", "com.mitchellh.ghostty",
         "net.kovidgoyal.kitty", "io.alacritty", "com.github.wez.wezterm",
     ]
+    /// Apps whose whole purpose is to run what is typed or arranged in them. There ⌘R, and a press
+    /// on Run, runs it.
+    public static let scriptBundles: Set<String> = ["com.apple.ScriptEditor2", "com.apple.Automator", "com.apple.shortcuts"]
+    /// Code editors: they hold a terminal beside the text, and ⌘R runs the project.
+    public static let codeEditorBundles: Set<String> = [
+        "com.microsoft.VSCode", "com.microsoft.VSCodeInsiders", "com.vscodium", "com.todesktop.230313mzl4w4u92", "com.exafunction.windsurf",
+        "dev.zed.Zed", "com.apple.dt.Xcode", "com.sublimetext.4", "com.google.android.studio",
+    ]
+    static func isCodeEditor(_ bundle: String) -> Bool { codeEditorBundles.contains(bundle) || bundle.hasPrefix("com.jetbrains.") }
+    /// A terminal inside a code editor, known by its own label ("Terminal 1, zsh").
+    static func isTerminalPane(_ f: ElementSummary) -> Bool {
+        let words = (f.label + " " + (f.identifier ?? "")).lowercased().split { !$0.isLetter }
+        return words.contains("terminal") || words.contains("console")
+    }
+    /// Web pages where Return in the writing box sends what is in it.
+// KEPT, safety table: hosts of web chats.
+    static let chatHosts: Set<String> = [
+        "web.whatsapp.com", "app.slack.com", "discord.com", "messenger.com", "web.telegram.org", "messages.google.com", "chat.google.com",
+        "teams.microsoft.com", "teams.live.com", "teams.cloud.microsoft",
+    ]
+    /// Web pages with both a chat and a box to write a post in: Return sends in the one and makes a
+    /// new line in the other, so the safety check reads which it is.
+// KEPT, safety table: hosts of social pages.
+    static let socialHosts: Set<String> = ["facebook.com", "instagram.com", "x.com", "twitter.com", "linkedin.com"]
+    static func isHost(_ host: String?, in list: Set<String>) -> Bool {
+        guard let host else { return false }
+        return list.contains { Self.host(host, isWithin: $0) }
+    }
+
     /// Social apps that post as the user. Best-effort ids; browsers cover the web versions.
     public static let socialBundles: Set<String> = [
         "maccatalyst.com.atebits.Tweetie2", "com.atebits.Tweetie2", "com.tapbots.IvoryMac", "com.tapbots.Ivory",
@@ -186,10 +215,40 @@ public enum RiskClassifier {
         return URL(string: "https://" + value)?.host
     }
 
-    static let executableExtensions: Set<String> = ["app", "pkg", "dmg", "command", "sh", "tool", "mpkg", "workflow", "scpt", "applescript", "jar", "exe"]
+    static let executableExtensions: Set<String> = ["app", "pkg", "dmg", "command", "sh", "tool", "mpkg", "workflow", "scpt", "scptd", "applescript", "jar", "exe",
+                                                     "terminal", "mobileconfig", "prefpane", "action", "inetloc", "fileloc", "saver", "kext",
+                                                     "py", "rb", "pl", "bash", "zsh", "csh", "ksh"]
+
+    /// Why opening this file can run something, or nil: its kind, or a file without one that is
+    /// marked as a program.
+    static func runsWhenOpened(_ path: String) -> String? {
+        let ext = (path as NSString).pathExtension.lowercased()
+        if executableExtensions.contains(ext) { return "opens software or a script (.\(ext))" }
+        guard ext.isEmpty else { return nil }
+        let full = (path as NSString).expandingTildeInPath
+        var folder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: full, isDirectory: &folder), !folder.boolValue,
+              FileManager.default.isExecutableFile(atPath: full) else { return nil }
+        return "opens a program"
+    }
+
+    /// Fasty's own keys: ⌃⌥Return answers its card, ⌃⌥Esc stops it, ⌥Space talks to it. They are
+    /// the user's, so Fasty never presses them.
+    static func isFastysOwn(_ ch: KeyChord) -> Bool {
+        let m = ch.modifiers
+        if m.isSuperset(of: [.control, .option]), ["return", "esc", "delete"].contains(ch.key) { return true }
+        return m == [.option] && ch.key == "space"
+    }
+
+    /// Whether Tab moves the focus before Return or Space presses something in the same step: what
+    /// they press is then not known until the Tab has happened.
+    public static func pressesUnseen(_ chords: [KeyChord]) -> Bool {
+        guard let tab = chords.firstIndex(where: { $0.key == "tab" && !$0.modifiers.contains(.command) }) else { return false }
+        return chords[(tab + 1)...].contains { $0.modifiers.isEmpty && ["return", "space"].contains($0.key) }
+    }
 
     /// Shortcuts with a known meaning per app (plan 9.1, per-app shortcut table).
-    static func shortcutRisk(_ chord: KeyChord, bundle: String?, focused: ElementSummary?) -> RiskVerdict? {
+    static func shortcutRisk(_ chord: KeyChord, bundle: String?, focused: ElementSummary?, host: String? = nil) -> RiskVerdict? {
         let m = chord.modifiers
         let k = chord.key
         if m == [.command], k == "q" { return RiskVerdict(risk: .r2, reasons: ["quits the app"]) }
@@ -202,6 +261,21 @@ public enum RiskClassifier {
                 return RiskVerdict(risk: .r3, reasons: ["sends the email"], outbound: [.send])
             }
         }
+        if let b = bundle {
+            // In a terminal these are Return by another name.
+            if terminalBundles.contains(b), m == [.control], ["j", "m", "o"].contains(k) {
+                return RiskVerdict(risk: .r3, reasons: ["runs the command in the terminal"])
+            }
+            if m == [.command], k == "r", scriptBundles.contains(b) || isCodeEditor(b) {
+                return RiskVerdict(risk: scriptBundles.contains(b) ? .r3 : .r2, reasons: ["runs what is open in the app"])
+            }
+            if b == "com.apple.finder", let f = focused, m == [.command], k == "o" || k == "down", let why = runsWhenOpened(f.label) {
+                return RiskVerdict(risk: .r3, reasons: [why])
+            }
+            if mailBundles.contains(b), m.isEmpty, k == "delete", !(focused.map { textEntryRoles.contains($0.role) || $0.role == "AXWebArea" } ?? false) {
+                return RiskVerdict(risk: .r2, reasons: ["deletes the email"], outbound: [.delete])
+            }
+        }
         if m == [.command], k == "return" { return RiskVerdict(risk: .r2, reasons: ["cmd+return often sends or submits"], outbound: [.send]) }
         if m.isEmpty, k == "return" {
             if let b = bundle, messagingBundles.contains(b) {
@@ -210,9 +284,14 @@ public enum RiskClassifier {
             if let b = bundle, terminalBundles.contains(b) {
                 return RiskVerdict(risk: .r3, reasons: ["Return runs the command in the terminal"])
             }
-            if let f = focused, f.isDefault || f.role == "AXButton" {
+            if let b = bundle, isCodeEditor(b) {
+                guard let f = focused else { return RiskVerdict(risk: .r2, reasons: ["Return may run a command: what has the focus is not known"]) }
+                if isTerminalPane(f) { return RiskVerdict(risk: .r3, reasons: ["Return runs the command in the terminal"]) }
+            }
+            if let f = focused, f.isDefault {
                 return max(classifyLabel(f.label, base: .r1), identifierRisk(f) ?? RiskVerdict(risk: .r1, reasons: []))
             }
+            if let v = returnInWriting(bundle: bundle, focused: focused, host: host) { return v }
             if let f = focused, Self.isSearchOrAddressField(f, bundle: bundle) || Self.isNamingField(f) {
                 // Searching, going to an address or naming a document sends nothing on the user's behalf.
                 return RiskVerdict(risk: .r1, reasons: [])
@@ -223,6 +302,22 @@ public enum RiskClassifier {
         }
         if m == [.command], k == "s" { return RiskVerdict(risk: .r1, reasons: []) }
         return nil
+    }
+
+    /// Return in a box one writes in, where it sends instead of starting a new line: a web chat,
+    /// a social page, or a box that says it holds a message.
+    static func returnInWriting(bundle: String?, focused f: ElementSummary?, host: String?) -> RiskVerdict? {
+        guard let f else { return nil }
+        if isSearchOrAddressField(f, bundle: bundle) || isNamingField(f) { return nil }
+        guard textEntryRoles.contains(f.role) || f.role == "AXWebArea" || f.role == "AXGroup" else { return nil }
+        let web = bundle.map { browserBundles.contains($0) } ?? false
+        if web, isHost(host, in: chatHosts) { return RiskVerdict(risk: .r3, reasons: ["Return sends the message on \(host ?? "")"], outbound: [.send]) }
+        if web, isHost(host, in: socialHosts) { return RiskVerdict(risk: .r2, reasons: ["Return may send on \(host ?? "")"], outbound: [.send]) }
+        guard f.role == "AXTextArea" else { return nil }
+// KEPT, safety table: labels of a box one writes a message in (read from the screen).
+        let words = Set(f.label.lowercased().split { !$0.isLetter }.map(String.init))
+        return words.isDisjoint(with: ["message", "chat", "reply", "comment", "dm"]) ? nil
+            : RiskVerdict(risk: .r2, reasons: ["Return may send what is in \"\(f.label)\""])
     }
 
     /// Roles that show or pick something and never send, delete or pay on their own: a browser
@@ -365,10 +460,8 @@ public enum RiskClassifier {
                     verdict = RiskVerdict(risk: .r1, reasons: [])
                 }
             case .file:
-                let ext = (value as NSString).pathExtension.lowercased()
-                verdict = executableExtensions.contains(ext)
-                    ? RiskVerdict(risk: .r3, reasons: ["opens software or a script (.\(ext))"])
-                    : RiskVerdict(risk: .r1, reasons: [])
+                verdict = RiskVerdict(risk: .r1, reasons: [])
+                if let why = runsWhenOpened(value) { verdict = RiskVerdict(risk: .r3, reasons: [why]) }
             }
 
         case .type(let text):
@@ -388,6 +481,10 @@ public enum RiskClassifier {
                 verdict.risk = max(verdict.risk, .r3)
                 verdict.reasons.append("a newline sends the message")
                 verdict.outbound.insert(.send)
+            } else if text.contains("\n"), let b = c.appBundleID, isCodeEditor(b), c.focused.map(isTerminalPane) ?? true {
+                verdict = max(verdict, RiskVerdict(risk: c.focused == nil ? .r2 : .r3, reasons: ["text includes Return, which runs it in a terminal"]))
+            } else if text.contains("\n"), let v = returnInWriting(bundle: c.appBundleID, focused: c.focused, host: c.urlHost), !v.outbound.isEmpty {
+                verdict = max(verdict, v)
             }
 
         case .set(_, let value):
@@ -401,8 +498,18 @@ public enum RiskClassifier {
 
         case .key(let chords):
             verdict = RiskVerdict(risk: .r1, reasons: [])
+            if chords.contains(where: isFastysOwn) {
+                return RiskVerdict(risk: .r4, reasons: ["these keys are the user's own, to answer and stop Fasty"])
+            }
             for ch in chords {
-                if let v = shortcutRisk(ch, bundle: c.appBundleID, focused: c.focused) { verdict = max(verdict, v) }
+                if let v = shortcutRisk(ch, bundle: c.appBundleID, focused: c.focused, host: c.urlHost) { verdict = max(verdict, v) }
+                // Return or Space on a control presses it: judged as a click on it.
+                if ch.modifiers.isEmpty, ["return", "space"].contains(ch.key), let f = c.focused, pressableRoles.contains(f.role) {
+                    var on = c
+                    on.element = f
+                    on.elementAtPoint = nil
+                    verdict = max(verdict, classify(.click(.element(f.id)), context: on))
+                }
             }
             // Return on a control or single-line field whose language the tables cannot read (plan 9.1, fourth signal).
             // Text areas are left out: Return there is a newline.
@@ -413,6 +520,9 @@ public enum RiskClassifier {
 
         case .menu(let path):
             verdict = classifyLabel(path.last ?? "", base: .r1)
+            if let b = c.appBundleID, scriptBundles.contains(b), path.last?.lowercased() == "run" {
+                verdict = max(verdict, RiskVerdict(risk: .r3, reasons: ["runs what is open in the app"]))
+            }
             for p in path.dropLast() where LabelTables.categories(for: p).contains(.forbidden) {
                 verdict = RiskVerdict(risk: .r4, reasons: ["menu \(p)"])
             }
@@ -442,6 +552,12 @@ public enum RiskClassifier {
                 target = c.elementAtPoint
             }
             verdict = Self.acts(target, label: label) ? classifyLabel(label, base: .r1) : forbiddenOnly(label)
+            if let b = c.appBundleID, scriptBundles.contains(b), ["run", "play"].contains(label.lowercased()) {
+                verdict = max(verdict, RiskVerdict(risk: .r3, reasons: ["runs what is open in the app"]))
+            }
+            if case .doubleClick = verb, (label as NSString).pathExtension.lowercased() != "app", !label.contains("/"), let why = runsWhenOpened(label) {
+                verdict = max(verdict, RiskVerdict(risk: .r3, reasons: [why]))
+            }
             // A browser's own Forward button navigates; it is not forwarding a message.
             if let b = c.appBundleID, browserBundles.contains(b), target?.role == "AXButton",
                ["forward", "back"].contains(label.lowercased().trimmingCharacters(in: .whitespaces)) {

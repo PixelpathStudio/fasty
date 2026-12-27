@@ -228,8 +228,8 @@ struct SpeechSetTests {
         #expect(throws: SpeechSetLabel.ParseError.self) {
             try SpeechSetLabel.parse(name: "x", answers: ["speaker": "other", "addressed": "n", "gate": "ignore", "consent": "consenting"])
         }
-        let ok = try SpeechSetLabel.parse(name: "x", answers: ["voice": "ravi", "speaker": "other", "addressed": "n", "gate": "ignore",
-                                                               "consent": "consenting", "consentNote": "Ravi, asked in person, 2026-12-20"])
+        let ok = try SpeechSetLabel.parse(name: "x", answers: ["voice": "b", "speaker": "other", "addressed": "n", "gate": "ignore",
+                                                               "consent": "consenting", "consentNote": "speaker B, asked in person"])
         #expect(ok.problems().isEmpty)
         #expect(throws: SpeechSetLabel.ParseError.self) {
             try SpeechSetLabel.parse(name: "x", answers: ["voice": "tv", "speaker": "media", "addressed": "n", "gate": "ignore"])

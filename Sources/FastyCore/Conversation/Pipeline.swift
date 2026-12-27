@@ -805,6 +805,9 @@ public struct ListeningPipeline: Sendable {
         let so = speechSoFar(text, pressing: pressing, c)
         if pressing { return startOnWords(so.request, confirmed: true, c) }
         guard c.hasSession, !c.muted, !c.deafWhileSpeaking, !c.unfilteredMedia else { return [] }
+        // In a call, or while another app listens, what is said is for someone else: none of it
+        // leaves the Mac. The talk key always reaches Fasty.
+        guard !c.inCall, !c.otherAppRecording else { return [] }
         hearing.pauses += 1
         if hearing.voiceAtPause == nil { hearing.voiceAtPause = c.speaker }
         let voice = c.speakerToActOn
@@ -918,7 +921,7 @@ public struct ListeningPipeline: Sendable {
     private mutating func screened(_ check: SegmentCheck, media: Bool, otherApp: String?, taskRunning: Bool, _ c: ListeningContext) -> [PipelineAction] {
         // The Mac's own sound, speech dictated into the app in front, or another app has the
         // microphone: nothing happens, and nothing of it leaves the Mac.
-        if let why = media ? "media" : otherApp {
+        if let why = media ? "media" : otherApp ?? (check.utterance.source == .handsFree && (c.inCall || c.otherAppRecording) ? "in a call" : nil) {
             wordsSettled = true
             heardStats[check.id] = nil
             turns.decided(check.id, joined: false, accepted: false, endsTurn: true, at: c.now)

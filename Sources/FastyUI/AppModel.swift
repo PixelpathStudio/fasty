@@ -123,8 +123,8 @@ public struct AppSettings: Codable, Sendable, Equatable {
     public var useHeadsetMic = false
     /// Tell speech from media playing on this Mac using the system audio (needs System Audio Recording).
     public var tellMediaApart = true
-    /// Look once a day whether a newer version is published. GitHub is asked for the project's
-    /// latest release; nothing about you or this Mac is sent.
+    /// Look once a day whether a newer version is published. Fasty's website is
+    /// asked for its number; nothing about you or this Mac is sent.
     public var tellNewVersions = true
 
     public init() {}
@@ -296,7 +296,7 @@ public struct IslandLine: Equatable, Sendable {
 }
 
 public struct ActivityLine: Identifiable, Sendable, Equatable {
-    public enum Kind: Sendable { case user, say, answer, question, notice, error, lastTask }
+    public enum Kind: Sendable { case user, say, answer, question, notice, error }
     public let id = UUID()
     public var kind: Kind
     public var text: String
@@ -313,7 +313,7 @@ public final class AppModel: ObservableObject {
     @Published public var spend: Double = 0
     /// Everything spent today, every kind of call, against the daily ceiling.
     @Published public var spentToday: Double = 0
-    /// A newer published version, once GitHub named one.
+    /// A newer published version, once the website named one.
     @Published public var newVersion: NewVersion?
     /// Tier reported with the latest spend update.
     @Published public var tier: String?
@@ -569,7 +569,7 @@ public final class AppModel: ObservableObject {
             // What it was collecting for has begun.
             if stageShown { thought = nil }
         case .stageLine(let l): log(.say, l)
-        case .taskSummary, .memoryChanged: break
+        case .memoryChanged: break
         }
     }
 

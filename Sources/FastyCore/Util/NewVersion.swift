@@ -1,26 +1,40 @@
 import Foundation
 
 /// A newer published version of Fasty (RELEASE_PLAN, decision E). Fasty tells about it and opens
-/// its page; it never downloads or installs anything itself.
+/// its website; it never downloads or installs anything itself.
 public struct NewVersion: Sendable, Equatable {
     public var version: String
-    public var page: URL
 
-    /// Where the releases are published.
-    public static let repository = "PixelpathStudio/fasty"
-    public static var latest: URL { URL(string: "https://api.github.com/repos/\(repository)/releases/latest")! }
+    /// Fasty's website, where people get it. The page opened is always this one, whatever the answer says.
+    public static let page = URL(string: "https://fasty.pixelpathstudio.in/")!
+    /// The published version, as `{"version":"1.0.0"}` (scripts/site.sh writes it).
+    public static let latest = page.appending(path: "latest.json")
 
-    /// The release in GitHub's answer when it is newer than `current`. Drafts and trial versions
-    /// are not told about, and a page anywhere but the project's own is not opened.
+    /// The website's answer. The question carries nothing: no cookies, no version, no name of this
+    /// Mac, and an answer that sends it elsewhere is not followed.
+    public static func ask() async -> Data? {
+        final class Stay: NSObject, URLSessionTaskDelegate {
+            func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                            newRequest request: URLRequest) async -> URLRequest? { nil }
+        }
+        let c = URLSessionConfiguration.ephemeral
+        c.httpCookieStorage = nil
+        c.urlCache = nil
+        c.httpAdditionalHeaders = ["User-Agent": "Fasty", "Accept-Language": "en"]
+        c.timeoutIntervalForRequest = 15
+        let session = URLSession(configuration: c, delegate: Stay(), delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+        guard let (data, response) = try? await session.data(from: latest), (response as? HTTPURLResponse)?.statusCode == 200,
+              data.count <= 4096 else { return nil }
+        return data
+    }
+
+    /// The website's answer when it names a version newer than `current`.
     public init?(answer: Data, newerThan current: String) {
-        struct Release: Decodable { var tag_name: String; var html_url: URL; var draft: Bool?; var prerelease: Bool? }
-        guard let r = try? JSONDecoder().decode(Release.self, from: answer), r.draft != true, r.prerelease != true,
-              r.html_url.scheme == "https", r.html_url.host == "github.com",
-              r.html_url.path.lowercased().hasPrefix("/\(Self.repository.lowercased())/") else { return nil }
-        let v = r.tag_name.hasPrefix("v") ? String(r.tag_name.dropFirst()) : r.tag_name
-        guard let new = Self.numbers(v), let old = Self.numbers(current), Self.isNewer(new, than: old) else { return nil }
+        struct Published: Decodable { var version: String }
+        guard let v = try? JSONDecoder().decode(Published.self, from: answer).version,
+              let new = Self.numbers(v), let old = Self.numbers(current), Self.isNewer(new, than: old) else { return nil }
         version = v
-        page = r.html_url
     }
 
     static func numbers(_ v: String) -> [Int]? {

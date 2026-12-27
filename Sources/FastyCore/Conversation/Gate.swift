@@ -245,13 +245,15 @@ public struct GateModelInput: Sendable, Equatable {
     public var conversation: Bool
     /// The voice check is unsure this is the user.
     public var voiceUnsure: Bool
+    /// False when no voice is set up: nothing says whose words these are.
+    public var voiceKnown = true
     /// What the user said earlier in this turn, a moment before this speech.
     public var earlier: String
     /// What Fasty explains on the screen now, by drawing over it.
     public var explanation: String?
 
     public init(utterance: String, dialogue: String = "", tasks: [String], openQuestion: String?, frontApp: String?, windowTitle: String?, engaged: Bool,
-                conversation: Bool = false, voiceUnsure: Bool = false, earlier: String = "", explanation: String? = nil) {
+                conversation: Bool = false, voiceUnsure: Bool = false, voiceKnown: Bool = true, earlier: String = "", explanation: String? = nil) {
         self.explanation = explanation
         self.earlier = earlier
         self.utterance = utterance
@@ -263,6 +265,7 @@ public struct GateModelInput: Sendable, Equatable {
         self.engaged = engaged
         self.conversation = conversation
         self.voiceUnsure = voiceUnsure
+        self.voiceKnown = voiceKnown
     }
 }
 
@@ -278,13 +281,13 @@ extension GateModelInput {
         \(openQuestion.map { "Fasty asked: \($0)" } ?? "Fasty has not asked anything.")
         The user \(engaged ? "spoke to Fasty in the last 20 seconds" : "has not spoken to Fasty recently").
         \(conversation ? "Another person spoke in the last 10 seconds: the user may be talking with them." : "No other person spoke in the last 10 seconds.")
-        \(voiceUnsure ? "The voice check is not sure this is the user." : "This is the user's own voice.")
+        \(voiceUnsure ? "The voice check is not sure this is the user." : voiceKnown ? "This is the user's own voice." : "The user has not set up their voice, so who is speaking is not known.")
         \(dialogue.isEmpty ? "The conversation so far: nothing yet." : dialogue)
         """
     }
 
     /// Changes with the instructions below.
-    public static let version = "2026-12-26.gate.6"
+    public static let version = "2026-12-27.gate.7"
 
     /// The judge of the owner's turn (final plan 4.2; THIRD_RUN_PLAN B, C). One call, five
     /// answers: said to Fasty or not, whether the thought is finished, what the words are to
@@ -292,7 +295,7 @@ extension GateModelInput {
     /// written as behaviour: no list of words decides any of them.
     public static let instructions = """
     You judge one turn of speech heard by Fasty, the assistant that operates this computer. The \
-    microphone heard it in the user's own voice, at a pause: the user may have finished, or may be \
+    microphone heard it at a pause: the user may have finished, or may be \
     about to go on. You are given the speech, what was said earlier in the same turn, Fasty's tasks \
     as they are now, what Fasty explains on the screen, and the conversation so far. Answer five things.
 
@@ -848,7 +851,7 @@ public actor Gate {
     private func modelInput(_ text: String, _ ctx: GateContext, engaged: Bool) -> GateModelInput {
         GateModelInput(utterance: text, dialogue: ctx.dialogue, tasks: ctx.tasks, openQuestion: ctx.openQuestion?.text,
                        frontApp: ctx.frontApp, windowTitle: ctx.windowTitle, engaged: engaged, conversation: ctx.conversation,
-                       voiceUnsure: ctx.speaker == .unsure || ctx.speaker == .unknown && ctx.audioRisk, earlier: ctx.turnBefore,
+                       voiceUnsure: ctx.speaker == .unsure || ctx.speaker == .unknown && ctx.audioRisk, voiceKnown: ctx.speaker == .me, earlier: ctx.turnBefore,
                        explanation: ctx.explanation)
     }
 }

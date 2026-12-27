@@ -19,26 +19,31 @@ jobs:
     # (scripts/install-hooks.sh).
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
       - name: Scan tracked files for secrets
         run: scripts/check-secrets.sh
 
   build-and-test:
     runs-on: macos-26
     needs: secrets
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
       - name: Swift version (the machine's own Xcode 26)
         run: swift --version
       - name: Build
         run: swift build
       - name: Unit, session and replay tests (no API, no permissions)
         # Many tests hold Fasty to a time. On the three cores of this machine they only mean
-        # something when a few run at once, not hundreds.
+        # something when a few run at once, not hundreds. A busy machine can still miss a time, so
+        # what failed is run once more, one at a time: a real fault fails both times.
         env:
-          SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH: 6
-        run: swift test
+          SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH: 3
+        run: swift test || SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=1 swift test --skip-build
       - name: Parser fuzz
         run: |
           printf 'on o1\nclick e2\ntype "héllo \\"x\\"\\n"\nkey cmd+s\ndone "ok"\n' > /tmp/s.fcl

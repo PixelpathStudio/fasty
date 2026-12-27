@@ -92,6 +92,7 @@ make_app "FastyFixture" "FastyFixture" "dev.fasty.Fixture" '' \
 
 make_app "Fasty" "Fasty" "dev.fasty.Fasty" '  <key>LSUIElement</key><true/>
   <key>NSMicrophoneUsageDescription</key><string>Fasty listens while you hold the talk key, or all the time if you choose always listening. Speech is recognised on this Mac. The sound of a request also goes to OpenAI for a second transcript, unless you turn that off.</string>
+  <key>NSAudioCaptureUsageDescription</key><string>Fasty listens to this Mac’s own sound only to tell it from your voice. It is not recorded, kept or sent.</string>
   <key>NSSpeechRecognitionUsageDescription</key><string>Fasty turns what you say into instructions, on this Mac.</string>
   <key>NSAppleEventsUsageDescription</key><string>Fasty does not send Apple Events; this text is shown only if macOS asks.</string>' \
 '<?xml version="1.0" encoding="UTF-8"?>

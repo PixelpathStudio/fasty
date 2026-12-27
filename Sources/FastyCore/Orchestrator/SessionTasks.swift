@@ -402,7 +402,7 @@ extension Session {
             run.typedInTask = []
             run.taskApps = []
             run.placedWindows = []
-            await run.builder.setBlocked(config.blockedBundleIDs)
+            await run.builder.setBlocked(config.blockedBundleIDs, hosts: config.blockedHosts)
             await run.builder.setTaskApps([])
         }
         setStatus(t.id, .running)
@@ -611,7 +611,6 @@ extension Session {
         // A task's turn is kept for its life (recovered words).
         turnOf = turnOf.filter { tasks[$0.key].map { !$0.status.isFinal } ?? false }
         spokenAt = spokenAt.filter { tasks[$0.key].map { !$0.status.isFinal } ?? false }
-        emit(.taskSummary(run.log.render(maxLines: 12)))
         emitTasks()
         persist()
         run.interrupt = nil

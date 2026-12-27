@@ -31,6 +31,8 @@ public actor ObservationBuilder {
     private let hints: PerAppHints
     private let ownPID: pid_t
     private var blockedBundleIDs: Set<String>
+    /// Sites whose pages are not read, pictured or sent, like the apps above.
+    private var blockedHosts: Set<String>
     private let config: ObservationConfig
 
     public private(set) var targetPID: pid_t?
@@ -59,7 +61,7 @@ public actor ObservationBuilder {
     ]
 
     public init(scene: any SceneSource, ax: any AXSource, screen: (any ScreenSource)?, user: any UserInputMonitor,
-                hints: PerAppHints, ownPID: pid_t, blockedBundleIDs: Set<String>, config: ObservationConfig = ObservationConfig(),
+                hints: PerAppHints, ownPID: pid_t, blockedBundleIDs: Set<String>, blockedHosts: Set<String> = [], config: ObservationConfig = ObservationConfig(),
                 textReader: (any TextReader)? = nil) {
         self.textReader = textReader
         sceneSource = scene
@@ -69,6 +71,7 @@ public actor ObservationBuilder {
         self.hints = hints
         self.ownPID = ownPID
         self.blockedBundleIDs = blockedBundleIDs
+        self.blockedHosts = blockedHosts
         self.config = config
     }
 
@@ -131,7 +134,16 @@ public actor ObservationBuilder {
         if let pid { await ax.watch(pid: pid) }
     }
 
-    public func setBlocked(_ ids: Set<String>) { blockedBundleIDs = ids }
+    public func setBlocked(_ ids: Set<String>, hosts: Set<String> = []) {
+        blockedBundleIDs = ids
+        blockedHosts = hosts
+    }
+
+    /// The site of a page on the user's list, or nil.
+    private func blockedSite(_ url: String?) -> String? {
+        guard let host = url.flatMap(RiskClassifier.urlHost(of:)), RiskClassifier.isBlockedHost(host, blocked: blockedHosts) else { return nil }
+        return host
+    }
 
     /// This task's own drawing on the screen now (`StageView.drawing`). It is kept out of the
     /// capture, so they are drawn onto every picture after it is taken: the model sees what the
@@ -269,7 +281,9 @@ public actor ObservationBuilder {
         let bundleID = targetInfo?.bundleID ?? (scene.frontmostPID == target ? scene.frontmostBundleID : nil)
         let id = nextID()
         let now = MonoInstant.now
-        let blocked = bundleID.map { blockedBundleIDs.contains($0) } ?? false
+        var blocked = bundleID.map { blockedBundleIDs.contains($0) } ?? false
+        /// The page in the window is on a site of the user's list: its host is all that is kept.
+        var site: String?
         let hint = hints.hint(for: bundleID)
         let requested = pictureRequested
 
@@ -285,6 +299,12 @@ public actor ObservationBuilder {
             } catch {
                 snapshotError = "\(error)"
             }
+            // The page could not be read with the rest: a browser is asked for its address alone.
+            var page = snapshot?.url
+            if page == nil, !blockedHosts.isEmpty, bundleID.map({ RiskClassifier.browserBundles.contains($0) }) ?? false {
+                page = await ax.pageAddress(in: scene.scope(of: target))
+            }
+            site = blockedSite(page)
         }
 
         // The look's display is the one the target window is on, by the window's own frame
@@ -299,6 +319,10 @@ public actor ObservationBuilder {
             ownFrame = strip.dropFirst().reduce(first) { $0.union($1) }
         }
         if ownFrame == nil { ownFrame = targetWindow?.bounds }
+        if site != nil {
+            blocked = true
+            snapshot = nil
+        }
         let display = ownFrame.flatMap { scene.display(showing: $0) }
         if display == nil {
             // Nothing of it can be placed: its elements would carry frames of no display.
@@ -342,10 +366,17 @@ public actor ObservationBuilder {
         lastWindowNumbers = Set(scene.windows.map(\.number))
 
         var foreignSnaps: [(WindowInfo, AXSnapshot?)] = []
+        /// Windows on the user's list that stand over the target: they would be in its picture.
+        var hiding: [CGRect] = []
         for w in foreign {
             let blockedForeign = w.bundleID.map { blockedBundleIDs.contains($0) } ?? false
-            let snap = blockedForeign ? nil : try? await ax.snapshot(of: .window(pid: w.pid, bounds: w.bounds), maxElements: config.maxForeignElements)
-            foreignSnaps.append((w, snap))
+            var snap = blockedForeign ? nil : try? await ax.snapshot(of: .window(pid: w.pid, bounds: w.bounds), maxElements: config.maxForeignElements)
+            let page = blockedSite(snap?.url)
+            if page != nil { snap = nil }
+            if blockedForeign || page != nil { hiding.append(w.bounds) }
+            var shown = w
+            if let page { shown.title = "a page on \(page), which is on the user's blocklist" }
+            foreignSnaps.append((shown, snap))
         }
 
         // Elements and lines.
@@ -364,8 +395,8 @@ public actor ObservationBuilder {
         }
 
         let focus = snapshot?.focused
-        let windowTitle = snapshot?.windowTitle ?? targetWindow?.title
-        let url = snapshot?.url
+        let windowTitle = site != nil ? nil : snapshot?.windowTitle ?? targetWindow?.title
+        let url = site.map { "https://\($0)/" } ?? snapshot?.url
 
         // Decide whether this can be a diff.
         let key = "\(target ?? 0)|\(targetWindow?.number ?? 0)|\(scope)"
@@ -420,6 +451,9 @@ public actor ObservationBuilder {
             if let screen, await screen.isRunning {
                 let window = scope == .all ? nil : (targetWindow?.bounds ?? ownFrame).map { $0.intersection(display.frame) }.flatMap { $0.isNull || $0.width < 8 || $0.height < 8 ? nil : $0 }
                 let region = window ?? display.frame
+                if hiding.contains(where: { $0.intersects(region) }) {
+                    imageNote = "no picture: a window on the user's blocklist is in front of it"
+                } else {
                 // One picture pixel per unit of the frame, so a point is the pixel plus the crop's offset.
                 let fit = CGSize(width: (region.width * space.scale).rounded(), height: (region.height * space.scale).rounded())
                 do {
@@ -431,6 +465,7 @@ public actor ObservationBuilder {
                     pictureRequested = false
                 } catch {
                     imageNote = "picture failed: \(error)"
+                }
                 }
             } else {
                 imageNote = "no picture: Screen Recording is not available, so this app can only be seen through accessibility"
@@ -508,7 +543,9 @@ public actor ObservationBuilder {
             out.append("(\(from) has no windows on screen; now looking at \(appName))")
             retargetedFrom = nil
         }
-        if blocked {
+        if let site {
+            out.append("(this page is on \(site), which is on the user's blocklist: Fasty cannot see it or act on it. `open` leads away from it. Ask the user to do this part.)")
+        } else if blocked {
             out.append("(\(appName) is on the user's blocklist: Fasty cannot see or control it. Ask the user to do this part.)")
         } else if target == nil {
             out.append("(no app window found)")
@@ -540,7 +577,8 @@ public actor ObservationBuilder {
             if taskWindowPIDs.count >= config.maxTaskWindows || display == nil { break }
             guard let w = scene.windows(of: pid).first,
                   !(w.bundleID.map { blockedBundleIDs.contains($0) } ?? false),
-                  let snap = try? await ax.snapshot(of: .window(pid: pid, bounds: w.bounds), maxElements: config.maxTaskWindowElements) else { continue }
+                  let snap = try? await ax.snapshot(of: .window(pid: pid, bounds: w.bounds), maxElements: config.maxTaskWindowElements),
+                  blockedSite(snap.url) == nil else { continue }
             taskWindowPIDs.insert(pid)
             let title = (w.title?.isEmpty == false ? w.title! : snap.windowTitle) ?? ""
             var lines = ["window of this task \(ObservationRenderer.quote(w.ownerName)): \(ObservationRenderer.quote(ObservationRenderer.truncate(title, 80))) \(place(w.bounds))"]

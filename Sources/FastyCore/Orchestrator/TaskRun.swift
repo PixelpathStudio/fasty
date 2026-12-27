@@ -203,6 +203,10 @@ final class TaskRun: @unchecked Sendable {
     var planGiven: [String] = []
     /// The press the risk judge last said goes out, though nothing names it: the look and the line.
     var goesOut: String?
+    /// The step the risk judge last said the user asked for: the look and the line.
+    var askedFor: String?
+    /// The look a step of this task last acted on: the page may be another one since.
+    var actedSinceLook: ObservationID?
 
     /// The marks Fasty made for each row (global points), by row number, and the script that
     /// last touched any of them: a stroke for another row that lands on one touches it too.

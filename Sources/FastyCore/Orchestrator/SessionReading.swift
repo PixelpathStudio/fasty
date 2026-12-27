@@ -675,6 +675,7 @@ extension Session {
         let scene = await screenView(run)
         let window = scene.windows(of: pid).first, scope = scene.scope(of: pid)
         var state = state
+        if RiskClassifier.isBlockedHost(await deps.ax.pageAddress(in: scope).flatMap(RiskClassifier.urlHost(of:)), blocked: config.blockedHosts) { return .noText }
         var read = await deps.ax.wholePageText(in: scope)
         if (read ?? "").isEmpty, state != nil || (here && obs.url != nil) {
             // The window shows a page with nothing to read yet: it is loading. The harness waits

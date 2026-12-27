@@ -22,6 +22,8 @@ pattern="$pattern"'|[Bb]earer[[:space:]]+[A-Za-z0-9._~+/-]{20,}=*'
 pattern="$pattern"'|-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY( BLOCK)?-----'
 pattern="$pattern"'|AKIA[0-9A-Z]{16}'
 pattern="$pattern"'|gh[pousr]_[A-Za-z0-9]{36,}'
+pattern="$pattern"'|github_pat_[A-Za-z0-9_]{20,}'
+pattern="$pattern"'|AIza[A-Za-z0-9_-]{35}'
 pattern="$pattern"'|xox[abprs]-[A-Za-z0-9-]{10,}'
 
 # -I skips binary files. The scanner itself is excluded: its patterns would match themselves.

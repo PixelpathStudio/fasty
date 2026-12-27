@@ -614,9 +614,11 @@ public actor Actuator: InputSink {
             for t in item.types { d[t] = item.data(forType: t) }
             return d
         } ?? []
-        pb.clearContents()
+        // Only on this Mac: not handed to your other devices.
+        pb.prepareForNewContents(with: .currentHostOnly)
         pb.setString(text, forType: .string)
-        // Mark the content as transient so clipboard managers skip it.
+        // Mark the content as transient and private so clipboard managers skip it.
+        pb.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
         pb.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.TransientType"))
         _ = await keys([KeyChord(modifiers: [.command], key: "v")])
         try? await Task.sleep(for: .milliseconds(250))
@@ -691,6 +693,7 @@ public actor Actuator: InputSink {
         var stack: [(AXUIElement, Int)] = [(e, 0)]
         while let (el, d) = stack.popLast(), parts.count < 400 {
             let r = AXReader.read(el)
+            if r.subrole == "AXSecureTextField" { continue }
             if let s = AXReader.string(r.value), !s.isEmpty { parts.append(s) } else if let t = r.title, !t.isEmpty { parts.append(t) }
             else if r.role == "AXStaticText", let ds = r.desc, !ds.isEmpty { parts.append(ds) }
             if d < 30 { for c in r.children.reversed() { stack.append((c, d + 1)) } }

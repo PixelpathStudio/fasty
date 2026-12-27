@@ -3,7 +3,7 @@
 **Why**
 
 **How it was tested**
-- [ ] `swift build` and `swift test` pass
+- [ ] `swift build --build-tests` and `scripts/test-groups.sh groups` pass
 - [ ] `scripts/check-secrets.sh` passes (install the hook once with `scripts/install-hooks.sh`)
 
 **Safety** (see CONTRIBUTING.md)

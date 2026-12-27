@@ -874,7 +874,7 @@ struct SocialCard: View {
         HStack(spacing: 40) {
             VStack(alignment: .leading, spacing: 22) {
                 FastyLockup(size: 44)
-                Text("Say it.\nIt's done.").font(.system(size: 84, weight: .semibold)).tracking(-3).lineSpacing(-6)
+                Text("Say it.\nFasty’s on it.").font(.system(size: 84, weight: .semibold)).tracking(-3).lineSpacing(-6)
                 Text("An open-source assistant that works your Mac while you talk. Watch every step; take over any time.")
                     .font(.system(size: 24)).foregroundStyle(FastyTheme.steel).frame(width: 600, alignment: .leading)
             }
@@ -894,7 +894,7 @@ struct ReadmeHeader: View {
             CharacterView(size: 150, echo: true, sparks: [0.95, 0.6, 0.85, 0.5])
             VStack(alignment: .leading, spacing: 8) {
                 Text("fasty").font(.system(size: 64, weight: .semibold)).tracking(-2.6)
-                Text("Say it. It's done.").font(.system(size: 24, weight: .medium)).foregroundStyle(FastyTheme.secondary)
+                Text("Say it. Fasty’s on it.").font(.system(size: 24, weight: .medium)).foregroundStyle(FastyTheme.secondary)
             }
             Spacer()
         }

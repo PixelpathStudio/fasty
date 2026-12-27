@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs every test target, and the whole task's-app invariant matrix when the code it guards
-# changed (docs/REVIEW_FIXES_VERIFIED_9.md R3). The default `swift test` runs only a
+# changed. The default `swift test` runs only a
 # representative subset of the matrix; run this before committing a change to the session.
 #
 #   scripts/test-all.sh            # all targets; the whole matrix if the session code changed
