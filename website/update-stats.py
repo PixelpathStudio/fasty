@@ -2,7 +2,7 @@
 """Writes stats.js: the commit and star numbers on the website.
 
 Uses the public GitHub repository when it can be reached with `gh`; otherwise this checkout's own
-history, marked "local". The page itself never calls GitHub, so visitors load nothing from there."""
+history, marked "local". The page shows these until GitHub's live numbers arrive."""
 import collections, datetime, json, os, subprocess
 REPO = "PixelpathStudio/fasty"
 here = os.path.dirname(os.path.abspath(__file__))

@@ -42,7 +42,7 @@ function mood(el, m) {
 }
 $$(".bolt").forEach(draw);
 
-/* ---- GitHub: live from its public API every five minutes. Until the repository is public, the numbers in stats.js ---- */
+/* ---- GitHub: live from its public API every five minutes. Until they arrive, the numbers in stats.js ---- */
 const REPO = "PixelpathStudio/fasty", EVERY = 5 * 60e3, num = (v) => v.toLocaleString("en-GB");
 const day = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 const ago = (d) => { const m = Math.max(0, (Date.now() - new Date(d)) / 6e4), f = new Intl.RelativeTimeFormat("en-GB", { numeric: "auto" }); return m < 60 ? f.format(-Math.round(m), "minute") : m < 1440 ? f.format(-Math.round(m / 60), "hour") : f.format(-Math.round(m / 1440), "day"); };
@@ -53,10 +53,10 @@ function showStats(st) {
   $("#commits").textContent = num(st.commits); $("#since").textContent = `commits since ${day(st.since)}`;
   $("#starsBox").hidden = !st.stars; $("#stars").textContent = num(st.stars || 0);
   $("#bars").innerHTML = st.days.map((d, i) => `<i style="--h:${Math.max(.03, d[1] / max)};--i:${i}" title="${day(d[0])}: ${d[1]} commits"></i>`).join("");
+  $("#days").innerHTML = `<span>${day(st.days[0][0])}</span><span>${day(st.days.at(-1)[0])}</span>`;
   const state = $("#ghState"); state.classList.toggle("live", !!st.live);
-  state.textContent = st.live ? "Live from GitHub" : `Counted on ${day(st.days.at(-1)[0])}. The code opens here soon`;
+  state.textContent = st.live ? "Live from GitHub" : `Counted on ${day(st.days.at(-1)[0])}`;
   $("#latest").hidden = !st.last; if (st.last) { $("#latest span").textContent = st.last[0]; $("#latest time").textContent = ago(st.last[1]); }
-  if (st.live) $$("[data-gh]").forEach((a) => { a.href = `https://github.com/${st.repo}${a.dataset.gh}`; a.hidden = false; });
 }
 async function fetchStats(repo = REPO) {
   const api = async (path) => { const r = await fetch(`https://api.github.com/repos/${repo}${path}`, { headers: { accept: "application/vnd.github+json" } }); if (!r.ok) throw r.status; return r; };
@@ -72,7 +72,7 @@ let got = 0;
 async function live() {
   if (document.hidden || Date.now() - got < EVERY) return;
   got = Date.now();
-  try { const st = await fetchStats(); showStats(st); try { localStorage.fastyStats = JSON.stringify(st); } catch {} } catch { /* private, offline or over GitHub's hourly limit: what is on the page stays */ }
+  try { const st = await fetchStats(); showStats(st); try { localStorage.fastyStats = JSON.stringify(st); } catch {} } catch { /* offline or over GitHub's hourly limit: what is on the page stays */ }
 }
 let kept; try { kept = JSON.parse(localStorage.fastyStats); } catch {}
 if (kept?.live && Date.now() - kept.at < 864e5) { showStats(kept); if (Date.now() - kept.at < EVERY) got = kept.at; } else if (window.FASTY_STATS) showStats(FASTY_STATS);
@@ -118,7 +118,7 @@ if (!calm) addEventListener("pointermove", (e) => {
   $(".ey", big).style.transform = `translate(${(dx / d * 5 * k).toFixed(1)}px,${(dy / d * 5 * k).toFixed(1)}px)`;
 }, { passive: true });
 
-/* ---- Demo: a timeline that plays by itself. Everything on screen follows from the second `T`, so it can pause and jump ---- */
+/* ---- Demo: a timeline that plays by itself. Everything on screen follows from the second `T`, so it can jump and loop ---- */
 const demo = $("#demo"), desk = $("#desk"), say = $("#say"), puck = $("#puck"), pb = $(".bolt", puck), cur = $("#cur"), steps = $$(".step");
 const CH = [0, 8.6, 25.2, 31.6, 48];
 const you = (from, to, text) => ({ from, to, text, you: true, mood: "listening", ring: "hear" });
@@ -136,15 +136,15 @@ const SHOW = [
   ["#wWeb", "open", 11.8, 31.4], ["#load", "go", 12, 16.6], ["#page", "in", 16.6, 31.4], ["#wMail", "open", 9.9, 29.6], ["#wMail", "sent", 29.4, 31.4],
   ["#k1", "aim", 16.8, 17.9], ["#k2", "aim", 18.3, 19.4], ["#k3", "aim", 19.8, 20.8], ["#wFiles", "open", 21.3, 24.6], ["#f1", "aim", 22, 23.2], ["#f1", "pick", 22.4, 24.6], ["#mAtt", "in", 23.2, 31.4],
   ["#mSend", "aim", 25.4, 29.4], ["#mSend", "press", 29.05, 29.3],
-  ["#wDoc", "open", 31.6, 48], ["#cl", "frame", 35.6, 48], ["#hl1", "in", 36.4, 48], ["#w1", "in", 37.2, 48], ["#ar1", "in", 37.7, 48], ["#ar1h", "in", 38.1, 48], ["#hl2", "in", 38.9, 48], ["#w2", "in", 39.8, 48], ["#ar2", "in", 40.3, 48], ["#ar2h", "in", 40.7, 48], ["#sum", "in", 41.5, 48], ["#ci", "in", 42.7, 48],
-  ["[data-app=cal]", "run", 1.4, 8.6], ["[data-app=mail]", "run", 9.8, 31.4], ["[data-app=web]", "run", 11.7, 48], ["[data-app=files]", "run", 21.2, 24.6],
+  ["#wDoc", "open", 31.6, 48], ["#cv", "in", 34.9, 48], ["#cl", "frame", 35.6, 48], ["#hl1", "in", 36.4, 48], ["#w1", "in", 37.2, 48], ["#ar1", "in", 37.7, 48], ["#ar1h", "in", 38.1, 48], ["#hl2", "in", 38.9, 48], ["#w2", "in", 39.8, 48], ["#ar2", "in", 40.3, 48], ["#ar2h", "in", 40.7, 48], ["#sum", "in", 41.5, 48], ["#ci", "in", 42.7, 48],
+  ["[data-app=cal]", "run", 1.4, 8.6], ["[data-app=mail]", "run", 9.8, 31.4], ["[data-app=web]", "run", 11.7, 31.4], ["[data-app=files]", "run", 21.2, 24.6],
 ];
 const TYPE = [["#mTo", "Investors (14)", 12.4, .4], ["#mSub", "November update", 13, .5], ["#m0", "Hi all, a short update on November.", 14.6, 1.2], ["#m1", "Monthly revenue is $84,200, up 12%.", 17.3, .9], ["#m2", "We have 412 customers, 38 of them new.", 18.8, .9], ["#m3", "Runway is 17 months.", 20.3, .6]];
-const APP = [[0, "Finder"], [1.5, "Calendar"], [8.6, "Finder"], [9.9, "Mail"], [11.8, "Browser"], [12.4, "Mail"], [21.3, "Finder"], [24.6, "Mail"], [29.6, "Browser"]];
+const APP = [[0, "Finder"], [1.5, "Calendar"], [8.6, "Finder"], [9.9, "Mail"], [11.8, "Browser"], [12.4, "Mail"], [21.3, "Finder"], [24.6, "Mail"], [29.6, "Browser"], [31.6, "Preview"]];
 const CUR = [[0, "#wFiles"], [4, "#block"], [12.2, "#mTo"], [12.9, "#mSub"], [14.4, "#m0"], [16.7, "#k1"], [17.3, "#m1"], [18.2, "#k2"], [18.8, "#m2"], [19.7, "#k3"], [20.3, "#m3"], [21.8, "#f1"], [23, "#mAtt"], [25.3, "#mSend"], [35.4, "#hl1"], [38.7, "#hl2"], [41.3, "#sum"]];
 const lastOf = (list, t, at = (c) => c[0]) => { let i = 0; while (i + 1 < list.length && at(list[i + 1]) <= t) i++; return i; };
 const typed = (s, k) => s.slice(0, Math.round(s.length * clamp(k)));
-const spot = (sel) => { let e = $(sel), x = e.offsetWidth * (sel === "#mSend" ? .6 : .34), y = e.offsetHeight * .6; for (; e && e !== desk; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return [x, y]; };
+const spot = (sel) => { const r = $(sel).getBoundingClientRect(), d = desk.getBoundingClientRect(), z = d.width / desk.offsetWidth || 1; return [(r.left - d.left + r.width * (sel === "#mSend" ? .6 : sel === "#sum" ? .9 : .34)) / z, (r.top - d.top + r.height * .6) / z]; };
 const put = (e, html) => { if (e.shown !== html) { e.shown = html; e.innerHTML = html; } };
 const SHOWN = SHOW.map(([s, c, a, b]) => [$(s), c, a, b]), TYPED = TYPE.map(([s, ...r]) => [$(s), ...r]);
 function render(t) {
@@ -168,35 +168,44 @@ function tick(now) {
   render(T); requestAnimationFrame(tick);
 }
 const go = () => { if (!running && seen && !held && !document.hidden) { running = true; then = performance.now(); requestAnimationFrame(tick); } };
-const hold = (v) => { held = v; $("#play").classList.toggle("held", v); $("#play span").textContent = v ? "Play" : "Pause"; go(); };
-$("#play").addEventListener("click", () => hold(!held));
+const hold = (v) => { held = v; go(); };
 steps.forEach((b, i) => b.addEventListener("click", () => { T = calm ? [7, 24.8, 26, 46][i] : CH[i] + .01; render(T); if (!calm) hold(false); }));
 new IntersectionObserver((es) => es.forEach((e) => { seen = e.isIntersecting; go(); }), { threshold: .35 }).observe($("#mb"));
 document.addEventListener("visibilitychange", go);
 const fit = () => { const w = $(".screen").clientWidth; desk.style.setProperty("--z", w / desk.offsetWidth); };
 new ResizeObserver(fit).observe($(".screen")); fit(); hold(calm); render(calm ? 24.8 : 0);
 
-/* ---- What it does: scrolling moves through the windows, front to back ---- */
-const how = $("#how"), layers = $$("#layers li"), cards = $$("#deck .cd");
-function playHow(p) {
-  const x = clamp(p * 1.04 - .02) * 4, n = Math.min(3, Math.floor(x)), k = clamp((x - n - .7) / .3), pos = n === 3 ? 3 : n + k * k * (3 - 2 * k), at = Math.round(pos);
-  layers.forEach((l, i) => l.classList.toggle("cur", i === at));
-  cards.forEach((c, i) => { const r = i - pos, b = Math.max(0, r), f = Math.max(0, -r); c.style.transform = `translateY(${(b * -8.5 + f * 16).toFixed(2)}%) scale(${(1 - b * .075 + f * .12).toFixed(3)})`; c.style.opacity = clamp(1 - f * 1.6); c.style.setProperty("--d", clamp(b * .5).toFixed(2)); c.style.visibility = f >= .99 ? "hidden" : ""; });
+/* ---- What it does: four jobs, one after another, for as long as you look ---- */
+const how = $("#how"), layers = $$("#layers li"), jobs = $$(".job"), mdesk = $("#mdesk"), hp = $("#hPuck"), TURN = 7.5; let job = -1, jt = 0, jthen = 0, jseen = false, jrun = false;
+const fitHow = () => { const b = $("#macs"), w = b.clientWidth, h = b.clientHeight, phone = w < 640, base = phone ? 600 : 1000, z = phone ? w / base : Math.min(w / base, h / 850); mdesk.style.setProperty("--z", z); mdesk.style.setProperty("--x", `${(w / z - base) / 2}px`); mdesk.style.width = `${w / z}px`; mdesk.style.height = `${h / z}px`; };
+new ResizeObserver(fitHow).observe($("#macs"));
+function showJob(n, t) {
+  if (n !== job) { job = n; layers.forEach((l, i) => l.classList.toggle("cur", i === n)); jobs.forEach((w, i) => { w.classList.toggle("cur", i === n); w.classList.toggle("past", i === (n + jobs.length - 1) % jobs.length); }); $("#hApp").textContent = jobs[n].dataset.app; }
+  layers[n].style.setProperty("--v", clamp(t / TURN));
+  const busy = t < 2.9; put($("#hSay"), busy ? jobs[n].dataset.do : jobs[n].dataset.say); hp.dataset.ring = busy ? "work" : ""; mood($(".bolt", hp), busy ? "working" : "done");
 }
+function turn(now) {
+  if (!jseen || document.hidden) { jrun = false; return; }
+  jt += Math.min(.1, (now - jthen) / 1000); jthen = now; let n = job; if (jt >= TURN) { jt = 0; n = (job + 1) % jobs.length; }
+  showJob(n, jt); requestAnimationFrame(turn);
+}
+const goHow = () => { if (!calm && !jrun && jseen && !document.hidden) { jrun = true; jthen = performance.now(); requestAnimationFrame(turn); } };
+new IntersectionObserver((es) => { jseen = es.at(-1).isIntersecting; goHow(); }, { threshold: .3 }).observe($(".mac"));
+document.addEventListener("visibilitychange", goHow);
+layers.forEach((l, i) => l.firstChild.addEventListener("click", () => { jt = calm ? TURN : 0; showJob(i, jt); }));
+showJob(0, calm ? TURN : 0);
 
 /* ---- Scroll ---- */
-const progress = (el) => { const r = el.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)); };
 const get = $("#get"), nav = $("#nav"), tabs = $$("nav a", nav).map((a) => [a, $(a.hash)]); let queued = false;
 function frame() {
   queued = false; nav.classList.toggle("ruled", scrollY > 24);
   if (!calm) { hero.style.setProperty("--s", clamp(scrollY / innerHeight).toFixed(4)); const g = get.getBoundingClientRect(); get.style.setProperty("--g", clamp((innerHeight - g.top) / (innerHeight * .9)).toFixed(3)); }
-  playHow(progress(how));
   const mid = innerHeight * .4; tabs.forEach(([a, sec]) => { const r = sec.getBoundingClientRect(); a.toggleAttribute("aria-current", r.top <= mid && r.bottom > mid); });
 }
 const ask = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
 addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask); frame();
 
-/* ---- Links within the page. The browser's own smooth scroll stalls beside a pinned section, so this one is ours ---- */
+/* ---- Links within the page. The browser's own smooth scroll can stall, so this one is ours ---- */
 let trip = 0;
 function travel(to) {
   const id = ++trip, from = scrollY, t0 = performance.now(), ms = clamp(Math.abs(to() - from) / 3, 350, 900);
@@ -207,14 +216,15 @@ function travel(to) {
 document.addEventListener("click", (e) => {
   const a = e.target.closest('a[href^="#"]:not(.skip)'), sec = a && $(a.hash); if (!sec || e.metaKey || e.ctrlKey) return;
   e.preventDefault(); history.pushState(null, "", a.hash);
-  const up = { demo: 0, how: 0, top: 0, control: 0, privacy: 50, open: 110 }[sec.id] ?? 0;
+  const up = { demo: 0, how: 0, top: 0, control: 0, privacy: 90, open: 0 }[sec.id] ?? 0;
   travel(() => Math.round(sec.getBoundingClientRect().top + scrollY - up)); sec.tabIndex = -1; sec.focus({ preventScroll: true });
 });
 
 /* ---- Control: your pointer pauses Fasty, and it waits for your word ---- */
 const ROWS = [["Vendor", "Date", "Amount"], ["Northline", "2 Dec", "$420.00"], ["Pine & Co", "9 Dec", "$86.50"], ["Lumen Ltd", "16 Dec", "$214.00"], ["Total", "", "$720.50"]];
+const MARK = { Northline: "#2456C9", "Pine & Co": "#2B8A3E", "Lumen Ltd": "#B4741B" };
 const cells = $("#cells"), box = $("#try"), tb = $("#tryBolt"), tsay = $("#trySay"); let at = calm ? 99 : 4;
-cells.innerHTML = ROWS.flatMap((r, y) => r.map((v, x) => `<span class="${y ? "" : "h"} ${x === 2 ? "n" : ""} ${y === 4 ? "t" : ""}" data-v="${v}">${y ? "" : v}</span>`)).join("");
+cells.innerHTML = ROWS.flatMap((r, y) => r.map((v, x) => `<span class="${y ? "" : "h"} ${x === 2 ? "n" : ""} ${y === 4 ? "t" : ""}" ${x === 0 && MARK[v] ? `data-l="${v[0]}" style="--a:${MARK[v]}"` : ""} data-v="${v}">${y ? "" : v}</span>`)).join("");
 const cs = $$("span", cells), work = cs.map((c, i) => i).filter((i) => i > 2 && cs[i].dataset.v);
 function paint() { work.forEach((c, i) => { cs[c].textContent = i < at ? cs[c].dataset.v : ""; cs[c].classList.toggle("aim", i === at); }); }
 paint();

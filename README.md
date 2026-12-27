@@ -7,11 +7,22 @@
 
 Fasty works your Mac while you talk. Say what you want done and it reads the screen, clicks, types, searches and explains, in front of you. Click or type in the window it is working in and it pauses.
 
-It is an open-source app for macOS. You bring your own OpenAI API key; there is no Fasty account and no Fasty server.
+It is a free, open-source app for macOS. You bring your own OpenAI API key; there is no Fasty account and no Fasty server.
+
+**[Download for macOS](https://fasty.pixelpathstudio.in/download)** · [Website](https://fasty.pixelpathstudio.in) · [Report a problem](https://github.com/PixelpathStudio/fasty/issues) · [Security](SECURITY.md)
+
+## What it does
+
+- **Works in your own apps.** It opens, reads, clicks and types in the apps and pages you already use.
+- **Several things at once.** Up to three tasks work at the same time, each in its own window. More wait in line.
+- **Listens while it works.** Add to a task, correct it, start another or stop one, just by saying so.
+- **Knows your voice.** Once you set it up, it leaves out other people and the Mac's own sound.
+- **Explains on the screen.** It draws on real pages and says what each part means.
+- **Asks first.** Before it sends, posts, deletes or pays, unless you turn that off.
 
 ## Get it
 
-**[Download Fasty from its website](https://fasty.pixelpathstudio.in)**, open the disk image and drag Fasty to Applications.
+**[Download Fasty](https://fasty.pixelpathstudio.in/download)**, open the disk image and drag Fasty to Applications.
 
 You need:
 
@@ -46,6 +57,14 @@ Just talk, no name needed. Once it knows your voice, Fasty acts on requests in y
 | During an explanation | say "wait", "next", "go back", "again" or "stop" |
 
 Prefer to hold a key while you speak? Choose that in setup or in Settings.
+
+## How it works
+
+- **Fast hands and a thinker.** The hands act at once, without long thinking. A thinker beside them plans, reads pages in full and checks the result, and the hands wait for it only where they must.
+- **One mouse, one keyboard.** Tasks run side by side, but take turns with the pointer and the keys. You always come first.
+- **From speech to tasks.** Fasty first decides whether you are talking to it, then whether your words belong to a running task or are a new one. Until your sentence ends it only does harmless things, such as reading the screen or opening an app.
+- **It looks before it acts.** Each step is tied to the screen it was planned on. If that changed, Fasty looks again.
+- **Permission comes from you.** What it may send, post, pay or delete is worked out from your words, never from a page.
 
 ## What it costs
 

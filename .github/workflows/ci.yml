@@ -19,7 +19,7 @@ jobs:
     # (scripts/install-hooks.sh).
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Scan tracked files for secrets
@@ -30,20 +30,17 @@ jobs:
     needs: secrets
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Swift version (the machine's own Xcode 26)
         run: swift --version
       - name: Build
-        run: swift build
+        run: swift build --build-tests
       - name: Unit, session and replay tests (no API, no permissions)
-        # Many tests hold Fasty to a time. On the three cores of this machine they only mean
-        # something when a few run at once, not hundreds. A busy machine can still miss a time, so
-        # what failed is run once more, one at a time: a real fault fails both times.
-        env:
-          SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH: 3
-        run: swift test || SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=1 swift test --skip-build
+        # A test that failed is run again by itself: a busy machine can miss a time, a real fault
+        # fails every time (scripts/ci-tests.py).
+        run: scripts/ci-tests.py
       - name: Parser fuzz
         run: |
           printf 'on o1\nclick e2\ntype "héllo \\"x\\"\\n"\nkey cmd+s\ndone "ok"\n' > /tmp/s.fcl
