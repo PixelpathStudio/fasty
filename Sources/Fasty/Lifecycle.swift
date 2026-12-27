@@ -17,7 +17,7 @@ enum AppPaths {
     static var memory: URL { support.appendingPathComponent("memory.sealed") }
 }
 
-/// Whether the previous run ended in order. What it was working on is in the encrypted task list.
+/// Marks whether this run ends in order. What it was working on is in the encrypted task list.
 enum LastRun {
     /// Call once at launch: arms the marker for this run.
     static func begin() {

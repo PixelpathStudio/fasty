@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fasty: say it, Fasty's on it</title>
-<meta name="description" content="Fasty is an app that works your Mac while you talk. It reads the screen, clicks and types in front of you, and pauses when you take over.">
+<meta name="description" content="Fasty is a free, open-source app that works your Mac while you talk. It does several things at once, asks before it sends, and pauses when you take over.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#FFFFFF">
 <meta property="og:title" content="Fasty: say it, Fasty's on it">
-<meta property="og:description" content="An app that works your Mac while you talk. Take over and it pauses.">
+<meta property="og:description" content="A free, open-source app that works your Mac while you talk. Take over and it pauses.">
 <meta property="og:image" content="https://fasty.pixelpathstudio.in/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -31,15 +31,23 @@
     <linearGradient id="gSpeed" gradientUnits="userSpaceOnUse" x1="28" y1="0" x2="90" y2="0"><stop offset="0" stop-color="#F5B301"/><stop offset="1" stop-color="#F0661A"/></linearGradient>
     <symbol id="i-gh" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0z"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="d-files" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="#DDEBFA"/><path d="M10 16a3 3 0 0 1 3-3h7l4 4h11a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z" fill="#3D95E8"/><path d="M10 22h28v11a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z" fill="#6DB6F7"/></symbol>
+    <symbol id="d-web" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="#fff"/><circle cx="24" cy="24" r="16" fill="#1E88F0"/><path d="M8 24h32M24 8c-11 9-11 23 0 32M24 8c11 9 11 23 0 32M11 15.500c8 4 18 4 26 0M11 32.500c8-4 18-4 26 0" fill="none" stroke="#fff" stroke-width="1.700"/></symbol>
+    <symbol id="d-mail" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="#2A8CF2"/><rect x="9" y="14" width="30" height="21" rx="4" fill="#fff"/><path d="m11 17 13 10 13-10" fill="none" stroke="#2A8CF2" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="d-cal" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="#fff"/><path d="M0 11A11 11 0 0 1 11 0h26a11 11 0 0 1 11 11v4H0z" fill="#F04438"/><text x="24" y="39" text-anchor="middle" font-size="24" font-weight="500" fill="#1d1d1f" font-family="-apple-system,Geist,sans-serif">10</text></symbol>
+    <symbol id="d-notes" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="#fff"/><path d="M0 11A11 11 0 0 1 11 0h26a11 11 0 0 1 11 11v3H0z" fill="#FFCB2E"/><path d="M9 22h30M9 29h30M9 36h19" stroke="#C9CBD0" stroke-width="2.200" stroke-linecap="round"/></symbol>
+    <symbol id="d-sheet" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="#30B85A"/><path d="M12 36V26M20 36V18M28 36V22M36 36V12" stroke="#fff" stroke-width="5" stroke-linecap="round"/></symbol>
+    <symbol id="d-music" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="#F6435C"/><path d="M19 33V15l15-3v18" fill="none" stroke="#fff" stroke-width="2.800" stroke-linejoin="round"/><ellipse cx="15.500" cy="33" rx="4.200" ry="3.400" fill="#fff"/><ellipse cx="30.500" cy="30" rx="4.200" ry="3.400" fill="#fff"/></symbol>
   </defs>
 </svg>
 
 <header class="nav" id="nav">
   <a class="logo" href="#top" aria-label="Fasty, back to top"><span class="bolt" data-echo></span><span>fasty</span></a>
   <nav aria-label="Sections">
-    <a href="#demo">See it work</a><a href="#how">How it works</a><a href="#control">Control</a><a href="#privacy">Privacy</a>
+    <a href="#demo">See it work</a><a href="#how">What it does</a><a href="#control">Control</a><a href="#privacy">Privacy</a>
   </nav>
   <div class="nav-end">
+    <a class="gh" data-gh="" href="#open" aria-label="Fasty on GitHub"><svg aria-hidden="true"><use href="#i-gh"/></svg><span class="gh-bars" aria-hidden="true"></span><span class="gh-commits">GitHub</span></a>
     <a class="btn small" href="/download"><svg aria-hidden="true"><use href="#i-down"/></svg><span>Download<span class="wide"> for macOS</span></span></a>
   </div>
 </header>
@@ -50,113 +58,161 @@
 <section class="hero" id="top" aria-labelledby="h-hero">
   <div class="sky" aria-hidden="true">
     <div class="grid"></div>
-    <img class="c-puff p1" src="art/cloud-puff.webp" alt=""><img class="c-puff p2" src="art/cloud-puff.webp" alt="">
+    <img class="c-puff p1" src="art/cloud-puff.webp" alt="">
     <img class="c-back" src="art/cloud-back.webp" alt="">
   </div>
   <div class="hero-text">
-    <p class="open"><b>Made for the Mac</b></p>
     <h1 id="h-hero"><span>Say it.</span> <span>Fasty’s on it.</span></h1>
-    <p class="lede">Fasty works your Mac while you talk. It reads the screen, clicks and types in front of you, and pauses when you take over.</p>
+    <p class="lede">Tell your Mac what you need done. Fasty opens the apps, does the work in front of you and asks before it sends.</p>
     <div class="cta">
       <a class="btn" href="/download"><svg aria-hidden="true"><use href="#i-down"/></svg>Download for macOS</a>
+      <a class="btn ghost" data-gh="" href="#open"><svg aria-hidden="true"><use href="#i-gh"/></svg>See the code</a>
     </div>
   </div>
   <div class="hero-char">
     <button class="bolt big" id="heroBolt" data-echo data-sparks data-mood="ready" aria-label="Hear Fasty speak"></button>
-    <p class="says you" id="heroYou" aria-hidden="true"></p>
-    <p class="says it" id="heroIt" aria-hidden="true"></p>
+    <p class="says" id="heroSay" aria-hidden="true"></p>
     <p class="sr" id="heroLive" aria-live="polite"></p>
   </div>
   <img class="c-front" src="art/cloud-front.webp" alt="" aria-hidden="true">
 </section>
 
-<!-- 2 · Demo: one request, start to finish -->
-<section class="pin demo" id="demo" aria-labelledby="h-demo">
-  <div class="stick">
-    <div class="panel">
-      <div class="grid"></div>
-      <img class="c-puff p1" src="art/cloud-puff.webp" alt=""><img class="c-puff p2" src="art/cloud-puff.webp" alt="">
-      <img class="c-back" src="art/cloud-back.webp" alt="">
-      <h2 id="h-demo" class="sr">One request, start to finish</h2>
-      <ol class="beats" id="beats">
-        <li>You talk.</li><li>It reads the screen.</li><li>It clicks and types.</li><li>It asks before sending.</li><li>All done.</li>
-      </ol>
-      <div class="mac" id="mac" data-step="0" aria-hidden="true">
-        <div class="menubar"><b>Mail</b><span>File</span><span>Edit</span><span>View</span><i class="notch"></i><span class="clock">Fri 14:05</span></div>
-        <div class="island"><span class="puck" data-ring="hear"><i class="ring"></i><span class="bolt dark" data-mood="listening"></span></span><span class="bubble" id="macSay"></span></div>
-        <div class="w finder"><div class="bar"><i></i><i></i><i></i><span>Downloads</span></div><div class="files"><span class="hit"><em></em>Deck.pdf</span><span><em></em>Lease.pdf</span><span><em></em>Photo.heic</span><span><em></em>Invoice.pdf</span></div></div>
-        <div class="w mail"><div class="bar"><i></i><i></i><i></i><span>New Message</span></div>
-          <div class="f" data-t="field “To”"><span>To:</span><b id="mTo"></b></div>
-          <div class="f" data-t="field “Subject”"><span>Subject:</span><b id="mSub"></b></div>
-          <div class="msg" data-t="text area"><span id="mBody"></span><span class="att" id="mAtt"><em></em>Deck.pdf</span></div>
-          <div class="ft"><span class="send" data-t="button “Send”">Send</span></div>
-        </div>
-      </div>
-      <div class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-    </div>
+<!-- 2 · Demo: plays by itself on a drawn MacBook (main.js has the timeline) -->
+<section class="demo" id="demo" aria-labelledby="h-demo">
+  <h2 id="h-demo" class="sr">See Fasty work: an animated example</h2>
+  <div class="steps l">
+    <button type="button" class="step"><b>Starts while you talk</b><span>Your calendar is open before you finish the sentence.</span></button>
+    <button type="button" class="step"><b>Works across your apps</b><span>Numbers from the dashboard, a message in Mail, the latest deck from your files.</span></button>
+  </div>
+  <div class="scene">
+  <div class="mb" id="mb" aria-hidden="true">
+    <div class="lid"><div class="screen"><div class="desk" id="desk">
+      <div class="mbar"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.500" fill="currentColor"/></svg><b id="mApp">Finder</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span><span class="r"><svg class="batt" viewBox="0 0 26 12"><rect x=".6" y=".6" width="21.800" height="10.800" rx="3.200" fill="none" stroke="currentColor" opacity=".6"/><rect x="2.200" y="2.200" width="16" height="7.600" rx="1.900" fill="currentColor"/><path d="M24 4v4" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" opacity=".6"/></svg><svg class="wifi" viewBox="0 0 18 13"><path d="M1.500 4.600a11 11 0 0 1 15 0M4.200 7.500a7 7 0 0 1 9.600 0M7 10.300a3 3 0 0 1 4 0" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"/></svg><time>Thu 10 Dec 14:05</time></span></div>
+      <div class="notch"></div>
+
+      <div class="win cal" id="wCal"><div class="tb "><i></i><i></i><i></i><span>Calendar</span></div><div class="wkh"><b>December</b> 2026</div><div class="wkg"><div class="hrs"><span>9:00</span><span>10:00</span><span>11:00</span><span>12:00</span><span>13:00</span><span>14:00</span><span>15:00</span></div><div class="day"><h5>Mon <b>7</b></h5><div><p style="--y:0.5;--h:1" class="b">Team sync</p><p style="--y:5;--h:1" class="p">Hiring plan</p></div></div><div class="day"><h5>Tue <b>8</b></h5><div><p style="--y:2;--h:1.5" class="g">Product review</p></div></div><div class="day"><h5>Wed <b>9</b></h5><div><p style="--y:1;--h:1" class="o">Halden, renewal</p><p style="--y:4;--h:1" class="b">1:1 with Maya</p></div></div><div class="day"><h5>Thu <b>10</b></h5><div><p style="--y:3;--h:1.5" class="p">Board prep</p></div></div><div class="day"><h5>Fri <b>11</b></h5><div><p class="b new" id="block" style="--y:0;--h:2">Investor deck</p><p style="--y:2.5;--h:1" class="o">Term sheet, legal</p></div></div></div></div>
+
+      <div class="win web" id="wWeb"><div class="tb"><i></i><i></i><i></i><span class="url">metrics.acme.example</span></div><div class="load" id="load"></div>
+        <div class="page" id="page"><h4>November</h4>
+          <div class="kpi"><p id="k1"><span>Monthly revenue</span><b>$84,200</b><small>up 12%</small></p><p id="k2"><span>Customers</span><b>412</b><small>38 new</small></p><p id="k3"><span>Runway</span><b>17 months</b><small>at current spend</small></p></div>
+          <svg class="line" viewBox="0 0 580 190"><path d="M0 40H580M0 95H580M0 150H580" stroke="#ECECEE"/><path d="M8 146C70 140 90 128 140 124S230 118 276 100 350 92 402 74 500 48 566 24" fill="none" stroke="#0A84FF" stroke-width="3.5" stroke-linecap="round"/><circle cx="566" cy="24" r="6" fill="#0A84FF"/><g fill="#86868b" font-size="13"><text x="0" y="180">Jun</text><text x="108" y="180">Jul</text><text x="216" y="180">Aug</text><text x="324" y="180">Sep</text><text x="432" y="180">Oct</text><text x="542" y="180">Nov</text></g></svg></div></div>
+
+      <div class="win mail" id="wMail"><div class="tb "><i></i><i></i><i></i><span>New Message</span></div><div class="f"><span>To:</span><b id="mTo"></b></div><div class="f"><span>Subject:</span><b id="mSub"></b></div><div class="msg"><p id="m0"></p><p id="m1"></p><p id="m2"></p><p id="m3"></p><span class="att" id="mAtt"><em></em>Seed deck v7.pdf</span></div><div class="ft"><span class="send" id="mSend">Send</span></div></div>
+
+      <div class="win files" id="wFiles"><div class="tb "><i></i><i></i><i></i><span>Fundraising</span></div><div class="fl" id="f1"><em></em><b>Seed deck v7.pdf</b><span>Today, 11:20</span></div><div class="fl" id="f2"><em></em><b>Seed deck v6.pdf</b><span>4 December</span></div><div class="fl" id="f3"><em></em><b>Seed deck v5.pdf</b><span>27 November</span></div></div>
+
+      <div class="win doc" id="wDoc"><div class="tb"><i></i><i></i><i></i><span class="url">Term sheet, seed round</span></div>
+        <div class="dc"><div class="tx"><h4>Term sheet</h4><h6>Investment</h6><p>$5,000,000 for 20% of the company.</p>
+          <div class="cl" id="cl"><h6>Liquidation preference</h6><p>If the company is sold, the investors first receive <mark id="hl1">their full investment back</mark>. After that, they <mark id="hl2" class="u">share what remains with everyone else</mark>, in proportion to the shares they hold.</p></div>
+          <h6>Board</h6><p>Two founders, one investor and one independent member.</p></div>
+          <div class="hand"><p id="w1">First, their<br>$5M back</p><p id="w2">then 20%<br>of the rest</p></div>
+          <svg class="ink" viewBox="0 0 1020 520"><path id="ar1" pathLength="1" d="M742 176C716 170 694 178 668 199"/><path id="ar1h" pathLength="1" d="M684 197 667 200 674 184"/><path id="ar2" pathLength="1" d="M742 296C716 300 690 292 664 266"/><path id="ar2h" pathLength="1" d="M666 283 663 265 681 270"/></svg>
+          <div class="sum" id="sum"><span>Sold for $20M:</span> $5M + $3M = <em>$8M<svg viewBox="0 0 100 60"><path id="ci" pathLength="1" d="M20 14C46 0 92 6 94 30S58 58 32 54 2 34 12 20 40 6 60 8"/></svg></em></div></div></div>
+
+      <div class="dock" id="dock"><span data-app="files"><svg><use href="#d-files"/></svg></span><span data-app="web"><svg><use href="#d-web"/></svg></span><span data-app="mail"><svg><use href="#d-mail"/></svg></span><span data-app="cal"><svg><use href="#d-cal"/></svg></span><span data-app="notes"><svg><use href="#d-notes"/></svg></span><span data-app="sheet"><svg><use href="#d-sheet"/></svg></span><span data-app="music"><svg><use href="#d-music"/></svg></span></div>
+      <div class="island" id="island"><span class="puck" id="puck"><i class="ring"></i><span class="bolt dark"></span></span><span class="say" id="say"></span></div>
+      <svg class="ptr" id="cur" viewBox="0 0 24 30"><path d="M3 2v21l5.500-5 3.600 8.500 4-1.700-3.600-8.300H20z" fill="#111" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/></svg>
+    </div></div></div>
+    <div class="base"><i></i></div>
+  </div>
+  <button class="play" id="play" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="pa" d="M6.500 4.500v11M13.500 4.500v11" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path class="pl" d="M6.500 4v12l10-6z" fill="currentColor" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/></svg><span>Pause</span></button>
+  </div>
+  <div class="steps r">
+    <button type="button" class="step"><b>Asks before it sends</b><span>The email waits until you say yes.</span></button>
+    <button type="button" class="step"><b>Explains on the page</b><span>It marks up what you’re reading and works out what it means for you.</span></button>
   </div>
 </section>
 
-<!-- 3 · How it works: the screen comes apart -->
+<!-- 3 · What it does: four jobs, one behind the other -->
 <section class="pin how" id="how" aria-labelledby="h-how">
-  <div class="stick">
-    <div class="how-in">
-      <div class="how-text">
-        <h2 id="h-how">Your screen, taken apart.</h2>
-        <ol class="layers" id="layers">
-          <li><b>What it does</b><p>Fasty works out the steps. Rules in code check each one before it clicks.</p></li>
-          <li><b>What Fasty reads</b><p>Buttons, fields and text, by name. It takes a picture only when that isn’t enough.</p></li>
-          <li><b>Your screen</b><p>The apps you already use, just as you have them open.</p></li>
-        </ol>
-      </div>
-      <div class="scene" id="scene" aria-hidden="true">
-        <div class="floor"></div>
-        <div class="stack">
-          <div class="pl pl1"><div class="bar"><i></i><i></i><i></i><span>New Message</span></div><div class="r"><span>To:</span>Martha</div><div class="r"><span>Subject:</span>Deck</div><div class="ln a"></div><div class="ln b"></div><div class="snd">Send</div></div>
-          <div class="pl pl2"><u style="left:4%;top:16%;width:92%;height:13%"><s>field “To”</s></u><u style="left:4%;top:31%;width:92%;height:13%"><s>field “Subject”</s></u><u style="left:4%;top:48%;width:92%;height:28%"><s>text area</s></u><u style="right:4%;bottom:5%;width:17%;height:13%"><s>button “Send”</s></u></div>
-          <div class="pl pl3"><code>type “Martha” in “To”</code><code>attach Deck.pdf</code><code class="ask">ask, then click “Send”</code><i class="tgt"></i></div>
-        </div>
-        <img class="c-puff p1" src="art/cloud-puff.webp" alt=""><img class="c-puff p2" src="art/cloud-puff.webp" alt=""><img class="c-puff p3" src="art/cloud-puff.webp" alt="">
-      </div>
+  <div class="stick"><div class="how-in">
+    <div class="how-text">
+      <h2 id="h-how">Hand over the busywork.</h2>
+      <ol class="layers" id="layers">
+        <li><b>“Find seed funds that back developer tools and put them in a sheet.”</b><p>Cheque size, stage and who to write to, ready to sort.</p></li>
+        <li><b>“What changed in this contract since the last version?”</b><p>Every change marked, and the ones that cost you money explained.</p></li>
+        <li><b>“Turn this customer email into a ticket for the team.”</b><p>Steps, impact and the customer’s own words, filed where your team works.</p></li>
+        <li><b>“What did we spend on software last month?”</b><p>Added up from your receipts, largest first.</p></li>
+      </ol>
     </div>
-  </div>
+    <div class="deck" id="deck" aria-hidden="true">
+      <div class="cd"><div class="tb "><i></i><i></i><i></i><span>Seed funds</span></div><div class="sh"><i>Fund</i><i>Cheque</i><i>Stage</i><i>Write to</i><i>Northgate Capital</i><i>$0.5–2M</i><i>Seed</i><i>Anna Weiss</i><i>Fieldnote Ventures</i><i>$250k–1M</i><i>Pre-seed</i><i>Tom Adeyemi</i><i>Harbour &amp; Pine</i><i>$1–3M</i><i>Seed</i><i>Priya Nair</i><i>Lattice Row</i><i>$500k–1.5M</i><i>Seed</i><i>Jonas Berg</i><i>Second Draft</i><i>$100–500k</i><i>Pre-seed</i><i>Mei Tanaka</i><i>Copperfield Fund</i><i>$1–4M</i><i>Seed</i><i>Lucía Romero</i><i>Outline Partners</i><i>$750k–2M</i><i>Seed</i><i>Sam Okafor</i></div></div>
+      <div class="cd"><div class="tb "><i></i><i></i><i></i><span>Services agreement, version 3</span></div><div class="df"><h4>Services agreement</h4><p>The supplier will provide the platform and support described in Schedule A.</p><p>The term is <del>12</del> <ins>24</ins> months from the start date.</p><p>Either party may end this agreement with <del>30</del> <ins>90</ins> days’ notice in writing.</p><p>Fees are due within 30 days of the invoice date.</p><p>Fees rise by <del>3%</del> <ins>8%</ins> on each renewal.</p><p>Each party keeps the other’s information confidential for three years after the agreement ends.</p><aside><b>What this means</b>You are tied in for twice as long, and leaving takes three months instead of one. The price now rises 8% a year instead of 3%.</aside></div></div>
+      <div class="cd"><div class="tb "><i></i><i></i><i></i><span>Issues</span></div><div class="is"><h4>CSV export stops at 1,000 rows</h4><dl><dt>Priority</dt><dd>High</dd><dt>Customer</dt><dd>Halden, 140 seats</dd><dt>Label</dt><dd>Export</dd></dl><h6>Steps</h6><p>1. Open a report with more than 1,000 rows.<br>2. Choose Export, then CSV.<br>3. The file ends at row 1,000, with no warning.</p><h6>Expected</h6><p>Every row in the report, or a clear message about the limit.</p><h6>In their words</h6><p>“We sent the short file to our auditors before anyone noticed.”</p></div></div>
+      <div class="cd"><div class="tb "><i></i><i></i><i></i><span>Software, November</span></div><div class="sp2"><h4>$5,214</h4><p>9% more than October, mostly hosting</p><div class="hb"><div><span>Cloud hosting</span><u style="width:52.0%"></u><b>$3,140</b></div><div><span>AI models</span><u style="width:16.9%"></u><b>$1,020</b></div><div><span>Design tools</span><u style="width:8.1%"></u><b>$486</b></div><div><span>Error tracking</span><u style="width:5.2%"></u><b>$312</b></div><div><span>Email</span><u style="width:4.3%"></u><b>$256</b></div></div></div></div>
+    </div>
+  </div></div>
 </section>
 
 <!-- 4 · Control: try it -->
 <section class="sec" id="control" aria-labelledby="h-control">
-  <div class="head"><h2 id="h-control">Take over. It lets go.</h2><p>Fasty is filling in this sheet. Move your pointer over it, or tap it, and see what happens. Esc Esc stops everything.</p></div>
+  <div class="head"><h2 id="h-control">Take over whenever you like.</h2><p>Fasty is filling in this sheet. Move your pointer over it, or tap it, and it stops for you. Esc Esc stops everything.</p></div>
   <div class="try" id="try" data-paused="false">
     <div class="try-char"><span class="bolt" id="tryBolt" data-mood="working"></span><p class="bubble" id="trySay" aria-live="polite">Adding up your invoices</p><button class="btn small" id="tryGo" type="button">“Carry on”</button></div>
     <div class="w sheet" aria-hidden="true"><div class="bar"><i></i><i></i><i></i><span>Invoices</span></div><div class="cells" id="cells"></div></div>
   </div>
-  <ul class="four">
-    <li><b>It asks first</b><p>Before it sends, posts, deletes, pays or runs a command, it waits for your OK. You can turn that off.</p></li>
-    <li><b>You see every step</b><p>It works on the screen in front of you. A ring marks what it’s about to click.</p></li>
-    <li><b>Some things it won’t do</b><p>Solve CAPTCHAs, change passwords, answer permission dialogs or open password managers.</p></li>
-    <li><b>Banking is off</b><p>It doesn’t look at common banking apps and sites, or act in them, until you change the list.</p></li>
-  </ul>
+  <dl class="rules">
+    <div><dt>Asks first</dt><dd>Before it sends, posts, deletes, pays or runs a command, it waits for your OK. You can turn that off.</dd></div>
+    <div><dt>Shows its work</dt><dd>Every step happens in front of you, and a ring marks what it’s about to click.</dd></div>
+    <div><dt>Knows what to refuse</dt><dd>It won’t solve CAPTCHAs, change passwords, answer permission dialogs or open password managers.</dd></div>
+    <div><dt>Stays out of your bank</dt><dd>It doesn’t look at common banking apps and sites, or act in them, until you change the list.</dd></div>
+  </dl>
 </section>
 
 <!-- 5 · Privacy -->
 <section class="sec privacy" id="privacy" aria-labelledby="h-privacy">
-  <div class="head"><h2 id="h-privacy">No Fasty account. No Fasty server.</h2><p>You bring your own OpenAI key. Here is exactly what stays and what goes.</p></div>
-  <div class="two">
-    <div class="stay"><img class="c-puff" src="art/cloud-puff.webp" alt=""><h3>Stays on your Mac</h3><ul><li>Recognising your speech and your voice</li><li>Your API key, in the login Keychain</li><li>Memory and tasks, encrypted, and the record of what it did</li><li>The safety rules, and every click and keystroke</li></ul><span class="bolt" data-mood="done" data-echo></span></div>
-    <div class="goes"><h3>Goes to OpenAI</h3><ul><li>What you say, as text, to tell what is a request. Until you set up your voice, that is everyone it hears</li><li>Your request, text from the apps it’s about, and names of open windows</li><li>Sometimes pictures of the screen</li><li>The sound of a request, for a better transcript. You can turn this off</li></ul><p>Requests are sent with <code>store: false</code>. OpenAI may still keep data for a limited time to look for abuse.</p></div>
+  <div class="pv">
+    <div class="pvh"><h2 id="h-privacy">No Fasty account. No Fasty server.</h2><p>The app runs on your Mac and talks to OpenAI with your own key. We never see your work.</p><span class="bolt" data-mood="done" data-echo></span></div>
+    <div><h3>Stays on your Mac</h3><ul><li>Recognising your voice and your words</li><li>Your API key, locked in the Keychain</li><li>What it remembers and your tasks, encrypted</li><li>The record of what it did</li><li>Every click and every key it presses</li></ul></div>
+    <div><h3>Goes to OpenAI</h3><ul><li>What you say, as text, to tell if it’s a request. Until you set up your voice, that is everyone it hears</li><li>Your request, text from the apps it’s about, and names of open windows</li><li>Sometimes a picture of the screen</li><li>The sound of a request, so names and numbers come out right. You can turn this off</li></ul><p>We ask OpenAI not to store requests. It may still keep data for a limited time to look for abuse.</p></div>
+  </div>
+</section>
+
+<!-- Cost. Facts from openai.com/index/meet-skydive (18 Dec 2026) and chatgpt.com/pricing; the dollar price from PCWorld, 15 Dec 2026. Check again before changing. -->
+<section class="sec cost" id="cost" aria-labelledby="h-cost">
+  <h2 id="h-cost">No $100 plan. Pay&nbsp;for what you use.</h2>
+  <table>
+    <thead><tr><td></td><th scope="col">Fasty</th><th scope="col">Skydive, by OpenAI</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Price</th><td>Free app. You pay OpenAI for each request: a few cents for a short one, a dollar or more for long research</td><td>Needs ChatGPT Pro, from $100 a month, or Business Premium</td></tr>
+      <tr><th scope="row">How much you can use</th><td>As much as you choose. You set the limit for the day</td><td>About 5 hours a week on the $100 plan, by OpenAI’s estimate</td></tr>
+      <tr><th scope="row">Works on</th><td>Mac with Apple silicon</td><td>Mac and Windows</td></tr>
+    </tbody>
+  </table>
+  <p>Prices and limits checked on 27 December 2026. Skydive and ChatGPT are OpenAI’s. Fasty is not connected with OpenAI.</p>
+</section>
+
+<!-- 6 · Open source: numbers come live from GitHub; until the repository is public, from stats.js -->
+<section class="sec open-sec" id="open" aria-labelledby="h-open">
+  <div class="op">
+    <div class="oph"><h2 id="h-open">An app that controls your Mac should have nothing to hide.</h2><p>So read every rule it follows, build it yourself, or send us a fix.</p>
+      <ul class="ways">
+        <li><a data-gh="/blob/main/CONTRIBUTING.md">Build it and send a change</a></li>
+        <li><a data-gh="/issues">Tell us what went wrong</a></li>
+        <li><a data-gh="/blob/main/SECURITY.md">Find a way past its safety rules</a></li>
+      </ul></div>
+    <div class="repo">
+      <p class="state" id="ghState"></p>
+      <div class="repo-num"><p><b id="commits">–</b><span id="since">commits</span></p><p id="starsBox" hidden><b id="stars"></b><span>stars</span></p></div>
+      <div class="bars" id="bars" role="img" aria-label="Commits per day"></div>
+      <p class="latest" id="latest" hidden><b>Latest change</b><span></span><time></time></p>
+      <a class="btn ghost" data-gh="" hidden><svg aria-hidden="true"><use href="#i-gh"/></svg>Open on GitHub</a>
+    </div>
   </div>
 </section>
 
 <!-- 7 · Download -->
 <section class="get" id="get" aria-labelledby="h-get">
-  <div class="beams" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <img class="g-back" src="art/cloud-back.webp" alt="" loading="lazy"><img class="g-front" src="art/cloud-front.webp" alt="" loading="lazy">
   <span class="bolt mid" id="getBolt" data-echo data-mood="listening"></span>
   <h2 id="h-get">Go on, say something.</h2>
   <a class="btn" href="/download"><svg aria-hidden="true"><use href="#i-down"/></svg>Download for macOS</a>
-  <p>Needs macOS 26 or later, Apple silicon and an OpenAI API key.<br>A short request costs a few cents, long research can cost a dollar or more. You set the daily limit.</p>
+  <p>Free and open source. Needs macOS 26 or later, Apple silicon and an OpenAI API key.</p>
 </section>
 </main>
 
-<footer><a class="logo" href="#top" aria-label="Fasty, back to top"><span class="bolt" data-echo></span><span>fasty</span></a><p>Fasty can make mistakes, so stay close and check what matters.</p></footer>
+<footer><a class="logo" href="#top" aria-label="Fasty, back to top"><span class="bolt" data-echo></span><span>fasty</span></a><p>Open source under the Apache 2.0 licence. Fasty can make mistakes, so stay close and check what matters.</p></footer>
+<script src="stats.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

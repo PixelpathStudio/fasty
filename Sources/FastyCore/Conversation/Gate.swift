@@ -87,6 +87,11 @@ public struct GateContext: Sendable, Equatable {
     /// The speech was heard while Fasty itself was speaking (`Utterance.overFasty`): it never
     /// counts as said inside the engaged window, so the model is always asked about it.
     public var overFasty = false
+    /// Another app has the microphone (a call, a recording): hands-free speech is then for
+    /// someone else. The talk key and typing are not in doubt.
+    public var otherAppRecording = false
+    /// The user set up their voice, so `speaker` can say whose speech this is.
+    public var voiceSetUp = true
     /// Fasty has work in hand: a task works, or one waits for the answer to its question. Words
     /// in the owner's own voice may be for it, however long ago he last spoke to Fasty.
     public var workInHand: Bool { taskRunning || openQuestion?.kind == .model }
@@ -245,15 +250,15 @@ public struct GateModelInput: Sendable, Equatable {
     public var conversation: Bool
     /// The voice check is unsure this is the user.
     public var voiceUnsure: Bool
-    /// False when no voice is set up: nothing says whose words these are.
-    public var voiceKnown = true
+    /// False for hands-free speech when no voice is set up: nothing says whose words these are.
+    public var voiceSetUp: Bool
     /// What the user said earlier in this turn, a moment before this speech.
     public var earlier: String
     /// What Fasty explains on the screen now, by drawing over it.
     public var explanation: String?
 
     public init(utterance: String, dialogue: String = "", tasks: [String], openQuestion: String?, frontApp: String?, windowTitle: String?, engaged: Bool,
-                conversation: Bool = false, voiceUnsure: Bool = false, voiceKnown: Bool = true, earlier: String = "", explanation: String? = nil) {
+                conversation: Bool = false, voiceUnsure: Bool = false, voiceSetUp: Bool = true, earlier: String = "", explanation: String? = nil) {
         self.explanation = explanation
         self.earlier = earlier
         self.utterance = utterance
@@ -265,7 +270,7 @@ public struct GateModelInput: Sendable, Equatable {
         self.engaged = engaged
         self.conversation = conversation
         self.voiceUnsure = voiceUnsure
-        self.voiceKnown = voiceKnown
+        self.voiceSetUp = voiceSetUp
     }
 }
 
@@ -281,7 +286,7 @@ extension GateModelInput {
         \(openQuestion.map { "Fasty asked: \($0)" } ?? "Fasty has not asked anything.")
         The user \(engaged ? "spoke to Fasty in the last 20 seconds" : "has not spoken to Fasty recently").
         \(conversation ? "Another person spoke in the last 10 seconds: the user may be talking with them." : "No other person spoke in the last 10 seconds.")
-        \(voiceUnsure ? "The voice check is not sure this is the user." : voiceKnown ? "This is the user's own voice." : "The user has not set up their voice, so who is speaking is not known.")
+        \(voiceUnsure ? "The voice check is not sure this is the user." : voiceSetUp ? "This is the user's own voice." : "The user has not set up their voice, so who is speaking is not known.")
         \(dialogue.isEmpty ? "The conversation so far: nothing yet." : dialogue)
         """
     }
@@ -711,6 +716,9 @@ public actor Gate {
             d.mute = true
             return d
         }
+        // Another app has the microphone: the rest was said to someone else, a "yes" too. None of
+        // it leaves the Mac or does anything; the island says to hold the talk key.
+        if handsFree, ctx.otherAppRecording { return .ignore(text, rule: "another app has the microphone") }
         // Fasty's own question, answered in its own words: an offered option, a yes or a no.
         if let q = ctx.openQuestion, undoubted,
            q.options.contains(where: { Words.normalized($0) == n }) || Words.yesWords.contains(n) || Words.noWords.contains(n) {
@@ -851,7 +859,7 @@ public actor Gate {
     private func modelInput(_ text: String, _ ctx: GateContext, engaged: Bool) -> GateModelInput {
         GateModelInput(utterance: text, dialogue: ctx.dialogue, tasks: ctx.tasks, openQuestion: ctx.openQuestion?.text,
                        frontApp: ctx.frontApp, windowTitle: ctx.windowTitle, engaged: engaged, conversation: ctx.conversation,
-                       voiceUnsure: ctx.speaker == .unsure || ctx.speaker == .unknown && ctx.audioRisk, voiceKnown: ctx.speaker == .me, earlier: ctx.turnBefore,
+                       voiceUnsure: ctx.speaker == .unsure || ctx.speaker == .unknown && ctx.audioRisk, voiceSetUp: ctx.voiceSetUp, earlier: ctx.turnBefore,
                        explanation: ctx.explanation)
     }
 }

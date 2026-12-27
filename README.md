@@ -60,7 +60,7 @@ OpenAI bills your key for what Fasty does. A short request costs a few cents. A 
 | Memory and task list (encrypted) | Sometimes pictures of the window it works in |
 | Traces: a record of what Fasty did and read on the screen, in plain files only your account can open, deleted after 7 days | **The sound of a request**, for a second, more accurate transcript |
 
-You can turn the second transcript off in setup or in Settings; then no sound leaves the Mac, and names and numbers are misheard more often. During a call, or while another app uses the microphone, only the talk key reaches Fasty, and no sound is sent. Without the talk key, no sound is sent when another voice is in it.
+You can turn the second transcript off in setup or in Settings; then no sound leaves the Mac, and names and numbers are misheard more often. While another app uses the microphone, as in a call, only the talk key and words like "stop" reach Fasty, and no sound is sent. Without the talk key, no sound is sent when another voice is in it.
 
 Fasty also listens to the Mac's own sound, on the Mac, to tell a video from your voice. That is not kept or sent.
 

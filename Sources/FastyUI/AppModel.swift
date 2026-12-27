@@ -431,7 +431,7 @@ public final class AppModel: ObservableObject {
     /// What Fasty remembers, for Settings.
     @Published public var memoryFacts: [RememberedFact] = []
     @Published public var memoryRoutines: [Routine] = []
-    /// How Fasty listens right now, when it differs from the setting ("Name only: in a call").
+    /// How Fasty listens right now, when it differs from the setting ("Mic off").
     @Published public var listeningNote: String?
     /// Which of local recognition, the Gate and the second transcription are live (the panel's
     /// diagnostics line).

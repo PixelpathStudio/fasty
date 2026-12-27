@@ -22,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var watchdog: Process?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Read and re-arm the clean-quit marker before anything else can fail.
+        // Arm the clean-quit marker before anything else can fail.
         LastRun.begin()
         // Text-input APIs are main-thread only; read them here once (see KeyboardLayout).
         KeyboardLayout.prime()

@@ -44,8 +44,8 @@ struct BeforePublicTests {
             #expect(key(k, bundle: "com.example.app", focused: element("AXButton", "Bold")).risk == .r1)
         }
         #expect(key(space, bundle: "com.apple.MobileSMS", focused: element("AXTextArea", "iMessage")).risk == .r1, "a space in a text is a space")
-        #expect(RiskClassifier.pressesUnseen([KeyChord(modifiers: [], key: "tab"), space]))
-        #expect(!RiskClassifier.pressesUnseen([ret, KeyChord(modifiers: [], key: "tab")]))
+        // What Return presses after a Tab is judged when it has the focus: two steps of one line.
+        #expect(FCLStreamParser.parseScript("key tab tab space\nkey return tab").map(\.text) == ["key tab tab", "key space", "key return tab"])
     }
 
     @Test("Return in a web chat sends; in a document on a web page it is a new line")
@@ -55,6 +55,15 @@ struct BeforePublicTests {
         #expect(key(ret, bundle: "com.apple.Safari", focused: box, host: "docs.google.com").risk == .r1)
         #expect(key(ret, bundle: "com.apple.Safari", focused: element("AXTextField", "Search"), host: "app.slack.com").risk == .r1)
         #expect(key(ret, bundle: "com.example.chat", focused: element("AXTextArea", "Message Ana")).risk == .r2)
+        #expect(key(ret, bundle: "com.apple.Safari", focused: element("AXTextArea", "Message Body"), host: "mail.google.com").risk == .r1)
+        // On a social page only the box for a message sends; a place, and a post being written, do not.
+        #expect(key(ret, bundle: "com.apple.Safari", focused: element("AXTextArea", "Write a message"), host: "www.linkedin.com").outbound == [.send])
+        for f in [element("AXComboBox", "City, state, or zip code"), element("AXTextArea", "Start a post"), element("AXTextField", "Name")] {
+            #expect(key(ret, bundle: "com.apple.Safari", focused: f, host: "www.linkedin.com").outbound.isEmpty, "\(f.label)")
+        }
+        #expect(key(ret, bundle: "com.apple.Safari", focused: element("AXTextField", "Name"), host: "app.slack.com").outbound.isEmpty)
+        let post = RiskContext(appBundleID: "com.apple.Safari", appName: "Safari", focused: element("AXTextArea", "Start a post"), urlHost: "www.linkedin.com")
+        #expect(RiskClassifier.classify(.type("One\nTwo"), context: post).risk == .r1)
     }
 
     @Test("What runs code is known outside the terminals too")
@@ -69,11 +78,26 @@ struct BeforePublicTests {
         }
         let item = RiskContext(appBundleID: "com.apple.finder", appName: "Finder", element: element("AXStaticText", "setup.command"))
         #expect(RiskClassifier.classify(.doubleClick(.element(ElementID(1))), context: item).risk == .r3)
+        // Reading code is not running it.
+        #expect(RiskClassifier.classify(.open(.file, "~/main.py"), context: RiskContext(appBundleID: nil, appName: "")).risk == .r1)
+        #expect(key(ret, bundle: "com.microsoft.VSCode", focused: element("AXTextArea", "console.ts, Editor Group 1")).risk == .r1)
+    }
+
+    @Test("Leaving System Settings for another app, and a drag onto a folder, are ordinary steps")
+    func ordinarySteps() {
+        let settings = RiskContext(appBundleID: "com.apple.systempreferences", appName: "System Settings", targetIsSystemDialog: true)
+        #expect(RiskClassifier.classify(.open(.app, "Notes"), context: settings).risk == .r1)
+        #expect(RiskClassifier.classify(.key([ret]), context: settings).risk == .r3)
+        for (folder, bin) in [("Combined", false), ("Bin", true), ("Trash", true)] {
+            let c = RiskContext(appBundleID: "com.apple.finder", appName: "Finder", elementAtPoint: element("AXStaticText", folder))
+            #expect((RiskClassifier.classify(.drag(.element(ElementID(1)), .element(ElementID(2))), context: c).outbound == [.delete]) == bin, "\(folder)")
+        }
     }
 
     @Test("Fasty never presses its own keys", arguments: ["return", "esc", "delete"])
     func ownKeys(_ k: String) {
         #expect(key(KeyChord(modifiers: [.control, .option], key: k), bundle: "com.apple.TextEdit").risk == .r4)
+        #expect(key(KeyChord(modifiers: [.option, .shift], key: "space"), bundle: "com.apple.TextEdit").risk == .r4)
     }
 
     @Test("A page on a blocked site is neither read nor pictured, and its address says only the site")
@@ -89,16 +113,16 @@ struct BeforePublicTests {
         #expect(await b.build().text.contains("1234"))
     }
 
-    @Test("In a call, or while another app listens, hands-free words go nowhere; the talk key still reaches Fasty")
+    @Test("While another app has the microphone, hands-free words go nowhere; the talk key still reaches Fasty. A meeting's title alone silences nothing")
     func inACall() async {
-        for call in [true, false] {
+        for recording in [true, false] {
             for press in [true, false] {
                 var h = PipelineDriver(classifier: nil, handsFree: !press)
                 h.context.hasGateModel = true
                 h.context.hasVoiceProfile = true
                 h.context.speaker = .me
-                h.context.inCall = call
-                h.context.otherAppRecording = !call
+                h.context.inCall = true
+                h.context.otherAppRecording = recording
                 let script = PartialScript("open@0.3 my@0.6 email@1.0")
                 var out = press ? await h.send(.keyDown) : await h.send(.speechStarted)
                 for p in script.partials { out += await h.send(.partial(p)) }
@@ -106,9 +130,40 @@ struct BeforePublicTests {
                 if press { out += await h.send(.keyUp) }
                 out += await h.send(.segment(script.segment(audio: 7), voiceEndedAt: h.clock))
                 out += await h.settle(within: 3)
-                let left = out.contains { switch $0 { case .askGate, .route, .transcribe: true; default: false } }
-                #expect(left == press, "call \(call), press \(press)")
+                #expect(press || recording == !out.contains { if case .askGate = $0 { true } else { false } }, "recording \(recording)")
             }
+        }
+    }
+
+    @Test("While another app has the microphone: stop, wait and stop listening still work, nothing else does, and no judge is asked")
+    func localWordsInACall() async {
+        actor Asked: GateClassifier {
+            var count = 0
+            func classify(_ input: GateModelInput) async -> ForFasty? { count += 1; return nil }
+            func judge(_ input: GateModelInput) async -> GateAnswer? { count += 1; return nil }
+            func warm() async {}
+        }
+        let judge = Asked()
+        let gate = Gate(classifier: judge)
+        var c = GateContext(mode: .open, acting: true, taskRunning: true, speaker: .me)
+        c.otherAppRecording = true
+        func said(_ t: String, _ s: UtteranceSource = .handsFree) async -> GateDecision { await gate.decide(Utterance(text: t, source: s), context: c) }
+        #expect(await said("stop").control == .stop)
+        #expect(await said("wait").control == .halt)
+        #expect(await said("stop listening").mute)
+        for t in ["yes", "open my email", "no the other one"] { #expect(await said(t).kind == .ignore, "\(t)") }
+        #expect(await judge.count == 0)
+        #expect(await said("open my email", .pushToTalk).kind == .task)
+    }
+
+    @Test("The judge hears that no voice is set up only when none is, and only of hands-free speech")
+    func whoseVoice() {
+        for (source, setUp, says) in [(UtteranceSource.handsFree, false, true), (.handsFree, true, false), (.pushToTalk, false, false), (.typed, false, false)] {
+            var c = ListeningContext()
+            c.hasVoiceProfile = setUp
+            let r = RouteRequest(id: UtteranceID(1), utterance: Utterance(text: "the other one", source: source), turnBefore: "")
+            let g = ListeningPipeline.gateContext(for: r, session: SessionFacts(), c)
+            #expect(g.voiceSetUp == !says, "\(source) \(setUp)")
         }
     }
 
@@ -155,5 +210,26 @@ struct BeforePublicTests {
             let clicked = await h.input.actions.contains { if case .click = $0 { true } else { false } }
             #expect(clicked == asked)
         }
+    }
+
+    @Test("Never asking: after a page was read in full, an ordinary step still needs no yes of the safety check")
+    func ordinaryStepsAfterReading() async {
+        let h = await Harness(scripts: ["on o1\nreadpage", "on o2\nkey cmd+q", "on o3\n" + #"done "ok""#], judge: true,
+                              judged: #"{"sends_to_other_party":false,"requested_by_user":false,"irreversible":false,"confidence":0.9,"rationale":"x"}"#,
+                              configure: { $0.confirmations = .never })
+        h.ax.pages[4242] = "Ten steps to a better garden."
+        _ = await h.run("tell me what this says", timeout: .seconds(8))
+        #expect(await h.input.actions.contains { if case .key = $0 { true } else { false } })
+    }
+
+    @Test("From Fasty's own window an `open` still leads to another app; nothing else is done there")
+    func leavingOwnWindow() async {
+        let me = ProcessInfo.processInfo.processIdentifier
+        let scene = OpenBehindScene()
+        scene.front.withLock { $0 = me }
+        let h = await Harness(scripts: ["on o1\n" + #"open app "Shell""#, "on o2\n" + #"done "ok""#], scene: scene)
+        await h.input.setLaunches("Shell", 600)
+        _ = await h.run("open Shell", timeout: .seconds(8))
+        #expect(await h.input.actions.contains { if case .open = $0 { true } else { false } })
     }
 }

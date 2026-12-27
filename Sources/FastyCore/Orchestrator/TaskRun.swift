@@ -201,10 +201,8 @@ final class TaskRun: @unchecked Sendable {
     /// What the hands typed, picked or set in this task that came from the plan and not from the
     /// user (`Session.planGave`): a step that sends is judged with it.
     var planGiven: [String] = []
-    /// The press the risk judge last said goes out, though nothing names it: the look and the line.
-    var goesOut: String?
-    /// The step the risk judge last said the user asked for: the look and the line.
-    var askedFor: String?
+    /// The step (the look and the line) the risk judge last let go on, and what it found of it.
+    var judged: (step: String, answer: Session.OutsideCheck)?
     /// The look a step of this task last acted on: the page may be another one since.
     var actedSinceLook: ObservationID?
 

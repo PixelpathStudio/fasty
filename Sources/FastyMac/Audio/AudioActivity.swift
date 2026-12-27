@@ -2,8 +2,8 @@ import CoreAudio
 import Foundation
 
 /// What other apps are doing with audio (conversation plan 4.2, section 6 rule 3): another app
-/// recording (a call) or audio playing through speakers. Either makes hands-free listening name
-/// only and all speech weak, because the Mac's microphone may be hearing another person or a
+/// recording (a call) or audio playing through speakers. While another app records, hands-free
+/// speech is for someone else (`Gate`); sound from speakers makes it weak, because the Mac's microphone may be hearing another person or a
 /// video rather than the user.
 public struct AudioActivity: Sendable, Equatable {
     /// Another app has the microphone open.

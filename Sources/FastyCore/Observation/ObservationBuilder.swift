@@ -145,6 +145,12 @@ public actor ObservationBuilder {
         return host
     }
 
+    /// Another window lies over all of it, so nothing of it shows on the screen.
+    private func isCovered(_ w: WindowInfo, in scene: Scene) -> Bool {
+        scene.windows.prefix { $0.number != w.number }
+            .contains { $0.pid != ownPID && $0.isOrdinary && $0.alpha >= 1 && $0.bounds.contains(w.bounds) }
+    }
+
     /// This task's own drawing on the screen now (`StageView.drawing`). It is kept out of the
     /// capture, so they are drawn onto every picture after it is taken: the model sees what the
     /// user sees (SMART_DESIGN_PLAN 5.3).
@@ -366,14 +372,14 @@ public actor ObservationBuilder {
         lastWindowNumbers = Set(scene.windows.map(\.number))
 
         var foreignSnaps: [(WindowInfo, AXSnapshot?)] = []
-        /// Windows on the user's list that stand over the target: they would be in its picture.
+        /// Windows on the user's list that can be seen: they would be in the picture.
         var hiding: [CGRect] = []
         for w in foreign {
             let blockedForeign = w.bundleID.map { blockedBundleIDs.contains($0) } ?? false
             var snap = blockedForeign ? nil : try? await ax.snapshot(of: .window(pid: w.pid, bounds: w.bounds), maxElements: config.maxForeignElements)
             let page = blockedSite(snap?.url)
             if page != nil { snap = nil }
-            if blockedForeign || page != nil { hiding.append(w.bounds) }
+            if blockedForeign || page != nil, !isCovered(w, in: scene) { hiding.append(w.bounds) }
             var shown = w
             if let page { shown.title = "a page on \(page), which is on the user's blocklist" }
             foreignSnaps.append((shown, snap))
@@ -452,20 +458,20 @@ public actor ObservationBuilder {
                 let window = scope == .all ? nil : (targetWindow?.bounds ?? ownFrame).map { $0.intersection(display.frame) }.flatMap { $0.isNull || $0.width < 8 || $0.height < 8 ? nil : $0 }
                 let region = window ?? display.frame
                 if hiding.contains(where: { $0.intersects(region) }) {
-                    imageNote = "no picture: a window on the user's blocklist is in front of it"
+                    imageNote = "no picture: a window on the user's blocklist shows there"
                 } else {
-                // One picture pixel per unit of the frame, so a point is the pixel plus the crop's offset.
-                let fit = CGSize(width: (region.width * space.scale).rounded(), height: (region.height * space.scale).rounded())
-                do {
-                    let picture = try await screen.encodeLatest(region: window, fit: fit, format: config.imageFormat, marks: marks)
-                    image = picture
-                    pictureRegion = region
-                    space.picture = space.crop(of: region, pixels: CGSize(width: picture.width, height: picture.height))
-                    imagesSent += 1
-                    pictureRequested = false
-                } catch {
-                    imageNote = "picture failed: \(error)"
-                }
+                    // One picture pixel per unit of the frame, so a point is the pixel plus the crop's offset.
+                    let fit = CGSize(width: (region.width * space.scale).rounded(), height: (region.height * space.scale).rounded())
+                    do {
+                        let picture = try await screen.encodeLatest(region: window, fit: fit, format: config.imageFormat, marks: marks)
+                        image = picture
+                        pictureRegion = region
+                        space.picture = space.crop(of: region, pixels: CGSize(width: picture.width, height: picture.height))
+                        imagesSent += 1
+                        pictureRequested = false
+                    } catch {
+                        imageNote = "picture failed: \(error)"
+                    }
                 }
             } else {
                 imageNote = "no picture: Screen Recording is not available, so this app can only be seen through accessibility"

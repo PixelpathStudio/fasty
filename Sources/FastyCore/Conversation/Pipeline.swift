@@ -741,7 +741,7 @@ public struct ListeningPipeline: Sendable {
         // Hands-free prepares while the user speaks, as the talk key does on key down
         // (SMART_DESIGN_PLAN 5.12): the connection, the prompt's cache and a first look, so the
         // request that follows starts with nothing left to set up. Nothing is shown or sent on.
-        let listening = c.handsFree && c.hasSession && !c.muted && c.systemPaused == nil
+        let listening = c.handsFree && c.hasSession && !c.muted && c.systemPaused == nil && !c.otherAppRecording
         let prepare: [PipelineAction] = listening ? [.prewarm] : []
         // The Gate's question comes at the first pause: its call is made ready now. Not for
         // speech that can reach no Gate (Fasty's own voice unremoved, the Mac's unfiltered sound).
@@ -805,9 +805,8 @@ public struct ListeningPipeline: Sendable {
         let so = speechSoFar(text, pressing: pressing, c)
         if pressing { return startOnWords(so.request, confirmed: true, c) }
         guard c.hasSession, !c.muted, !c.deafWhileSpeaking, !c.unfilteredMedia else { return [] }
-        // In a call, or while another app listens, what is said is for someone else: none of it
-        // leaves the Mac. The talk key always reaches Fasty.
-        guard !c.inCall, !c.otherAppRecording else { return [] }
+        // While another app has the microphone, what is said is for someone else (`Gate.rules`).
+        guard !c.otherAppRecording else { return [] }
         hearing.pauses += 1
         if hearing.voiceAtPause == nil { hearing.voiceAtPause = c.speaker }
         let voice = c.speakerToActOn
@@ -919,9 +918,8 @@ public struct ListeningPipeline: Sendable {
     }
 
     private mutating func screened(_ check: SegmentCheck, media: Bool, otherApp: String?, taskRunning: Bool, _ c: ListeningContext) -> [PipelineAction] {
-        // The Mac's own sound, speech dictated into the app in front, or another app has the
-        // microphone: nothing happens, and nothing of it leaves the Mac.
-        if let why = media ? "media" : otherApp ?? (check.utterance.source == .handsFree && (c.inCall || c.otherAppRecording) ? "in a call" : nil) {
+        // The Mac's own sound, or speech dictated into the app in front: nothing happens.
+        if let why = media ? "media" : otherApp {
             wordsSettled = true
             heardStats[check.id] = nil
             turns.decided(check.id, joined: false, accepted: false, endsTurn: true, at: c.now)
@@ -964,6 +962,8 @@ public struct ListeningPipeline: Sendable {
             g.conversation = c.conversation
             g.turnBefore = r.turnBefore
             g.overFasty = u.overFasty || c.fastySpeaking && c.hearsWhileSpeaking
+            g.otherAppRecording = c.otherAppRecording
+            g.voiceSetUp = c.hasVoiceProfile
         }
         g.dialogue = s.dialogue
         g.explanation = s.explanation

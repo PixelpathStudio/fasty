@@ -102,7 +102,8 @@ public enum RiskClassifier {
     static func isCodeEditor(_ bundle: String) -> Bool { codeEditorBundles.contains(bundle) || bundle.hasPrefix("com.jetbrains.") }
     /// A terminal inside a code editor, known by its own label ("Terminal 1, zsh").
     static func isTerminalPane(_ f: ElementSummary) -> Bool {
-        let words = (f.label + " " + (f.identifier ?? "")).lowercased().split { !$0.isLetter }
+        // Whole words, so an editor showing "console.ts" is no terminal.
+        let words = (f.label + " " + (f.identifier ?? "")).lowercased().split { $0.isWhitespace || $0 == "," || $0 == ":" }
         return words.contains("terminal") || words.contains("console")
     }
     /// Web pages where Return in the writing box sends what is in it.
@@ -111,8 +112,8 @@ public enum RiskClassifier {
         "web.whatsapp.com", "app.slack.com", "discord.com", "messenger.com", "web.telegram.org", "messages.google.com", "chat.google.com",
         "teams.microsoft.com", "teams.live.com", "teams.cloud.microsoft",
     ]
-    /// Web pages with both a chat and a box to write a post in: Return sends in the one and makes a
-    /// new line in the other, so the safety check reads which it is.
+    /// Web pages with both a chat and a box to write a post in: Return sends in the one, which says
+    /// that it takes a message, and makes a new line in the other.
 // KEPT, safety table: hosts of social pages.
     static let socialHosts: Set<String> = ["facebook.com", "instagram.com", "x.com", "twitter.com", "linkedin.com"]
     static func isHost(_ host: String?, in list: Set<String>) -> Bool {
@@ -216,15 +217,19 @@ public enum RiskClassifier {
     }
 
     static let executableExtensions: Set<String> = ["app", "pkg", "dmg", "command", "sh", "tool", "mpkg", "workflow", "scpt", "scptd", "applescript", "jar", "exe",
-                                                     "terminal", "mobileconfig", "prefpane", "action", "inetloc", "fileloc", "saver", "kext",
-                                                     "py", "rb", "pl", "bash", "zsh", "csh", "ksh"]
+                                                     "terminal", "mobileconfig", "prefpane", "action", "inetloc", "fileloc", "saver", "kext"]
 
-    /// Why opening this file can run something, or nil: its kind, or a file without one that is
-    /// marked as a program.
+    /// Why opening a file of this name can run something, or nil. Read from its kind: a source file
+    /// (`main.py`) opens in an editor.
+    static func runsByKind(_ name: String) -> String? {
+        let ext = (name as NSString).pathExtension.lowercased()
+        return executableExtensions.contains(ext) ? "opens software or a script (.\(ext))" : nil
+    }
+
+    /// The same for a file at a path: its kind, or a file without one that is marked as a program.
     static func runsWhenOpened(_ path: String) -> String? {
-        let ext = (path as NSString).pathExtension.lowercased()
-        if executableExtensions.contains(ext) { return "opens software or a script (.\(ext))" }
-        guard ext.isEmpty else { return nil }
+        if let why = runsByKind(path) { return why }
+        guard (path as NSString).pathExtension.isEmpty else { return nil }
         let full = (path as NSString).expandingTildeInPath
         var folder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: full, isDirectory: &folder), !folder.boolValue,
@@ -232,19 +237,12 @@ public enum RiskClassifier {
         return "opens a program"
     }
 
-    /// Fasty's own keys: ⌃⌥Return answers its card, ⌃⌥Esc stops it, ⌥Space talks to it. They are
-    /// the user's, so Fasty never presses them.
+    /// Fasty's own keys (`InputArbiter.defaultHotkeys`): ⌃⌥Return and ⌃⌥Delete answer its card, ⌃⌥Esc
+    /// stops it, ⌥Space and ⌥⇧Space talk and type to it. They are the user's: Fasty never presses them.
     static func isFastysOwn(_ ch: KeyChord) -> Bool {
         let m = ch.modifiers
         if m.isSuperset(of: [.control, .option]), ["return", "esc", "delete"].contains(ch.key) { return true }
-        return m == [.option] && ch.key == "space"
-    }
-
-    /// Whether Tab moves the focus before Return or Space presses something in the same step: what
-    /// they press is then not known until the Tab has happened.
-    public static func pressesUnseen(_ chords: [KeyChord]) -> Bool {
-        guard let tab = chords.firstIndex(where: { $0.key == "tab" && !$0.modifiers.contains(.command) }) else { return false }
-        return chords[(tab + 1)...].contains { $0.modifiers.isEmpty && ["return", "space"].contains($0.key) }
+        return ch.key == "space" && m.contains(.option) && m.isSubset(of: [.option, .shift])
     }
 
     /// Shortcuts with a known meaning per app (plan 9.1, per-app shortcut table).
@@ -269,7 +267,7 @@ public enum RiskClassifier {
             if m == [.command], k == "r", scriptBundles.contains(b) || isCodeEditor(b) {
                 return RiskVerdict(risk: scriptBundles.contains(b) ? .r3 : .r2, reasons: ["runs what is open in the app"])
             }
-            if b == "com.apple.finder", let f = focused, m == [.command], k == "o" || k == "down", let why = runsWhenOpened(f.label) {
+            if b == "com.apple.finder", let f = focused, m == [.command], k == "o" || k == "down", let why = runsByKind(f.label) {
                 return RiskVerdict(risk: .r3, reasons: [why])
             }
             if mailBundles.contains(b), m.isEmpty, k == "delete", !(focused.map { textEntryRoles.contains($0.role) || $0.role == "AXWebArea" } ?? false) {
@@ -309,15 +307,21 @@ public enum RiskClassifier {
     static func returnInWriting(bundle: String?, focused f: ElementSummary?, host: String?) -> RiskVerdict? {
         guard let f else { return nil }
         if isSearchOrAddressField(f, bundle: bundle) || isNamingField(f) { return nil }
-        guard textEntryRoles.contains(f.role) || f.role == "AXWebArea" || f.role == "AXGroup" else { return nil }
+        // A single-line field (a place, a channel's name) is no box to write in.
+        guard ["AXTextArea", "AXWebArea", "AXGroup"].contains(f.role) else { return nil }
         let web = bundle.map { browserBundles.contains($0) } ?? false
         if web, isHost(host, in: chatHosts) { return RiskVerdict(risk: .r3, reasons: ["Return sends the message on \(host ?? "")"], outbound: [.send]) }
-        if web, isHost(host, in: socialHosts) { return RiskVerdict(risk: .r2, reasons: ["Return may send on \(host ?? "")"], outbound: [.send]) }
-        guard f.role == "AXTextArea" else { return nil }
-// KEPT, safety table: labels of a box one writes a message in (read from the screen).
+// KEPT, safety table: labels of a box one writes a message in (read from the screen). The body of a
+// mail is a text: Return is a new line there.
         let words = Set(f.label.lowercased().split { !$0.isLetter }.map(String.init))
-        return words.isDisjoint(with: ["message", "chat", "reply", "comment", "dm"]) ? nil
-            : RiskVerdict(risk: .r2, reasons: ["Return may send what is in \"\(f.label)\""])
+        guard !words.isDisjoint(with: ["message", "chat", "reply", "comment", "dm"]), !words.contains("body") else { return nil }
+        return RiskVerdict(risk: .r2, reasons: ["Return may send what is in \"\(f.label)\""], outbound: web && isHost(host, in: socialHosts) ? [.send] : [])
+    }
+
+    /// The Trash, or the "Bin" of British English: the whole word, so a folder "Combined" is none.
+    static func isTrash(_ label: String) -> Bool {
+        let words = LabelTables.normalize(label)
+        return LabelTables.containsWord(words, "trash") || LabelTables.containsWord(words, "bin")
     }
 
     /// Roles that show or pick something and never send, delete or pay on their own: a browser
@@ -531,7 +535,7 @@ public enum RiskClassifier {
             verdict = RiskVerdict(risk: .r1, reasons: [])
             let label = c.elementAtPoint?.label ?? ""
             if case .point(_, let expected) = to, let expected { verdict = max(verdict, classifyLabel(expected, base: .r1)) }
-            if label.lowercased().contains("trash") || label.lowercased().contains("bin") {
+            if isTrash(label) {
                 verdict = RiskVerdict(risk: .r3, reasons: ["drags onto the Trash"], outbound: [.delete])
             }
 
@@ -539,8 +543,7 @@ public enum RiskClassifier {
             // A stroke presses at its first point and lets go at its last, like a drag: what it
             // is let go on decides.
             verdict = RiskVerdict(risk: .r1, reasons: [])
-            let labels = ([c.elementAtPoint] + c.elementsAtPoints).compactMap { $0?.label.lowercased() }
-            if labels.contains(where: { $0.contains("trash") || $0.contains("bin") }) {
+            if ([c.elementAtPoint] + c.elementsAtPoints).contains(where: { isTrash($0?.label ?? "") }) {
                 verdict = RiskVerdict(risk: .r3, reasons: ["drags onto the Trash"], outbound: [.delete])
             }
 
@@ -555,7 +558,8 @@ public enum RiskClassifier {
             if let b = c.appBundleID, scriptBundles.contains(b), ["run", "play"].contains(label.lowercased()) {
                 verdict = max(verdict, RiskVerdict(risk: .r3, reasons: ["runs what is open in the app"]))
             }
-            if case .doubleClick = verb, (label as NSString).pathExtension.lowercased() != "app", !label.contains("/"), let why = runsWhenOpened(label) {
+            // In Finder a double click opens the file; in an app's own list it shows it.
+            if case .doubleClick = verb, c.appBundleID == "com.apple.finder", (label as NSString).pathExtension.lowercased() != "app", let why = runsByKind(label) {
                 verdict = max(verdict, RiskVerdict(risk: .r3, reasons: [why]))
             }
             // A browser's own Forward button navigates; it is not forwarding a message.
@@ -605,7 +609,8 @@ public enum RiskClassifier {
         if c.targetIsSystemDialog, permissionDialogOwners.contains(c.appName), !verb.isReadOnly {
             return RiskVerdict(risk: .r4, reasons: ["system permission or security dialog: only the user may answer it"])
         }
-        if c.targetIsSystemDialog, verdict.risk >= .r1, !verb.isReadOnly {
+        // `open` leaves the dialog, or System Settings, for another app and changes nothing in it.
+        if c.targetIsSystemDialog, !leavesPage, verdict.risk >= .r1, !verb.isReadOnly {
             if case .click = verb { return RiskVerdict(risk: .r4, reasons: ["system permission or security dialog: only the user may answer it"]) }
             if case .type = verb { return RiskVerdict(risk: .r4, reasons: ["system security dialog: Fasty never types into it"]) }
             verdict = max(verdict, RiskVerdict(risk: .r3, reasons: ["acts on a system dialog"]))

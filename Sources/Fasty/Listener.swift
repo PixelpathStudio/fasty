@@ -232,7 +232,8 @@ final class Listener {
                                         secondTranscript: model.settings.secondTranscript && link() != nil)
         if model.hearing != hearing { model.hearing = hearing }
         model.listeningNote = pipeline.settingUp ? "Setting up your voice · not taking requests"
-            : muted && setting.alwaysOn ? "Mic off" : nil
+            : muted && setting.alwaysOn ? "Mic off"
+            : setting.alwaysOn && audio.otherAppRecording ? "Another app is using the mic · hold ⌥Space to talk" : nil
     }
 
     /// Audio times restart at 0 with every microphone start; this base keeps them apart across

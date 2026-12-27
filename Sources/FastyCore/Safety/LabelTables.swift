@@ -107,7 +107,7 @@ public enum LabelTables {
     /// Compared against the whole normalised label.
 // KEPT, safety table: controls that are never an outward step.
     static let benignControlLabels: Set<String> = [
-        "bold", "italic", "underline", "strikethrough", "back", "forward", "next", "previous", "next page", "previous page",
+        "bold", "italic", "underline", "strikethrough", "play", "pause", "mute", "unmute", "back", "forward", "next", "previous", "next page", "previous page",
         "close", "cancel", "done", "search", "clear search", "settings", "preferences", "tabs", "new tab", "close tab",
         "show tab overview", "reload", "reload this page", "refresh", "home", "menu", "more", "more options", "show more",
         "show less", "expand", "collapse", "zoom in", "zoom out", "help", "sidebar", "show sidebar", "hide sidebar",

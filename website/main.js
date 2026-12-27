@@ -1,4 +1,4 @@
-// Fasty website. No libraries, nothing loaded from other sites.
+// Fasty website. No libraries. The only other site it talks to is GitHub's public API, for the live numbers.
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -26,7 +26,7 @@ function draw(el) {
   const dark = el.classList.contains("dark"), flat = dark || el.closest(".logo"), eye = dark ? "#111214" : flat ? "#fff" : "#E9EBEF";
   const fill = dark ? "#fff" : flat ? "#16181D" : "url(#gBody)";
   el.innerHTML = `<svg viewBox="${flat && !("echo" in el.dataset) ? "51 19 202 202" : "38 6 228 228"}" aria-hidden="true">
-    ${"echo" in el.dataset ? `<path d="${BODY}" transform="translate(-16 8)" fill="url(#gFlash)" stroke="url(#gFlash)" stroke-width="10" stroke-linejoin="round" opacity=".9"/>` : ""}
+    ${"echo" in el.dataset ? `<g class="ec"><path d="${BODY}" transform="translate(-16 8)" fill="url(#gFlash)" stroke="url(#gFlash)" stroke-width="10" stroke-linejoin="round" opacity=".9"/></g>` : ""}
     <g class="sp" fill="none">${"sparks" in el.dataset ? SPARKS.map((d) => `<path pathLength="1" d="${d}"/>`).join("") : ""}</g>
     <g class="sg">${flat ? "" : Object.entries(SIGNALS).map(([m, s]) => `<g data-m="${m}">${s}</g>`).join("")}</g>
     <g class="bd">${flat ? "" : `<path d="${BODY}" fill="none" stroke="url(#gRim)" stroke-width="13" stroke-linejoin="round"/>`}
@@ -42,22 +42,47 @@ function mood(el, m) {
 }
 $$(".bolt").forEach(draw);
 
-/* ---- GitHub numbers, written by update-stats.py ---- */
-const st = window.FASTY_STATS;
-if (st) {
-  const n = (v) => v.toLocaleString("en-GB"), max = Math.max(...st.days.map((d) => d[1]), 1);
-  $(".gh-commits").textContent = `${n(st.commits)} commits`; $(".gh-word").hidden = true;
+/* ---- GitHub: live from its public API every five minutes. Until the repository is public, the numbers in stats.js ---- */
+const REPO = "PixelpathStudio/fasty", EVERY = 5 * 60e3, num = (v) => v.toLocaleString("en-GB");
+const day = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+const ago = (d) => { const m = Math.max(0, (Date.now() - new Date(d)) / 6e4), f = new Intl.RelativeTimeFormat("en-GB", { numeric: "auto" }); return m < 60 ? f.format(-Math.round(m), "minute") : m < 1440 ? f.format(-Math.round(m / 60), "hour") : f.format(-Math.round(m / 1440), "day"); };
+function showStats(st) {
+  const max = Math.max(...st.days.map((d) => d[1]), 1);
+  $(".gh-commits").textContent = st.commits === 1 ? "1 commit" : `${num(st.commits)} commits`;
   $(".gh-bars").innerHTML = st.days.slice(-10).map((d) => `<i style="height:${Math.max(12, d[1] / max * 100)}%"></i>`).join("");
-  if (st.stars) { const s = $(".gh-stars"); s.hidden = false; s.textContent = `★ ${n(st.stars)}`; $("#starsBox").hidden = false; $("#stars").textContent = n(st.stars); }
-  $("#commits").textContent = n(st.commits);
-  $("#since").textContent = "since " + new Date(st.since + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  $("#bars").innerHTML = st.days.map((d, i) => `<i style="--h:${Math.max(.03, d[1] / max)};--i:${i}" title="${d[0]}: ${d[1]} commits"></i>`).join("");
-  new IntersectionObserver((es, o) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); o.disconnect(); } }), { threshold: .3 }).observe($("#bars"));
+  $("#commits").textContent = num(st.commits); $("#since").textContent = `commits since ${day(st.since)}`;
+  $("#starsBox").hidden = !st.stars; $("#stars").textContent = num(st.stars || 0);
+  $("#bars").innerHTML = st.days.map((d, i) => `<i style="--h:${Math.max(.03, d[1] / max)};--i:${i}" title="${day(d[0])}: ${d[1]} commits"></i>`).join("");
+  const state = $("#ghState"); state.classList.toggle("live", !!st.live);
+  state.textContent = st.live ? "Live from GitHub" : `Counted on ${day(st.days.at(-1)[0])}. The code opens here soon`;
+  $("#latest").hidden = !st.last; if (st.last) { $("#latest span").textContent = st.last[0]; $("#latest time").textContent = ago(st.last[1]); }
+  if (st.live) $$("[data-gh]").forEach((a) => { a.href = `https://github.com/${st.repo}${a.dataset.gh}`; a.hidden = false; });
 }
+async function fetchStats(repo = REPO) {
+  const api = async (path) => { const r = await fetch(`https://api.github.com/repos/${repo}${path}`, { headers: { accept: "application/vnd.github+json" } }); if (!r.ok) throw r.status; return r; };
+  const from = new Date(Date.now() - 29 * 864e5).toISOString().slice(0, 10);
+  const [info, one, recent] = await Promise.all([api("").then((r) => r.json()), api("/commits?per_page=1"), api(`/commits?per_page=100&since=${from}T00:00:00Z`).then((r) => r.json())]);
+  const pages = +(one.headers.get("link")?.match(/[?&]page=(\d+)>; rel="last"/)?.[1] || 0), newest = (await one.json())[0], count = {};
+  recent.forEach((c) => { const d = c.commit.committer.date.slice(0, 10); count[d] = (count[d] || 0) + 1; });
+  const oldest = recent.length === 100 ? recent.at(-1).commit.committer.date.slice(0, 10) : from, days = [];
+  for (let t = Date.parse(oldest); t <= Date.now(); t += 864e5) { const d = new Date(t).toISOString().slice(0, 10); days.push([d, count[d] || 0]); }
+  return { live: true, repo, at: Date.now(), commits: pages || 1, stars: info.stargazers_count, since: info.created_at, days, last: [newest.commit.message.split("\n")[0], newest.commit.committer.date] };
+}
+let got = 0;
+async function live() {
+  if (document.hidden || Date.now() - got < EVERY) return;
+  got = Date.now();
+  try { const st = await fetchStats(); showStats(st); try { localStorage.fastyStats = JSON.stringify(st); } catch {} } catch { /* private, offline or over GitHub's hourly limit: what is on the page stays */ }
+}
+let kept; try { kept = JSON.parse(localStorage.fastyStats); } catch {}
+if (kept?.live && Date.now() - kept.at < 864e5) { showStats(kept); if (Date.now() - kept.at < EVERY) got = kept.at; } else if (window.FASTY_STATS) showStats(FASTY_STATS);
+live(); setInterval(live, 30e3); document.addEventListener("visibilitychange", live);
+new IntersectionObserver((es, o) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); o.disconnect(); } }), { threshold: .3 }).observe($("#bars"));
 
 /* ---- Hero: Fasty watches the pointer, hears a request, answers ---- */
-const hero = $(".hero"), big = $("#heroBolt"), you = $("#heroYou"), it = $("#heroIt");
-const LINES = [["“Send Martha the deck.”", "Shall I send it?", "asking"], ["“What’s on my calendar tomorrow?”", "Let me look.", "working"], ["“Total my last three invoices.”", "On it.", "working"], ["“Put these notes in a table.”", "Done.", "done"]];
+const hero = $(".hero"), big = $("#heroBolt"), bub = $("#heroSay");
+const LINES = [["“Send the November update to our investors.”", "Sent to all 14.", "done"], ["“What’s on my calendar tomorrow?”", "Two things. The first is at 11:30.", "ready"], ["“What did we spend on software last month?”", "$5,214, mostly hosting.", "ready"], ["“Turn this email into a ticket.”", "Filed, with the steps.", "done"]];
+const speech = (text, mine) => { bub.textContent = text; bub.classList.toggle("it", mine); bub.classList.add("show"); }, hush = () => bub.classList.remove("show");
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let voice = 0, talking = false;
 function sparks(t) {
@@ -71,18 +96,20 @@ async function chat() {
   for (let i = 0; ; i = (i + 1) % LINES.length) {
     while (talking || document.hidden || scrollY > innerHeight) await wait(500);
     const [q, a, m] = LINES[i];
-    it.classList.remove("show"); you.textContent = q; you.classList.add("show"); mood(big, "listening"); await wait(1900);
+    speech(q, false); mood(big, "listening"); await wait(2300);
     if (talking) continue;
-    mood(big, m); it.textContent = a; it.classList.add("show"); speakOn(); await wait(1100); if (!talking) speakOff(); await wait(1700);
+    hush(); mood(big, "working"); await wait(700);
     if (talking) continue;
-    you.classList.remove("show"); it.classList.remove("show"); mood(big, "ready"); await wait(1300);
+    speech(a, true); mood(big, m); speakOn(); await wait(1100); if (!talking) speakOff(); await wait(1500);
+    if (talking) continue;
+    hush(); mood(big, "ready"); await wait(1100);
   }
 }
-if (calm) { you.textContent = LINES[0][0]; it.textContent = LINES[0][1]; you.classList.add("show"); it.classList.add("show"); mood(big, "asking"); } else setTimeout(chat, 900);
+if (calm) speech(LINES[0][0], false); else setTimeout(chat, 900);
 big.addEventListener("click", () => {
   const text = "Hi, I’m Fasty. Say what you want done.";
-  talking = true; you.classList.remove("show"); it.textContent = text; it.classList.add("show"); $("#heroLive").textContent = text; mood(big, "ready"); speakOn();
-  const end = () => { if (!talking) return; talking = false; speakOff(); setTimeout(() => it.classList.remove("show"), 900); };
+  talking = true; speech(text, true); $("#heroLive").textContent = text; mood(big, "ready"); speakOn();
+  const end = () => { if (!talking) return; talking = false; speakOff(); setTimeout(hush, 900); };
   if ("speechSynthesis" in window) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "en-GB"; u.onend = u.onerror = end; speechSynthesis.speak(u); setTimeout(end, 6000); } else setTimeout(end, 2600);
 });
 if (!calm) addEventListener("pointermove", (e) => {
@@ -91,46 +118,101 @@ if (!calm) addEventListener("pointermove", (e) => {
   $(".ey", big).style.transform = `translate(${(dx / d * 5 * k).toFixed(1)}px,${(dy / d * 5 * k).toFixed(1)}px)`;
 }, { passive: true });
 
-/* ---- Demo: the scroll plays one request ---- */
-const demo = $("#demo"), mac = $("#mac"), say = $("#macSay"), puck = $(".puck", mac), pb = $(".bolt", puck), beats = $$("#beats li"), dots = $$("#dots i");
-const REQUEST = "“Send Martha the deck from Downloads.”", STEPS = [["listening", "hear"], ["thinking", "work"], ["working", "work"], ["asking", "ask"], ["done", ""]];
+/* ---- Demo: a timeline that plays by itself. Everything on screen follows from the second `T`, so it can pause and jump ---- */
+const demo = $("#demo"), desk = $("#desk"), say = $("#say"), puck = $("#puck"), pb = $(".bolt", puck), cur = $("#cur"), steps = $$(".step");
+const CH = [0, 8.6, 25.2, 31.6, 48];
+const you = (from, to, text) => ({ from, to, text, you: true, mood: "listening", ring: "hear" });
+const act = (from, text, mood = "working", ring = "work") => ({ from, text, mood, ring });
+const rest = (from) => ({ from, text: "", mood: "ready", ring: "" });
+const SAY = [
+  rest(0), you(.5, 3.9, "Block two hours tomorrow morning for the investor deck"), act(4.1, "Adding it to Friday"), act(5.7, "Done. Friday, 9 to 11, before the lawyers.", "done", ""), rest(8.2),
+  you(9, 14.2, "Write the November investor update with the numbers from our dashboard, and attach the latest deck"), act(14.4, "Starting the email while the dashboard loads"), act(16.8, "Adding the numbers"), act(21.4, "Attaching the latest deck"), act(23.6, "Your update is ready.", "done", ""),
+  { from: 25.2, text: 'Send this to all 14 investors?<span class="q"><i class="y">Send</i><i>Not yet</i></span>', mood: "asking", ring: "ask", card: true }, you(27.3, 28.2, "Yes, send it"), act(28.4, "Sending"), act(29.5, "Sent to all 14.", "done", ""), rest(31.3),
+  you(32, 34.6, "Explain the liquidation preference in this term sheet"), act(34.8, "Marking it up"), rest(36.4), act(43.4, "If you sell for $20M, they get $8M, not $4M.", "done", ""), rest(47.6),
+];
+// [element, class, from, to]
+const SHOW = [
+  ["#wCal", "open", 1.5, 8.6], ["#block", "in", 4.3, 8.6], ["#block", "aim", 4.3, 5.6],
+  ["#wWeb", "open", 11.8, 31.4], ["#load", "go", 12, 16.6], ["#page", "in", 16.6, 31.4], ["#wMail", "open", 9.9, 29.6], ["#wMail", "sent", 29.4, 31.4],
+  ["#k1", "aim", 16.8, 17.9], ["#k2", "aim", 18.3, 19.4], ["#k3", "aim", 19.8, 20.8], ["#wFiles", "open", 21.3, 24.6], ["#f1", "aim", 22, 23.2], ["#f1", "pick", 22.4, 24.6], ["#mAtt", "in", 23.2, 31.4],
+  ["#mSend", "aim", 25.4, 29.4], ["#mSend", "press", 29.05, 29.3],
+  ["#wDoc", "open", 31.6, 48], ["#cl", "frame", 35.6, 48], ["#hl1", "in", 36.4, 48], ["#w1", "in", 37.2, 48], ["#ar1", "in", 37.7, 48], ["#ar1h", "in", 38.1, 48], ["#hl2", "in", 38.9, 48], ["#w2", "in", 39.8, 48], ["#ar2", "in", 40.3, 48], ["#ar2h", "in", 40.7, 48], ["#sum", "in", 41.5, 48], ["#ci", "in", 42.7, 48],
+  ["[data-app=cal]", "run", 1.4, 8.6], ["[data-app=mail]", "run", 9.8, 31.4], ["[data-app=web]", "run", 11.7, 48], ["[data-app=files]", "run", 21.2, 24.6],
+];
+const TYPE = [["#mTo", "Investors (14)", 12.4, .4], ["#mSub", "November update", 13, .5], ["#m0", "Hi all, a short update on November.", 14.6, 1.2], ["#m1", "Monthly revenue is $84,200, up 12%.", 17.3, .9], ["#m2", "We have 412 customers, 38 of them new.", 18.8, .9], ["#m3", "Runway is 17 months.", 20.3, .6]];
+const APP = [[0, "Finder"], [1.5, "Calendar"], [8.6, "Finder"], [9.9, "Mail"], [11.8, "Browser"], [12.4, "Mail"], [21.3, "Finder"], [24.6, "Mail"], [29.6, "Browser"]];
+const CUR = [[0, "#wFiles"], [4, "#block"], [12.2, "#mTo"], [12.9, "#mSub"], [14.4, "#m0"], [16.7, "#k1"], [17.3, "#m1"], [18.2, "#k2"], [18.8, "#m2"], [19.7, "#k3"], [20.3, "#m3"], [21.8, "#f1"], [23, "#mAtt"], [25.3, "#mSend"], [35.4, "#hl1"], [38.7, "#hl2"], [41.3, "#sum"]];
+const lastOf = (list, t, at = (c) => c[0]) => { let i = 0; while (i + 1 < list.length && at(list[i + 1]) <= t) i++; return i; };
 const typed = (s, k) => s.slice(0, Math.round(s.length * clamp(k)));
-let last = "";
-function playDemo(p) {
-  const x = Math.min(4.999, p * 5), s = Math.floor(x), k = x - s;
-  $(".panel", demo).style.setProperty("--p", p.toFixed(4));
-  beats.forEach((b, i) => { b.classList.toggle("on", i === s); b.classList.toggle("past", i < s); }); dots.forEach((d, i) => d.classList.toggle("on", i === s));
-  mac.dataset.step = s; mood(pb, STEPS[s][0]); puck.dataset.ring = STEPS[s][1];
-  const w = s > 2 ? 1 : s < 2 ? 0 : k;
-  $("#mTo").textContent = typed("Martha", w / .22); $("#mSub").textContent = typed("Deck", (w - .27) / .15);
-  $("#mBody").textContent = typed("Hi Martha, here’s the deck.", (w - .45) / .25); $("#mAtt").classList.toggle("show", w > .8);
-  const aim = s === 2 ? (w < .25 ? 0 : w < .45 ? 1 : 2) : s === 3 ? 3 : -1;
-  $$("[data-t]", mac).forEach((e, i) => e.classList.toggle("aim", i === aim));
-  const t = s === 0 ? typed(REQUEST, k * 1.5 + .12) : s === 1 ? "Reading Mail" : s === 2 ? (w > .72 ? "Attaching Deck.pdf" : "Writing to Martha") : s === 3 ? 'Send this to Martha?<span class="q"><i>Send</i><i>Not yet</i></span>' : "Sent to Martha.";
-  if (t !== last) say.innerHTML = last = t;
+const spot = (sel) => { let e = $(sel), x = e.offsetWidth * (sel === "#mSend" ? .6 : .34), y = e.offsetHeight * .6; for (; e && e !== desk; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return [x, y]; };
+const put = (e, html) => { if (e.shown !== html) { e.shown = html; e.innerHTML = html; } };
+const SHOWN = SHOW.map(([s, c, a, b]) => [$(s), c, a, b]), TYPED = TYPE.map(([s, ...r]) => [$(s), ...r]);
+function render(t) {
+  const c = lastOf(CH.slice(0, 4), t, (v) => v);
+  steps.forEach((b, i) => { b.classList.toggle("on", i === c); b.style.setProperty("--v", i === c ? clamp((t - CH[i]) / (CH[i + 1] - CH[i])) : 0); });
+  const on = new Map(); SHOWN.forEach(([e, k, a, b]) => { const m = on.get(e) || on.set(e, {}).get(e); m[k] = m[k] || (t >= a && t < b); });
+  on.forEach((m, e) => { for (const k in m) e.classList.toggle(k, m[k]); });
+  TYPED.forEach(([e, text, from, d]) => put(e, typed(text, (t - from) / d)));
+  const s = SAY[lastOf(SAY, t, (v) => v.from)];
+  put(say, s.you ? typed(s.text, (t - s.from) / (s.to - s.from)) : s.text);
+  say.classList.toggle("show", !!s.text && (!s.you || t > s.from + .08)); say.classList.toggle("you", !!s.you); say.classList.toggle("card", !!s.card);
+  if (puck.dataset.ring !== s.ring) puck.dataset.ring = s.ring; mood(pb, s.mood);
+  put($("#mApp"), APP[lastOf(APP, t)][1]);
+  const i = lastOf(CUR, t), k = clamp((t - CUR[i][0]) / .5), e = k < .5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2, [x1, y1] = spot(CUR[i][1]), [x0, y0] = i ? spot(CUR[i - 1][1]) : [x1, y1];
+  cur.style.transform = `translate(${x0 + (x1 - x0) * e}px,${y0 + (y1 - y0) * e}px)`; 
 }
+let T = 0, then = 0, seen = false, held = calm, running = false;
+function tick(now) {
+  if (!seen || held || document.hidden) { running = false; return; }
+  T += Math.min(.1, (now - then) / 1000); then = now; if (T >= CH[4]) T = 0;
+  render(T); requestAnimationFrame(tick);
+}
+const go = () => { if (!running && seen && !held && !document.hidden) { running = true; then = performance.now(); requestAnimationFrame(tick); } };
+const hold = (v) => { held = v; $("#play").classList.toggle("held", v); $("#play span").textContent = v ? "Play" : "Pause"; go(); };
+$("#play").addEventListener("click", () => hold(!held));
+steps.forEach((b, i) => b.addEventListener("click", () => { T = calm ? [7, 24.8, 26, 46][i] : CH[i] + .01; render(T); if (!calm) hold(false); }));
+new IntersectionObserver((es) => es.forEach((e) => { seen = e.isIntersecting; go(); }), { threshold: .35 }).observe($("#mb"));
+document.addEventListener("visibilitychange", go);
+const fit = () => { const w = $(".screen").clientWidth; desk.style.setProperty("--z", w / desk.offsetWidth); };
+new ResizeObserver(fit).observe($(".screen")); fit(); hold(calm); render(calm ? 24.8 : 0);
 
-/* ---- How it works: pull the layers apart ---- */
-const how = $("#how"), scene = $("#scene"), layers = $$("#layers li");
+/* ---- What it does: scrolling moves through the windows, front to back ---- */
+const how = $("#how"), layers = $$("#layers li"), cards = $$("#deck .cd");
 function playHow(p) {
-  const e = clamp((p - .08) / .72); scene.style.setProperty("--e", e.toFixed(4));
-  const at = e < .3 ? 2 : e < .68 ? 1 : 0;
-  layers.forEach((l, i) => { l.classList.toggle("on", i >= at); l.classList.toggle("cur", i === at); });
+  const x = clamp(p * 1.04 - .02) * 4, n = Math.min(3, Math.floor(x)), k = clamp((x - n - .7) / .3), pos = n === 3 ? 3 : n + k * k * (3 - 2 * k), at = Math.round(pos);
+  layers.forEach((l, i) => l.classList.toggle("cur", i === at));
+  cards.forEach((c, i) => { const r = i - pos, b = Math.max(0, r), f = Math.max(0, -r); c.style.transform = `translateY(${(b * -8.5 + f * 16).toFixed(2)}%) scale(${(1 - b * .075 + f * .12).toFixed(3)})`; c.style.opacity = clamp(1 - f * 1.6); c.style.setProperty("--d", clamp(b * .5).toFixed(2)); c.style.visibility = f >= .99 ? "hidden" : ""; });
 }
 
 /* ---- Scroll ---- */
 const progress = (el) => { const r = el.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)); };
-const get = $("#get"), nav = $("#nav"); let queued = false;
+const get = $("#get"), nav = $("#nav"), tabs = $$("nav a", nav).map((a) => [a, $(a.hash)]); let queued = false;
 function frame() {
-  queued = false; nav.classList.toggle("solid", scrollY > 24);
+  queued = false; nav.classList.toggle("ruled", scrollY > 24);
   if (!calm) { hero.style.setProperty("--s", clamp(scrollY / innerHeight).toFixed(4)); const g = get.getBoundingClientRect(); get.style.setProperty("--g", clamp((innerHeight - g.top) / (innerHeight * .9)).toFixed(3)); }
-  playDemo(progress(demo)); playHow(progress(how));
+  playHow(progress(how));
+  const mid = innerHeight * .4; tabs.forEach(([a, sec]) => { const r = sec.getBoundingClientRect(); a.toggleAttribute("aria-current", r.top <= mid && r.bottom > mid); });
 }
 const ask = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
 addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask); frame();
 
+/* ---- Links within the page. The browser's own smooth scroll stalls beside a pinned section, so this one is ours ---- */
+let trip = 0;
+function travel(to) {
+  const id = ++trip, from = scrollY, t0 = performance.now(), ms = clamp(Math.abs(to() - from) / 3, 350, 900);
+  const step = (now) => { if (id !== trip) return; const k = clamp((now - t0) / ms), e = 1 - (1 - k) ** 3; scrollTo(0, from + (to() - from) * e); if (k < 1) requestAnimationFrame(step); };
+  if (calm) scrollTo(0, to()); else requestAnimationFrame(step);
+}
+["wheel", "touchstart", "keydown"].forEach((e) => addEventListener(e, () => trip++, { passive: true }));
+document.addEventListener("click", (e) => {
+  const a = e.target.closest('a[href^="#"]:not(.skip)'), sec = a && $(a.hash); if (!sec || e.metaKey || e.ctrlKey) return;
+  e.preventDefault(); history.pushState(null, "", a.hash);
+  const up = { demo: 0, how: 0, top: 0, control: 0, privacy: 50, open: 110 }[sec.id] ?? 0;
+  travel(() => Math.round(sec.getBoundingClientRect().top + scrollY - up)); sec.tabIndex = -1; sec.focus({ preventScroll: true });
+});
+
 /* ---- Control: your pointer pauses Fasty, and it waits for your word ---- */
-const ROWS = [["Vendor", "Date", "Amount"], ["Northline", "2 Dec", "£420.00"], ["Pine & Co", "9 Dec", "£86.50"], ["Lumen Ltd", "16 Dec", "£214.00"], ["Total", "", "£720.50"]];
+const ROWS = [["Vendor", "Date", "Amount"], ["Northline", "2 Dec", "$420.00"], ["Pine & Co", "9 Dec", "$86.50"], ["Lumen Ltd", "16 Dec", "$214.00"], ["Total", "", "$720.50"]];
 const cells = $("#cells"), box = $("#try"), tb = $("#tryBolt"), tsay = $("#trySay"); let at = calm ? 99 : 4;
 cells.innerHTML = ROWS.flatMap((r, y) => r.map((v, x) => `<span class="${y ? "" : "h"} ${x === 2 ? "n" : ""} ${y === 4 ? "t" : ""}" data-v="${v}">${y ? "" : v}</span>`)).join("");
 const cs = $$("span", cells), work = cs.map((c, i) => i).filter((i) => i > 2 && cs[i].dataset.v);
@@ -139,7 +221,7 @@ paint();
 const paused = () => box.dataset.paused === "true";
 setInterval(() => {
   if (calm || paused() || document.hidden) return;
-  if (++at === work.length) { mood(tb, "done"); tsay.textContent = "£720.50 in total."; }
+  if (++at === work.length) { mood(tb, "done"); tsay.textContent = "$720.50 in total."; }
   if (at > work.length + 4) { at = 0; mood(tb, "working"); tsay.textContent = "Adding up your invoices"; }
   paint();
 }, 620);

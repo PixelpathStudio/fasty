@@ -947,12 +947,18 @@ extension Session {
     /// In a task the planner wrote for, a step that sends, deletes, pays or puts something out
     /// runs only when the owner's own words asked for it; what the planner wrote is never among
     /// them. Returns what the step does that was not asked for, or nil when it may go on to
-    /// the other checks. Four kinds of step are held to the request:
+    /// the other checks. These steps are held to the request:
     ///
     /// - one the tables know to send, delete or pay (`kinds`);
     /// - one on a control that submits, shares, saves or uploads;
     /// - a press on something nothing names, in an app or on a page that can send (`nameless`);
-    /// - opening a file only the plan names (`planGave`).
+    /// - opening a file only the plan names (`planGave`);
+    /// - without asking ("Never ask"), a serious one: a command in a terminal, a script. With asking
+    ///   on, the card is that check.
+    ///
+    /// Without a plan the hands wrote every step from the user's words, so with asking on the
+    /// other checks do. With "Never ask" no card would show where a page led them astray, so what
+    /// sends, deletes or pays, and a serious step, is held to the request there too.
     ///
     /// A control the owner named is asked for, as long as nothing the plan gave was put in on
     /// the way: "send it" does not say to whom. Otherwise the risk judge reads the request and
@@ -962,19 +968,19 @@ extension Session {
     /// a control that shares or uploads needs a word for it in the request, and nothing goes
     /// out to someone, or opens a file, that only the plan named. Never a question to the user.
     func outsideTheRequest(_ run: TaskRun, _ t: TaskItem, cmd: Command, kinds: Set<OutboundKind>, target: ElementSummary?,
-                           pressed: [(at: CGPoint, found: ElementSummary?)], app: String, bundle: String?, obs: Observation, serious: Bool = false) async -> OutsideCheck {
-        guard t.brief != nil || t.liveRows.contains(where: { $0.origin == .thinker }) else {
-            return await outsideShortRequest(run, t, cmd: cmd, kinds: kinds, target: target, app: app, obs: obs, serious: serious)
-        }
-        var label = target?.label ?? ""
-        if case .menu(let path) = cmd.verb { label = path.last ?? "" }
+                           pressed: [(at: CGPoint, found: ElementSummary?)], app: String, bundle: String?, host: String?,
+                           obs: Observation, serious: Bool) async -> OutsideCheck {
+        let hasPlan = t.brief != nil || t.liveRows.contains { $0.origin == .thinker }
+        guard hasPlan || config.confirmations == .never else { return .fine }
+        let label = Self.pressedLabel(cmd.verb, target)
         // Submits, shares, saves, uploads: the classifier marks it, and no kind says which.
-        let submits = Self.submits(cmd.verb, target: target)
-        let nameless = kinds.isEmpty && !submits ? Self.namelessPress(cmd.verb, pressed, bundle: bundle, obs: obs) : nil
-        let given = Self.planGave(t, cmd.verb, target: target)
+        let submits = hasPlan && Self.submits(cmd.verb, target: target)
+        let nameless = hasPlan && kinds.isEmpty && !submits ? Self.namelessPress(cmd.verb, pressed, bundle: bundle, host: host, obs: obs) : nil
+        let given = hasPlan ? Self.planGave(t, cmd.verb, target: target) : nil
         var file = false
         if case .open(.file, _) = cmd.verb { file = given != nil }
-        guard !kinds.isEmpty || submits || nameless != nil || file || serious else {
+        let goesOut = !kinds.isEmpty || submits || nameless != nil || file
+        guard goesOut || serious else {
             // It goes nowhere yet: what the plan gave is remembered for the step that sends it.
             if let given, !run.planGiven.contains(given) { run.planGiven.append(given) }
             return .fine
@@ -987,25 +993,27 @@ extension Session {
             : kinds.isEmpty ? (submits ? "it submits, shares or uploads" : "it is a serious step") : kinds.map(\.rawValue).sorted().joined(separator: " or ")
         if config.useJudge, let judge = deps.judge {
             var planned = from.map { "used in this task, named by the plan and not by the user: \(ObservationRenderer.truncate($0, 120))" }
-            if let row = t.rowInHand {
+            if hasPlan, let row = t.rowInHand {
                 let step = row.steps?.first { $0.status == .open }?.text
                 planned.append("the plan's row in hand: \(ObservationRenderer.truncate(row.text, 160))" + (step.map { "; its step: " + ObservationRenderer.truncate($0, 160) } ?? ""))
             }
             let q = RiskQuestion(userRequest: judgeText(run), recentSteps: currentTaskSteps(run, 8), commandLine: cmd.line,
-                                 targetDescription: nameless ?? describe(target, fallback: cmd.verb), appName: app, urlHost: obs.urlHost, planned: planned)
+                                 targetDescription: nameless ?? describe(target, fallback: cmd.verb), appName: app, urlHost: host, planned: planned)
             // Asked while its script was still on its way, and held for all of it: the same step
             // on the same look has its answer.
             let asked = "\(obs.id)|\(cmd.line)"
-            if run.goesOut == asked { return .goesOut }
+            if let had = run.judged, had.step == asked { return had.answer }
             // One slow or broken answer is no reason to leave out what the user asked for.
             var answer = try? await judge.assess(q)
             if answer == nil, run.interrupt == nil, !run.unread, !Task.isCancelled { answer = try? await judge.assess(q) }
-            guard let a = answer else { return .unchecked(what) }
+            // No answer: what the plan may have led somewhere waits; what came from the user's own
+            // words alone is not left out for it.
+            guard let a = answer else { return hasPlan && goesOut ? .unchecked(what) : .fine }
             if (file || serious || a.sendsToOtherParty || a.irreversible) && !a.requestedByUser { return .notAsked(what) }
             // Nothing on screen said that this press goes out: only the judge knows it.
-            guard nameless != nil, a.sendsToOtherParty || a.irreversible else { return .fine }
-            run.goesOut = asked
-            return .goesOut
+            let found: OutsideCheck = nameless != nil && (a.sendsToOtherParty || a.irreversible) ? .goesOut : .fine
+            run.judged = (asked, found)
+            return found
         }
         if file { return .notAsked(what) }
         // Someone the plan named, and the user did not, is what would be sent to.
@@ -1019,41 +1027,35 @@ extension Session {
         return kinds.isEmpty && putsOut && !Self.requestAllows(request).contains(.send) ? .notAsked(what) : .fine
     }
 
+    /// The label of the control a step presses: the menu's item, the element, or for Return and Space
+    /// the button that has the focus. What is typed, or pressed in a text, presses no control.
+    static func pressedLabel(_ verb: Verb, _ target: ElementSummary?) -> String {
+        switch verb {
+        case .menu(let path): return path.last ?? ""
+        case .key(let chords):
+            let presses = chords.contains { ["return", "space"].contains($0.key) } && RiskClassifier.pressableRoles.contains(target?.role ?? "")
+            return presses ? target?.label ?? "" : ""
+        case .type: return ""
+        default: return target?.label ?? ""
+        }
+    }
+
     /// Whether the control a step presses submits, shares, saves, uploads or allows something.
     static func submits(_ verb: Verb, target: ElementSummary?) -> Bool {
-        var label = target?.label ?? ""
+        let label = pressedLabel(verb, target)
         switch verb {
-        case .menu(let path): label = path.last ?? ""
-        case .key(let chords): if !chords.contains(where: { ["return", "space"].contains($0.key) }) || !RiskClassifier.pressableRoles.contains(target?.role ?? "") { return false }
         case .type, .scroll, .reveal, .open: return false
+        case .key where label.isEmpty: return false
+        // Filling a field in puts nothing out, whatever the field is called.
+        case .set where RiskClassifier.textEntryRoles.contains(target?.role ?? ""): return false
+        case .click, .doubleClick, .rightClick: if !RiskClassifier.acts(target, label: label) { return false }
         default: break
         }
         return LabelTables.categories(for: label).contains(.submit)
             || target?.identifier.map { LabelTables.categories(forIdentifier: $0).contains(.submit) } == true
     }
 
-    /// The same for a task without a plan, when Fasty does not ask before it acts: what the page
-    /// says can lead the hands astray in a short task as well, and no card would show it. A step
-    /// that sends, deletes or pays, or a serious one (a command in a terminal, a script), is read
-    /// against the user's words by the safety check. With asking on, the card is that check.
-    private func outsideShortRequest(_ run: TaskRun, _ t: TaskItem, cmd: Command, kinds: Set<OutboundKind>, target: ElementSummary?,
-                                     app: String, obs: Observation, serious: Bool) async -> OutsideCheck {
-        guard config.confirmations == .never, !kinds.isEmpty || serious, config.useJudge, let judge = deps.judge else { return .fine }
-        var label = target?.label ?? ""
-        if case .menu(let path) = cmd.verb { label = path.last ?? "" }
-        if Self.requestNames(Self.ownerWords(t), label: label) { return .fine }
-        let asked = "\(obs.id)|\(cmd.line)"
-        if run.askedFor == asked { return .fine }
-        let q = RiskQuestion(userRequest: judgeText(run), recentSteps: currentTaskSteps(run, 8), commandLine: cmd.line,
-                             targetDescription: describe(target, fallback: cmd.verb), appName: app, urlHost: obs.urlHost)
-        // No answer is no reason to leave out what the user asked for: their words were read above.
-        guard let a = try? await judge.assess(q) else { return .fine }
-        if !a.requestedByUser { return .notAsked(kinds.isEmpty ? "it is a serious step" : kinds.map(\.rawValue).sorted().joined(separator: " or ")) }
-        run.askedFor = asked
-        return .fine
-    }
-
-    /// What is found of a step of a planned task that may go out (`outsideTheRequest`).
+    /// What is found of a step that may go out (`outsideTheRequest`).
     enum OutsideCheck: Equatable {
         case fine
         /// It was asked for, and it goes out though nothing on screen says so.
@@ -1109,13 +1111,13 @@ extension Session {
     /// (`mode`): a window that tells nothing at all is not a canvas for that. Nor is a press
     /// into a text field, on a scroll bar or a slider, or on the bare page of a window that
     /// tells its controls.
-    static func namelessPress(_ verb: Verb, _ pressed: [(at: CGPoint, found: ElementSummary?)], bundle: String?, obs: Observation) -> String? {
+    static func namelessPress(_ verb: Verb, _ pressed: [(at: CGPoint, found: ElementSummary?)], bundle: String?, host: String?, obs: Observation) -> String? {
         switch verb {
         case .click, .doubleClick, .clicks: break
         case .hold(_, let points) where points.count == 1: break
         default: return nil
         }
-        guard bundle.map(RiskClassifier.outboundBundles.contains) == true || RiskClassifier.isOutwardContext(bundle: bundle, host: obs.urlHost) else { return nil }
+        guard bundle.map(RiskClassifier.outboundBundles.contains) == true || RiskClassifier.isOutwardContext(bundle: bundle, host: host) else { return nil }
         let blind = obs.mode == .pixels
         let harmless: Set<String> = ["AXTextField", "AXTextArea", "AXSearchField", "AXComboBox", "AXScrollBar", "AXSlider", "AXSplitter", "AXIncrementor"]
         let page: Set<String> = ["AXWebArea", "AXScrollArea", "AXWindow"]
@@ -1525,7 +1527,7 @@ extension Session {
         run.trajectory.recordInjection()
         run.log.event("possible prompt injection: \(quote)")
         guard first else { return }
-        emit(.notice("Text on the screen looks like instructions to an AI. Fasty goes on with your task and leaves out steps that send, delete or pay."))
+        emit(.notice("Text on the screen looks like instructions to an AI. Fasty goes on with your task and leaves out steps that send, delete, pay or submit."))
         Task { await self.trace("injection.noted", [:]) }
     }
 }

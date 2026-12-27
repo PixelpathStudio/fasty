@@ -2,8 +2,8 @@ import AppKit
 import CoreGraphics
 import Foundation
 
-/// Whether you are on a call (plan 5.1). During a call nothing goes to the judge and Fasty is
-/// name only. Signals: another app has the mic open (that also covers Apple dictation), or a
+/// Whether you are on a call (plan 5.1): Fasty then takes it that you may be talking with someone.
+/// Signals: another app has the mic open (that also covers Apple dictation), or a
 /// meeting is in the front window: a meeting app's call window, or a meeting site in a browser
 /// (a muted Meet tab may not hold the mic, yet the other people still come through the speakers).
 public enum CallDetector {

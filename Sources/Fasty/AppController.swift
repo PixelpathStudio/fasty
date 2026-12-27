@@ -170,7 +170,7 @@ final class AppController {
             while !Task.isCancelled {
                 await self?.lookForNewVersion()
                 try? await Task.sleep(for: .seconds(3600))
-                // The trace in use is written to all the time, so it is never as old as a day.
+                // A trace nobody wrote to for a day may go; the next record starts a new one.
                 if let self { TraceWriter.purge(directory: Self.tracesDirectory, olderThanDays: max(1, self.model.settings.traceRetentionDays)) }
             }
         })
@@ -197,19 +197,21 @@ final class AppController {
     }
 
     /// Asks Fasty's website for the published version. A newer one shows in the menu and in
-    /// Settings, and is said once. No answer (offline, no release yet) means nothing to tell.
+    /// Settings, and is said once. Asked once a day; the last answer is kept, so the menu item is
+    /// there after a restart too. No answer (offline, no release yet) means nothing to tell.
     private func lookForNewVersion() async {
-        let askedAt = "dev.fasty.askedVersionAt"
+        let kept = UserDefaults.standard
+        let askedAt = "dev.fasty.askedVersionAt", answer = "dev.fasty.versionAnswer", told = "dev.fasty.toldVersion"
         guard model.settings.tellNewVersions, model.newVersion == nil,
-              Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: askedAt) >= 24 * 3600,
-              let mine = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
-              let data = await NewVersion.ask() else { return }
-        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: askedAt)
-        guard let new = NewVersion(answer: data, newerThan: mine) else { return }
+              let mine = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else { return }
+        if Date().timeIntervalSince1970 - kept.double(forKey: askedAt) >= 24 * 3600, let data = await NewVersion.ask() {
+            kept.set(Date().timeIntervalSince1970, forKey: askedAt)
+            kept.set(data, forKey: answer)
+        }
+        guard let data = kept.data(forKey: answer), let new = NewVersion(answer: data, newerThan: mine) else { return }
         model.newVersion = new
-        let told = "dev.fasty.toldVersion"
-        guard UserDefaults.standard.string(forKey: told) != new.version else { return }
-        UserDefaults.standard.set(new.version, forKey: told)
+        guard kept.string(forKey: told) != new.version else { return }
+        kept.set(new.version, forKey: told)
         apply(.brief("Fasty \(new.version) is out. It's in Fasty's menu, in the menu bar."))
     }
 

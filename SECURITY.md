@@ -42,7 +42,7 @@ New users are asked before Fasty sends, posts, deletes, pays, runs a command, op
 
 - To OpenAI, always: the words of lines spoken in your voice, your request, your open tasks, the facts you asked it to remember, accessibility text from the apps the request is about and from windows covering them, names and titles of other open windows, and sometimes pictures of the window it works in.
 - To OpenAI, until you set up your voice: the words of everyone the microphone hears, since Fasty cannot tell whose they are. With the talk key, only what is said while you hold it.
-- Not sent: anything heard during a call or while another app uses the microphone (only the talk key reaches Fasty then), and what is in blocked apps and on blocked sites.
+- Not sent: anything heard while another app uses the microphone, as in a call (only the talk key, and words like "stop" that are understood on the Mac, reach Fasty then), and what is in blocked apps and on blocked sites.
 - To OpenAI, unless you turn it off: the sound of a request, once Fasty takes it as said to it, for a second transcript. Not during a call. Without the talk key, not when another voice or the Mac's own sound is in it, and not before your voice is set up.
 - To Fasty's website, unless you turn it off: one request a day for the latest version number. It carries no version, identifier or cookie.
 

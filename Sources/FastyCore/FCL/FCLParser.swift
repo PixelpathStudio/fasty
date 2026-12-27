@@ -719,7 +719,7 @@ public struct FCLStreamParser: Sendable {
         while let nl = buffer.firstIndex(where: { $0 == "\n" || $0 == "\r\n" }) {
             let line = String(buffer[..<nl])
             buffer = String(buffer[buffer.index(after: nl)...])
-            items.append(make(line))
+            items += make(line)
         }
         return items
     }
@@ -729,15 +729,35 @@ public struct FCLStreamParser: Sendable {
         guard !buffer.isEmpty else { return [] }
         let line = buffer
         buffer = ""
-        return [make(line)]
+        return make(line)
     }
 
     public var argumentsComplete: Bool { decoder.isComplete }
 
-    private mutating func make(_ line: String) -> ParsedItem {
+    private mutating func make(_ line: String) -> [ParsedItem] {
         lineNumber += 1
         let clean = line.replacingOccurrences(of: "\r", with: "")
-        return ParsedItem(lineNumber: lineNumber, text: clean, kind: FCLLineParser.parse(clean))
+        let kind = FCLLineParser.parse(clean)
+        guard case .command(.key(let chords)) = kind else { return [ParsedItem(lineNumber: lineNumber, text: clean, kind: kind)] }
+        let steps = Self.keySteps(chords)
+        guard steps.count > 1 else { return [ParsedItem(lineNumber: lineNumber, text: clean, kind: kind)] }
+        return steps.map { ParsedItem(lineNumber: lineNumber, text: "key " + $0.map(\.description).joined(separator: " "), kind: .command(.key($0))) }
+    }
+
+    /// `key tab return` is two steps: Tab moves the focus, and what Return or Space then presses
+    /// is read, and judged, only once it has the focus.
+    static func keySteps(_ chords: [KeyChord]) -> [[KeyChord]] {
+        var steps: [[KeyChord]] = [[]]
+        var moved = false
+        for c in chords {
+            if moved, c.modifiers.isEmpty, ["return", "space"].contains(c.key) {
+                steps.append([])
+                moved = false
+            }
+            steps[steps.count - 1].append(c)
+            if c.key == "tab", c.modifiers.isSubset(of: [.shift]) { moved = true }
+        }
+        return steps
     }
 
     /// Parse a whole script at once (tests, replay, bench).

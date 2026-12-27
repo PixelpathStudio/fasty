@@ -698,7 +698,7 @@ extension Session {
         // sent: only elements, which the label rules can read (SMART_DESIGN_PLAN 5.4). Drawing,
         // and a press where nothing goes out, is held to no more than any other task.
         if weakTask, Self.namelessPress(cmd.verb, zip(cmd.verb.pointerPoints, elementsAtPoints).map { (obs.space.toGlobal($0), $1) },
-                                        bundle: obs.targetBundleID, obs: obs) != nil {
+                                        bundle: obs.targetBundleID, host: obs.urlHost, obs: obs) != nil {
             await trace("gate.weakPoint", ["verb": .string(cmd.verb.name)])
             return result(.blocked("this request was not clearly from the user, so pressing something no name was found for, where it may send, is left for them. Act on elements by their ids, or finish with `done` and say what was left"))
         }
@@ -732,22 +732,23 @@ extension Session {
         let elsewhere = actingPID != nil && actingPID != obs.targetPID
         let bundle = ownerWindow?.bundleID ?? (scene.frontmostPID == actingPID ? scene.frontmostBundleID : nil) ?? (elsewhere ? nil : obs.targetBundleID)
         // Fasty's own windows are the user's: its settings, its card. Nothing Fasty does acts there.
-        if !cmd.verb.isReadOnly, actingPID == ProcessInfo.processInfo.processIdentifier || element?.pid == ProcessInfo.processInfo.processIdentifier {
+        // `open` leaves them for another app.
+        if !cmd.verb.isReadOnly, !opens, actingPID == ProcessInfo.processInfo.processIdentifier {
             return result(.blocked("Fasty does not act in its own windows. Hand this step to the user"))
-        }
-        if case .key(let chords) = cmd.verb, RiskClassifier.pressesUnseen(chords) {
-            return result(.failed("Tab moves the focus first, so what Return or Space presses is not known yet. Put them in a `key` line of their own after the Tab"))
         }
         var focused: ElementSummary?
         if case .type = cmd.verb, let pid = actingPID { focused = await deps.ax.focusedElement(pid: pid) }
         if case .key = cmd.verb, let pid = actingPID { focused = await deps.ax.focusedElement(pid: pid) }
-        // The page too: a step of this script may have led to another one since the look.
+        // What the step acts on, for whoever judges it: a key and typing go to what has the focus.
+        let target = element ?? elementAtPoint ?? focused
+        // The page too: a step of this script may have led to another one since the look. For
+        // moving over a page, or leaving it, the page changes nothing.
+        let onPage = switch cmd.verb { case .open, .scroll, .reveal: false; default: !cmd.verb.isReadOnly }
         var host = elsewhere ? nil : obs.urlHost
-        if elsewhere || run.actedSinceLook == obs.id, !cmd.verb.isReadOnly, let pid = actingPID, bundle.map({ RiskClassifier.browserBundles.contains($0) }) ?? (obs.urlHost != nil),
+        if onPage, elsewhere || run.actedSinceLook == obs.id, let pid = actingPID, bundle.map({ RiskClassifier.browserBundles.contains($0) }) ?? (obs.urlHost != nil),
            let now = await deps.ax.pageAddress(in: scene.scope(of: pid)) {
             host = RiskClassifier.urlHost(of: now) ?? host
         }
-        if !cmd.verb.isReadOnly { run.actedSinceLook = obs.id }
         var ctx = RiskContext(
             appBundleID: bundle, appName: ownerWindow?.ownerName ?? (elsewhere ? scene.frontmostName : nil) ?? obs.targetApp, element: element, elementAtPoint: elementAtPoint,
             focused: focused, urlHost: host,
@@ -836,9 +837,7 @@ extension Session {
         if let t = task, !verdict.outbound.isEmpty {
             let request = ([t.fullText] + t.answers.map(\.words)).joined(separator: "\n")
             // Naming the control itself asks for it ("choose Reset Fields from the menu").
-            var label = element?.label ?? ""
-            if case .menu(let path) = cmd.verb { label = path.last ?? "" }
-            let allowed = Self.requestNames(request, label: label) ? Set(OutboundKind.allCases) : Self.requestAllows(request)
+            let allowed = Self.requestNames(request, label: Self.pressedLabel(cmd.verb, target)) ? Set(OutboundKind.allCases) : Self.requestAllows(request)
             let missing = verdict.outbound.subtracting(allowed)
             if !missing.isEmpty {
                 let what = missing.map(\.rawValue).sorted().joined(separator: " or ")
@@ -851,8 +850,9 @@ extension Session {
         // read above are generous. What goes out must be in the owner's own request.
         let places: [(at: CGPoint, found: ElementSummary?)] = element.map { [($0.frame.center, $0)] }
             ?? zip(cmd.verb.pointerPoints, elementsAtPoints).map { (obs.space.toGlobal($0), $1) }
-        let outside: OutsideCheck = if let t = task { await outsideTheRequest(run, t, cmd: cmd, kinds: verdict.outbound, target: element ?? elementAtPoint,
-                                                                pressed: places, app: ctx.appName, bundle: bundle, obs: obs, serious: verdict.risk >= .r3) } else { .fine }
+        let outside: OutsideCheck = if let t = task { await outsideTheRequest(run, t, cmd: cmd, kinds: verdict.outbound, target: target,
+                                                                pressed: places, app: ctx.appName, bundle: bundle, host: host, obs: obs,
+                                                                serious: config.confirmations == .never && tier0.risk >= .r3) } else { .fine }
         switch outside {
         case .fine: break
         case .goesOut:
@@ -903,7 +903,7 @@ extension Session {
         // (SMART_DESIGN_PLAN 5.13): the task is not paused and nothing is asked. A step that
         // sends, deletes or pays, or a serious one, is left out, whatever the confirmation
         // setting; the row says why; everything else goes on.
-        if run.trajectory.injectionSeen, !verdict.outbound.isEmpty || tier0.risk >= .r3 || Self.submits(cmd.verb, target: element ?? elementAtPoint ?? focused) {
+        if run.trajectory.injectionSeen, !verdict.outbound.isEmpty || tier0.risk >= .r3 || Self.submits(cmd.verb, target: target) {
             let title = confirmationTitle(cmd.verb, element: element ?? elementAtPoint, app: ctx.appName).trimmingCharacters(in: CharacterSet(charactersIn: "?"))
             decision = "left for the user: text on screen tried to give instructions"
             emit(.brief("Left for you: " + title))
@@ -929,8 +929,8 @@ extension Session {
                 var risky = verdict.risk >= .r3 || !verdict.outbound.isEmpty || verdict.reasons.contains { $0.contains("password") }
                 if !risky, verdict.risk >= .r2, config.useJudge, let judge = deps.judge {
                     let q = RiskQuestion(userRequest: judgeText(run), recentSteps: currentTaskSteps(run, 8),
-                                         commandLine: cmd.line, targetDescription: describe(element ?? elementAtPoint, fallback: cmd.verb),
-                                         appName: ctx.appName, urlHost: obs.urlHost)
+                                         commandLine: cmd.line, targetDescription: describe(target, fallback: cmd.verb),
+                                         appName: ctx.appName, urlHost: host)
                     risky = (try? await judge.assess(q))?.needsConfirmation ?? true
                 }
                 if risky {
@@ -949,8 +949,8 @@ extension Session {
         if !autonomous, verdict.risk == .r2 {
             if config.useJudge, let judge = deps.judge {
                 let q = RiskQuestion(userRequest: judgeText(run), recentSteps: currentTaskSteps(run, 8),
-                                     commandLine: cmd.line, targetDescription: describe(element ?? elementAtPoint, fallback: cmd.verb),
-                                     appName: ctx.appName, urlHost: obs.urlHost)
+                                     commandLine: cmd.line, targetDescription: describe(target, fallback: cmd.verb),
+                                     appName: ctx.appName, urlHost: host)
                 if let a = try? await judge.assess(q) {
                     if a.needsConfirmation {
                         verdict.risk = .r3
@@ -973,7 +973,7 @@ extension Session {
             let binding = ApprovalStore.binding(commandLine: cmd.line, observation: cmd.observation, batch: id.batch)
             let request = ApprovalRequest(
                 title: confirmationTitle(cmd.verb, element: element ?? elementAtPoint, app: ctx.appName),
-                detail: confirmationDetail(cmd.verb, target: element ?? elementAtPoint ?? focused, obs: obs),
+                detail: confirmationDetail(cmd.verb, target: target, obs: obs),
                 commandLine: cmd.line, risk: verdict.risk, reasons: verdict.reasons, appName: ctx.appName,
                 countdownSeconds: countdown, approveOnTimeout: countdown != nil && config.approveOnTimeout && strong, binding: binding
             )
@@ -1277,6 +1277,7 @@ extension Session {
         let actState = signposter.begin("action")
         run.commandPosted = true
         run.commandPostedAt = .now
+        run.actedSinceLook = obs.id
         var outcome: ActionOutcome
         run.usesPointer = pointer
         defer { run.usesPointer = false }
