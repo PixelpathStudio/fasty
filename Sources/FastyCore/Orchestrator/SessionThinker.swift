@@ -1066,6 +1066,8 @@ extension Session {
             let presses = chords.contains { ["return", "space"].contains($0.key) } && RiskClassifier.pressableRoles.contains(target?.role ?? "")
             return presses ? target?.label ?? "" : ""
         case .type: return ""
+        // The item is what is pressed, and the list says what it is for.
+        case .set(_, let value) where target?.isList == true: return [value, target?.label ?? ""].filter { !$0.isEmpty }.joined(separator: " / ")
         default: return target?.label ?? ""
         }
     }
@@ -1077,7 +1079,7 @@ extension Session {
         case .type, .scroll, .reveal, .open: return false
         case .key where label.isEmpty: return false
         // Filling a field in puts nothing out, whatever the field is called.
-        case .set where RiskClassifier.textEntryRoles.contains(target?.role ?? ""): return false
+        case .set where RiskClassifier.textEntryRoles.contains(target?.role ?? "") || target?.isDateBox == true: return false
         case .click, .doubleClick, .rightClick: if !RiskClassifier.acts(target, label: label) { return false }
         default: break
         }

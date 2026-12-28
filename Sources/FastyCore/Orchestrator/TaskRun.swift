@@ -176,6 +176,9 @@ final class TaskRun: @unchecked Sendable {
     /// The app its keys or typing are on their way to, while they are: another app coming to
     /// the front takes the step's grant (`Session.onScene`), and `frontLost` says so.
     var keysTo: pid_t?
+    /// The list its last step pressed open, until a step picks from it or goes elsewhere: a
+    /// Return that finds it closed was meant for it, and would go to the form behind it.
+    var pressedList: ElementID?
     var frontLost = false
     /// The window it works in (global points): your mouse inside it takes this task over.
     var workArea: CGRect?

@@ -242,7 +242,7 @@ struct TodoLanguageTests {
         // Decision D10: after `think`, only the opening.
         #expect(p.contains("After it, in the same script, do the opening and nothing else"))
         #expect(p.contains("notforme") && !p.contains("mid-sentence") && !p.contains("then `more`"))
-        #expect(Prompts.version == "2026-12-28.2")
+        #expect(Prompts.version == "2026-12-29.1")
         // New words: the hands may send them off, and are never asked to write a row. Where a
         // planner works, the rows are said to be its.
         let told = Session.wordChoices(addition: 2, planned: true)

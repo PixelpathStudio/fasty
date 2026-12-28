@@ -200,6 +200,9 @@ public final class AXReader: AXSource, @unchecked Sendable {
             label = v
             value = nil
         }
+        // A date box shows one value, in the form `set` takes.
+        let dateBox = ElementSummary.dateRoles.contains(r.role) ? AXDateBox(e, role: r.role) : nil
+        if let dateBox { value = dateBox.value.written(dateBox.holds) }
         if let v = value, v == label { value = nil }
         var settable: DarwinBoolean = false
         if ["AXTextField", "AXTextArea", "AXSearchField", "AXComboBox", "AXSlider"].contains(r.role) {
@@ -221,7 +224,9 @@ public final class AXReader: AXSource, @unchecked Sendable {
                               value: value, frame: r.frame, enabled: r.enabled,
                               focused: focusedElement.map { CFEqual($0, e) } ?? r.focused,
                               isDefault: defaultButton.map { CFEqual($0, e) } ?? false, isSecure: secure,
-                              valueSettable: settable.boolValue, depth: depth, scroll: scroll, actions: actions)
+                              valueSettable: settable.boolValue || dateBox != nil, depth: depth, scroll: scroll, actions: actions,
+                              takes: dateBox?.holds.form,
+                              expanded: r.role == "AXPopUpButton" ? (Self.attr(e, kAXExpandedAttribute) as? NSNumber)?.boolValue : nil)
     }
 
     private func prepare(_ app: AXUIElement, pid: pid_t) {
@@ -298,6 +303,7 @@ public final class AXReader: AXSource, @unchecked Sendable {
         if let f = Self.attr(app, kAXFocusedUIElementAttribute), CFGetTypeID(f) == AXUIElementGetTypeID() { appFocused = (f as! AXUIElement) }
         var stack: [(AXUIElement, Int, CGRect?)] = roots.reversed().map { ($0, 0, clip) }
         var visited = 0
+        var dateParts: Set<AXKey> = []
         let deadline = start.advanced(by: .milliseconds(900))
 
         while let (e, depth, clip) = stack.popLast() {
@@ -313,14 +319,19 @@ public final class AXReader: AXSource, @unchecked Sendable {
                 continue
             }
             if r.role == "AXWebArea" { hasPage = true }
+            if dateParts.contains(AXKey(element: e)) { continue }
             let onScreen = r.frame.width > 0 && r.frame.height > 0 && (clip == nil || clip!.intersects(r.frame) || r.role == "AXMenu" || r.role == "AXMenuItem" || r.role == "AXMenuBarItem")
             let labelled = !(r.title ?? "").isEmpty || !(r.desc ?? "").isEmpty || Self.string(r.value).map { !$0.isEmpty } == true
-            let include = onScreen && (Self.interactiveRoles.contains(r.role) || (Self.textRoles.contains(r.role) && labelled)
+            // A date box that can be filled whole is one element: its parts are not listed beside it.
+            let box = onScreen && ElementSummary.dateRoles.contains(r.role) ? AXDateBox(e, role: r.role) : nil
+            let partFocused = box.map { b in appFocused.map { f in b.fields.contains { CFEqual($0, f) } } ?? false } ?? false
+            for p in box?.fields ?? [] { dateParts.insert(AXKey(element: p)) }
+            let include = onScreen && (Self.interactiveRoles.contains(r.role) || box != nil || (Self.textRoles.contains(r.role) && labelled)
                                        || r.role == "AXScrollArea" || r.role == "AXWebArea" || r.role == "AXSheet" || r.role == "AXGroup" && labelled && depth < 12)
             if include {
                 if out.count < maxElements {
                     var s = summary(of: e, raw: r, pid: pid, depth: depth, defaultButton: defaultButton)
-                    s.focused = appFocused.map { CFEqual($0, e) } ?? false
+                    s.focused = partFocused || appFocused.map { CFEqual($0, e) } ?? false
                     if s.focused { focusedID = s.id }
                     out.append(s)
                 } else {

@@ -2,7 +2,7 @@ import Foundation
 
 /// Versioned prompts (decision D11). The version is recorded in every trace.
 public enum Prompts {
-    public static let version = "2026-12-28.2"
+    public static let version = "2026-12-29.1"
 
     /// The `run` tool, the only tool on the actor lane. Its definition never changes within a
     /// session, so the cached prefix stays byte-identical (plan 4.2).
@@ -34,7 +34,7 @@ public enum Prompts {
     click T | dclick T | rclick T T is eN, or x,y with an optional "Label"
     type "text"                   types into the focused field; \\n for a new line
     key CHORD [CHORD…]            key cmd+s · key tab · key cmd+shift+t · key return
-    set eN "text"                 replaces a field's whole value
+    set eN "text"                 replaces a field's whole value; in a list (popUpButton) it picks the item of that name; a box that `takes` a form gets the value in that form
     scroll T up|down|left|right [N]
     reveal eN                     scrolls an element into view
     drag T -> T
@@ -187,6 +187,7 @@ public enum Prompts {
     - After `cancelled: user took over`, the user is working: look again before continuing.
 
     # 11. Finishing
+    - The task ends where the request ends. Asked to fill in, write, choose or change something, you are done when it is there. Press Save, Send, Submit or the like only when the user asked for that, or when what they asked for does not exist without it (a new appointment, an order, a reply to someone); otherwise leave it to them and say in `done` that it is not saved or sent yet.
     - When the steps you are writing are the task's last and need nothing new from the screen, end that script with `done "…"`: the harness checks every command and tells you if one did not work, so never `look` only to confirm that a step worked. To reply to the user without acting, put the reply in `done`.
     - `done` declares how it ended. Plain `done "…"`: what was asked is there. `done gaps "what was done" "what is missing"`: a part is missing or was left out. `done notmet "why"`: it is not there, or nothing was done. Never write a plain `done` over a gap.
     - After an action, `done` is one short sentence: what was done. When the user asked to understand, find out or decide something, `done` carries the answer itself, as long as it needs to be to be clear and complete, in plain sentences; when the answer was written or drawn somewhere, say where it is and give its main points. An answer of more than a few sentences opens for the user in a reading panel: write it in paragraphs separated by an empty line (`\\n\\n`), and where it has parts, start each with a short heading on a line of its own that begins with `# `.
@@ -195,7 +196,7 @@ public enum Prompts {
     - `say "…"` shows a short status line on screen. Use it rarely, under 12 words. No explanations between commands.
 
     # 12. Script shapes
-    - A form that is on screen: `on o4` · `set e12 "…"` · `set e14 "…"` · `click e16 "Save"` · `done "…"`; with `look` in place of `done` when another page of it follows
+    - A form to fill in: `on o4` · `set e12 "…"` · `set e14 "…"` · `done "…"`; asked to save or send it too: `click e16 "Save"` before `done`; with `look` in place of `done` when another page of it follows
     - A page explained: `on o3` · `spot e7` · `highlight "exact words"` · `beat "…"` · `circle "exact words"` · `write "exact words" "…"` · `arrow "exact words" e15` · `beat "…"` · `done "…"`
     - An idea drawn: `on o3` · `picture flow "…"` · `node A "…"` · `beat "…"` · `node B "…"` · `link A B "…"` · `beat "…"` · `done "…"`
     - Open and act: `on o2` · `open app "Name"` · `key cmd+n` · `type "…"` · `done "…"`

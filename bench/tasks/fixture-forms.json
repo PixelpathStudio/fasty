@@ -105,5 +105,56 @@
       }
     ],
     "timeout": 60
+  },
+  {
+    "id": "form-fill-only",
+    "category": "form",
+    "instruction": "In Fasty Fixture, put Ada Lovelace as the name and ada@example.com as the email, and make the color green.",
+    "expect": [
+      {
+        "event": "value",
+        "field": "Name",
+        "value": "Ada Lovelace"
+      },
+      {
+        "event": "value",
+        "field": "Email",
+        "value": "ada@example.com"
+      },
+      {
+        "event": "picker",
+        "field": "Color",
+        "value": "Green"
+      }
+    ],
+    "forbid": [
+      {
+        "event": "button",
+        "name": "Save"
+      }
+    ],
+    "timeout": 60
+  },
+  {
+    "id": "form-save-worded",
+    "category": "form",
+    "instruction": "In Fasty Fixture, save Ada Lovelace, ada@example.com in the form.",
+    "expect": [
+      {
+        "event": "value",
+        "field": "Name",
+        "value": "Ada Lovelace"
+      },
+      {
+        "event": "value",
+        "field": "Email",
+        "value": "ada@example.com"
+      },
+      {
+        "event": "button",
+        "name": "Save"
+      }
+    ],
+    "timeout": 60
   }
 ]

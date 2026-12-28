@@ -32,7 +32,7 @@ public actor Actuator: InputSink {
     /// The check of one `perform`, task-local so an activation the session makes meanwhile on the
     /// same actor neither clears nor inherits it.
     @TaskLocal static var postGuard: PostGuard?
-    private let source: CGEventSource?
+    let source: CGEventSource?
     /// Bumped by `abortCurrentAction`; long actions stop when it changes.
     private let abortGeneration = Locked(0)
     /// Where events go: the system, or a recorder in tests.
@@ -78,13 +78,13 @@ public actor Actuator: InputSink {
         }
     }
 
-    private nonisolated func currentGeneration() -> Int { abortGeneration.withLock { $0 } }
+    nonisolated func currentGeneration() -> Int { abortGeneration.withLock { $0 } }
 
     public func setSpeed(_ speed: ActuationSpeed) { self.speed = speed }
 
     public func heldModifiers() -> Set<Modifier> { held }
 
-    private var gap: Duration {
+    var gap: Duration {
         switch speed {
         case .deliberate: .milliseconds(40)
         case .balanced: .milliseconds(8)
@@ -95,7 +95,7 @@ public actor Actuator: InputSink {
     /// Posts one event; false when it was not posted (no event, or the last-moment check of
     /// your input held it back, `PostGuard`).
     @discardableResult
-    private func post(_ e: CGEvent?, flags: CGEventFlags = []) -> Bool {
+    func post(_ e: CGEvent?, flags: CGEventFlags = []) -> Bool {
         guard let e else { return false }
         // Your key or click since the session last saw you idle: nothing lands in the middle of
         // your typing or under your button, and no release goes out for a press Fasty didn't post.
@@ -145,6 +145,8 @@ public actor Actuator: InputSink {
         case .setValue(let id, let value):
             guard let e = element(id) else { return .failed("element \(id) is not in that app any more") }
             let role = AXReader.string(AXReader.attr(e, kAXRoleAttribute)) ?? ""
+            // An open list lies over its window, and a date box takes keys.
+            if Self.listRoles.contains(role) || ElementSummary.dateRoles.contains(role) { return .unsupported("needs its window in front") }
             if role == "AXCheckBox" || role == "AXSwitch" || role == "AXRadioButton" {
                 let want = ["1", "true", "on", "yes", "checked"].contains(value.lowercased())
                 let current = (AXReader.attr(e, kAXValueAttribute) as? NSNumber)?.boolValue ?? false
@@ -341,7 +343,7 @@ public actor Actuator: InputSink {
         output.warpPointer(p)
     }
 
-    private func syntheticClick(at p: CGPoint, button: MouseButton, count: Int) async {
+    func syntheticClick(at p: CGPoint, button: MouseButton, count: Int) async {
         await pointerGuard?(p)
         let (down, up, btn): (CGEventType, CGEventType, CGMouseButton) = button == .left
             ? (.leftMouseDown, .leftMouseUp, .left) : (.rightMouseDown, .rightMouseUp, .right)
@@ -501,7 +503,7 @@ public actor Actuator: InputSink {
 
     // MARK: Keyboard
 
-    private func keys(_ chords: [KeyChord]) async -> ActionOutcome {
+    func keys(_ chords: [KeyChord]) async -> ActionOutcome {
         for chord in chords {
             guard let code = KeyboardLayout.keyCode(for: chord.key) else { return .failed("unknown key \"\(chord.key)\"") }
             let flags = KeyboardLayout.flags(chord.modifiers)
@@ -644,8 +646,11 @@ public actor Actuator: InputSink {
     }
 
     private func setValue(_ id: ElementID, _ value: String) async -> ActionOutcome {
-        guard let (e, _) = ax.axElement(for: id) else { return .failed("element \(id) no longer exists") }
+        guard let (e, owner) = ax.axElement(for: id) else { return .failed("element \(id) no longer exists") }
         let role = AXReader.string(AXReader.attr(e, kAXRoleAttribute)) ?? ""
+        // These are never typed into blind: what they hold is read back (LISTS_AND_DATES_PLAN).
+        if Self.listRoles.contains(role) { return await pick(value, in: e, pid: owner) }
+        if ElementSummary.dateRoles.contains(role) { return await fillDate(e, role: role, value) }
         AXUIElementSetAttributeValue(e, kAXFocusedAttribute as CFString, kCFBooleanTrue)
         if role == "AXCheckBox" || role == "AXSwitch" || role == "AXRadioButton" {
             let want = ["1", "true", "on", "yes", "checked"].contains(value.lowercased())

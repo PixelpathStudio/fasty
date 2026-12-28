@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Fasty boxes</title>
+<!-- Lists and date boxes for `fasty-bench boxes`. The line at the end says what the form really holds. -->
+<body style="font:16px system-ui;margin:24px">
+<form id="f">
+<p><label>Name <input name="name"></label></p>
+<p><label>Size <select name="size"><option>Small<option>Medium<option>Large<option disabled>Huge</select></label></p>
+<p><label>Place <select name="place" id="place"></select></label></p>
+<p><label>Group <select name="group"><optgroup label="First"><option>One<option value="one-a">Same</optgroup><optgroup label="Second"><option>Two<option value="two-a">Same</optgroup></select></label></p>
+<p><label>Stuck <select name="stuck"><option>Off<option>On</select></label></p>
+<p><label>Start <input type="date" name="start"></label></p>
+<p><label>Time <input type="time" name="time"></label></p>
+<p><label>Meeting <input type="datetime-local" name="meeting"></label></p>
+<button>Go</button></form>
+<p id="o">state</p>
+<script>
+const f = document.forms.f, o = document.getElementById('o'), place = document.getElementById('place')
+for (let i = 1; i <= 220; i++) place.add(new Option('Place ' + i))
+let sent = 0
+const show = () => { o.textContent = 'state ' + JSON.stringify({ ...Object.fromEntries(new FormData(f)), sent }) }
+f.addEventListener('input', show); f.addEventListener('change', show)
+// Takes the choice and puts the old one back: the page says yes and changes nothing.
+f.stuck.addEventListener('change', () => setTimeout(() => { f.stuck.value = 'Off'; show() }, 30))
+f.onsubmit = e => { e.preventDefault(); sent++; show() }
+show()
+// What the form holds, also when nothing said that it changed.
+setInterval(show, 50)
+</script></body></html>

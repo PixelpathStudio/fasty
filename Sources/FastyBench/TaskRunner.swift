@@ -26,6 +26,8 @@ struct FixtureSetup: Codable {
     var focusField: Bool?
     /// The window says it has unsaved changes.
     var unsaved: Bool?
+    /// Show lists and date boxes instead of the usual controls.
+    var boxes: Bool?
 
     var arguments: [String] {
         var a: [String] = []
@@ -39,6 +41,7 @@ struct FixtureSetup: Codable {
         if let reactionDelay { a += ["--reaction-delay", reactionDelay] }
         if focusField == true { a.append("--focus-field") }
         if unsaved == true { a.append("--unsaved") }
+        if boxes == true { a.append("--boxes") }
         return a
     }
 }

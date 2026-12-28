@@ -860,6 +860,8 @@ extension Session {
     /// element shows, no other window over its centre (a task window side by side shows).
     func showsInPlace(_ run: TaskRun, _ v: Verb, pid: pid_t) async -> Bool {
         guard Self.actsInPlace(v), case .element(let eid)? = v.primaryTarget, let live = await deps.ax.resolve(eid), live.pid == pid else { return false }
+        // A list opens over its window and a date box takes keys: both need theirs in front.
+        if case .set = v, live.isList || live.isDateBox { return false }
         return await topmost(run, at: live.frame.center)?.pid == pid
     }
 

@@ -238,8 +238,10 @@ struct FakeScene: SceneSource {
     var withReminders = false
     /// The app that is active, whatever lies over its windows.
     var front: pid_t = 4242
+    /// A list of the Fixture's is open.
+    var menuOpen = false
     func scene() async -> Scene {
-        Scene(windows: [window] + (withNotes ? [Self.notes] : []) + (withReminders ? [Self.reminders] : []), displays: [DisplayInfo(id: 1, frame: CGRect(x: 0, y: 0, width: 1440, height: 900), scale: 2, isMain: true)],
+        Scene(windows: (menuOpen ? [WindowInfo(number: 70, pid: 4242, ownerName: "Fixture", bundleID: "dev.fasty.Fixture", title: nil, bounds: CGRect(x: 200, y: 200, width: 120, height: 90), layer: WindowInfo.menuLayer)] : []) + [window] + (withNotes ? [Self.notes] : []) + (withReminders ? [Self.reminders] : []), displays: [DisplayInfo(id: 1, frame: CGRect(x: 0, y: 0, width: 1440, height: 900), scale: 2, isMain: true)],
               frontmostPID: front, frontmostBundleID: "dev.fasty.Fixture", frontmostName: "Fixture", displayGeneration: 0, spaceGeneration: 0)
     }
     func events() -> AsyncStream<SceneEvent> { AsyncStream { _ in } }
@@ -335,7 +337,9 @@ final class FakeAX: AXSource, @unchecked Sendable {
         if let cover, cover.frame.contains(point) { return cover }
         return elements.map(live).first { $0.frame.contains(point) }
     }
-    func focusedElement(pid: pid_t) async -> ElementSummary? { elements.first }
+    /// What has the focus, where that is not the first element.
+    var focusOn: ElementID?
+    func focusedElement(pid: pid_t) async -> ElementSummary? { focusOn.flatMap { id in elements.first { $0.id == id } } ?? elements.first }
     func resetIdentifiers() async {}
     /// The Fixture's window shows this web page (a browser), when set.
     var url: String?

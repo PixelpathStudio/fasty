@@ -30,6 +30,7 @@ public enum ObservationRenderer {
         if e.focused { flags.append("*focused") }
         if !e.enabled { flags.append("disabled") }
         if e.isDefault { flags.append("default") }
+        if let form = e.takes { flags.append("takes \(form)") }
         if let s = e.scroll {
             var t = "scroll"
             if let p = s.verticalPosition { t += " \(Int((p * 100).rounded()))%" }
@@ -42,7 +43,7 @@ public enum ObservationRenderer {
     }
 
     static func isTextual(_ e: ElementSummary) -> Bool {
-        ["AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"].contains(e.role)
+        ["AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"].contains(e.role) || e.isDateBox
     }
 
     public static func truncate(_ s: String, _ n: Int) -> String {

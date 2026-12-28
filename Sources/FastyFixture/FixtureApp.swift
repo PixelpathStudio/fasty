@@ -20,6 +20,7 @@ import SwiftUI
 ///   --alert-helper                 run as the helper: a separate process that shows an alert
 ///   --focus-field                  log every key the fixture receives, with the app in front at
 ///                                  that moment (`focus_key`), for `fasty-bench focus-check`
+///   --boxes                        show lists and date boxes instead of the usual controls
 ///   --unsaved                      the window says it has unsaved changes (the dot in its close
 ///                                  button), for `fasty-bench undo-check`
 enum Truth {
@@ -59,6 +60,7 @@ struct FixtureOptions {
     var alertHelper = false
     var focusField = false
     var unsaved = false
+    var boxes = false
 
     static let current = FixtureOptions(CommandLine.arguments)
 
@@ -81,6 +83,7 @@ struct FixtureOptions {
         alertHelper = args.contains("--alert-helper")
         focusField = args.contains("--focus-field")
         unsaved = args.contains("--unsaved")
+        boxes = args.contains("--boxes")
     }
 }
 
@@ -133,7 +136,9 @@ final class FixtureDelegate: NSObject, NSApplicationDelegate {
         w.title = "Fasty Fixture"
         w.isReleasedWhenClosed = false
         w.isRestorable = false
-        w.contentView = NSHostingView(rootView: FixtureView().frame(minWidth: 820, minHeight: 680))
+        w.contentView = FixtureOptions.current.boxes
+            ? NSHostingView(rootView: BoxesView().frame(minWidth: 820, minHeight: 680))
+            : NSHostingView(rootView: FixtureView().frame(minWidth: 820, minHeight: 680))
         if let screen = NSScreen.screens.first {
             let v = screen.visibleFrame
             w.setFrameOrigin(NSPoint(x: v.minX + max(0, (v.width - w.frame.width) / 2), y: max(v.minY, v.maxY - w.frame.height - 40)))

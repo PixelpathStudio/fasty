@@ -206,7 +206,9 @@ public enum HandsRule {
             if let c = p.control, ["AXTextArea", "AXTextField", "AXSearchField", "AXComboBox"].contains(c.role) {
                 return RiskClassifier.isSecureField(c) ? Refusal(.confirms, "it is a password field") : secret(text)
             }
-            return pressing(p.control)
+            // Filling a date in reaches no one; picking an item in a list is pressing that item.
+            if p.control?.isDateBox == true { return nil }
+            return pressing(p.control) ?? pressing(RiskClassifier.item(text, of: p.control))
         case .type(let text, let sensitive):
             if sensitive || RiskClassifier.isSecureField(p.control) { return Refusal(.confirms, "it is a password field") }
             // A new line typed is Return pressed.

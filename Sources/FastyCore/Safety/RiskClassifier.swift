@@ -496,8 +496,15 @@ public enum RiskClassifier {
             if isSecureField(c.element) { verdict = RiskVerdict(risk: .r2, reasons: ["writes into a password field"]) }
             let secrets = sensitiveTextReasons(value)
             if !secrets.isEmpty { verdict = RiskVerdict(risk: .r3, reasons: secrets) }
-            if let e = c.element, ["AXCheckBox", "AXRadioButton", "AXSlider", "AXPopUpButton"].contains(e.role) {
+            if let e = c.element, ["AXCheckBox", "AXRadioButton", "AXSlider"].contains(e.role) || e.isList {
                 verdict = max(verdict, classifyLabel(e.label, base: .r1))
+            }
+            // Picking an item by its name is a click on that item, and is judged as one.
+            if let item = item(value, of: c.element) {
+                var on = c
+                on.element = item
+                on.elementAtPoint = nil
+                verdict = max(verdict, classify(.click(.element(item.id)), context: on))
             }
 
         case .key(let chords):
@@ -628,6 +635,12 @@ public enum RiskClassifier {
 }
 
 extension RiskClassifier {
+    /// The item `set` picks in a list, as the menu item it is; nil for any other box.
+    static func item(_ name: String, of list: ElementSummary?) -> ElementSummary? {
+        guard let list, list.isList else { return nil }
+        return ElementSummary(id: list.id, pid: list.pid, role: "AXMenuItem", label: name, frame: list.frame)
+    }
+
     /// A click at each point, each judged with the element found there.
     static func clicksVerdict(_ points: [CGPoint], context c: RiskContext) -> RiskVerdict {
         var worst = RiskVerdict(risk: .r1, reasons: [])

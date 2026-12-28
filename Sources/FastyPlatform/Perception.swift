@@ -33,12 +33,18 @@ public struct ElementSummary: Sendable, Equatable {
     public var depth: Int
     public var scroll: ScrollInfo?
     public var actions: [String]
+    /// The form a value for this box is written in, for a box that takes only one (a date: `YYYY-MM-DD`).
+    public var takes: String?
+    /// A list's own word that it is open; nil where it says nothing about it.
+    public var expanded: Bool?
 
     public init(id: ElementID, pid: pid_t = 0, role: String, subrole: String? = nil, identifier: String? = nil,
                 label: String, value: String? = nil, frame: CGRect, enabled: Bool = true,
                 focused: Bool = false, isDefault: Bool = false, isSecure: Bool = false,
                 valueSettable: Bool = false, depth: Int = 0, scroll: ScrollInfo? = nil,
-                actions: [String] = []) {
+                actions: [String] = [], takes: String? = nil, expanded: Bool? = nil) {
+        self.takes = takes
+        self.expanded = expanded
         self.id = id
         self.pid = pid
         self.role = role
@@ -56,6 +62,12 @@ public struct ElementSummary: Sendable, Equatable {
         self.scroll = scroll
         self.actions = actions
     }
+
+    /// A list one item is picked from, or a button that opens a menu: its items show only while it is open.
+    public var isList: Bool { ["AXPopUpButton", "AXMenuButton"].contains(role) }
+    /// A date or time box of the system's or the browser's own, not a text field for a date.
+    public var isDateBox: Bool { Self.dateRoles.contains(role) }
+    public static let dateRoles: Set<String> = ["AXDateField", "AXTimeField", "AXDateTimeArea"]
 
     /// Short role name for observations: `AXButton` → `button`.
     public var shortRole: String {
@@ -163,6 +175,11 @@ public struct WindowInfo: Sendable, Equatable {
     /// a browser shows for the link under the pointer, a tooltip, a bubble): they are part of
     /// what they lie on.
     public var isOrdinary: Bool { layer == 0 && Self.isWindow(bounds.size) }
+    /// The window an open menu or list is drawn in: the system gives those a level of their own,
+    /// in every app measured (LISTS_AND_DATES_PLAN 5, step 0).
+    public var isMenu: Bool { layer == Self.menuLayer }
+    /// `kCGPopUpMenuWindowLevel`.
+    public static let menuLayer = 101
     /// The least size of a window one can work in.
     public static func isWindow(_ size: CGSize) -> Bool { size.width >= 100 && size.height >= 80 }
 }
@@ -215,6 +232,9 @@ public struct Scene: Sendable, Equatable {
     public func windows(of pid: pid_t) -> [WindowInfo] {
         windows.filter { $0.pid == pid && $0.isOrdinary }
     }
+
+    /// A menu or a list of the app's is open on screen.
+    public func showsMenu(of pid: pid_t) -> Bool { windows.contains { $0.pid == pid && $0.isMenu } }
 
     /// The window of `pid` a task reads: in front, the app's focused window (with what is open
     /// over it); beside the window in front, the one at its place on screen, whichever window

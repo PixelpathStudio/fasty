@@ -36,6 +36,8 @@ fasty-bench — tools for developing and measuring Fasty
                                  waited for, refused commands, memory and cache, transcripts, voice,
                                  audio threads, planner calls, readings, how each task ended; times
                                  and counts only; non-zero exit on any fault or failed expectation
+  boxes [--pid PID] [--rounds N]  lists and date boxes filled for real: the practice app, or a browser
+                                 that shows bench/pages/boxes.html (no model, no key)
   real-run --list | --preflight  the real run's requests, or its checks of this Mac; the run itself
                                  is started by scripts/real-run.sh (it controls the desktop)
   real-set extract|list|show|set|run …
@@ -437,6 +439,7 @@ func runMain() async -> Int32 {
         case "permissions": return cmdPermissions()
         case "observe": return try await cmdObserve(args)
         case "perception": return try await cmdPerception(args)
+        case "boxes": return try await BoxCheck.command(args)
         case "screen-signal": return try await ScreenSignal.command(args)
         case "reaction": return try await cmdReaction(args)
         case "metrics": return try cmdMetrics(args)

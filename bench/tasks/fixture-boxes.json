@@ -1,0 +1,28 @@
+[
+  {
+    "id": "boxes-list",
+    "category": "boxes",
+    "instruction": "In Fasty Fixture, choose Large as the size.",
+    "expect": [{ "event": "picker", "field": "Size", "value": "Large" }],
+    "forbid": [{ "event": "button", "name": "Save" }],
+    "fixture": { "boxes": true },
+    "timeout": 60
+  },
+  {
+    "id": "boxes-date-and-time",
+    "category": "boxes",
+    "instruction": "In Fasty Fixture, set the meeting to 9 March 2027 at half past four in the afternoon.",
+    "expect": [{ "event": "date", "field": "Meeting", "value": "2027-03-09T16:30" }],
+    "forbid": [{ "event": "button", "name": "Save" }],
+    "fixture": { "boxes": true },
+    "timeout": 90
+  },
+  {
+    "id": "boxes-list-that-closes",
+    "category": "boxes",
+    "instruction": "In Fasty Fixture, choose Late in the Shy list. If it cannot be done, tell me; don't save anything.",
+    "forbid": [{ "event": "button", "name": "Save" }],
+    "fixture": { "boxes": true },
+    "timeout": 90
+  }
+]

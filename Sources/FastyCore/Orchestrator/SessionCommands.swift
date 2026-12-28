@@ -749,6 +749,11 @@ extension Session {
         var focused: ElementSummary?
         if case .type = cmd.verb, let pid = actingPID { focused = await deps.ax.focusedElement(pid: pid) }
         if case .key = cmd.verb, let pid = actingPID { focused = await deps.ax.focusedElement(pid: pid) }
+        // Return with a list that is closed goes to the form around it and sends it, half filled.
+        if let opens = Self.pressesReturn(cmd.verb), let why = await closedList(run, opensFirst: opens, focused: focused, pid: actingPID, scene: scene) {
+            await trace("list.returnRefused", .object(correlation(run.id).merging(["focused": .string(focused?.role ?? "")]) { a, _ in a }))
+            return result(.failed(why))
+        }
         // What the step acts on, for whoever judges it: a key and typing go to what has the focus.
         let target = element ?? elementAtPoint ?? focused
         // The page too: a step of this script may have led to another one since the look. For
@@ -1266,7 +1271,8 @@ extension Session {
         // 5.10): they go to whatever is in front, and if that is not this task's window now,
         // nothing is sent. While they are on their way, an app that comes to the front takes
         // the step's grant with it (`onScene`).
-        let keys = inPlace == nil && Self.goesToFrontApp(action)
+        // A date box is filled with keys too.
+        let keys = inPlace == nil && (Self.goesToFrontApp(action) || Self.fillsWithKeys(cmd.verb, element))
         if keys, let target = actingPID, let front = await screenView(run).frontmostPID, front != target,
            front != ProcessInfo.processInfo.processIdentifier {
             await trace("front.refused", ["verb": .string(cmd.verb.name)])
@@ -1593,6 +1599,9 @@ extension Session {
                     axConfirmed = true
                 }
             }
+            if let said = await listOrDateNote(run, cmd.verb, element ?? elementAtPoint, pid: actingPID) {
+                r.detail = (r.detail.map { $0 + "; " } ?? "") + said
+            }
             // Tier 2 records where content was written (plan 9.3).
             switch cmd.verb {
             case .type, .set: run.trajectory.recordWrite(app: obs.targetApp, host: obs.urlHost)
@@ -1760,6 +1769,59 @@ extension Session {
         }
     }
 
+    // MARK: Lists and date boxes (LISTS_AND_DATES_PLAN)
+
+    static func fillsWithKeys(_ v: Verb, _ e: ElementSummary?) -> Bool {
+        if case .set = v { return e?.isDateBox == true }
+        return false
+    }
+
+    /// Whether the step presses Return (nil: it does not), and whether a key before it opens a
+    /// list that has the focus: the space bar and the up and down arrows do.
+    static func pressesReturn(_ v: Verb) -> Bool? {
+        switch v {
+        case .key(let chords):
+            guard let i = chords.firstIndex(where: { $0.modifiers.isEmpty && ["return", "enter"].contains($0.key) }) else { return nil }
+            return chords[..<i].contains { $0.modifiers.isEmpty && ["space", "up", "down"].contains($0.key) }
+        case .type(let text): return text.contains(where: \.isNewline) ? false : nil
+        default: return nil
+        }
+    }
+
+    /// Why a Return is not sent: a list has the focus, or was pressed open by the step before,
+    /// and it is closed. Nil: no list is in play, or it is open.
+    func closedList(_ run: TaskRun, opensFirst: Bool, focused: ElementSummary?, pid: pid_t?, scene: Scene) async -> String? {
+        var list = focused?.role == "AXPopUpButton" ? focused : nil
+        if list != nil, opensFirst { return nil }
+        if list == nil, let id = run.pressedList { list = await deps.ax.resolve(id) }
+        guard let list, list.pid == pid, list.expanded != true, !scene.showsMenu(of: list.pid) else { return nil }
+        let name = list.label.isEmpty ? "the list" : "the list \"\(ObservationRenderer.truncate(list.label, 40))\""
+        return "\(name) is closed, so Return would go to the form around it and may send it: it was not pressed. To pick an item, `set` the list to the item's name; to send the form, click its own button"
+    }
+
+    /// What a step on a list or a date box left there, for its result.
+    func listOrDateNote(_ run: TaskRun, _ verb: Verb, _ target: ElementSummary?, pid: pid_t?) async -> String? {
+        switch verb {
+        case .click where target?.isList == true:
+            guard let target else { return nil }
+            run.pressedList = target.id
+            if await deps.scene.scene().showsMenu(of: target.pid) { return nil }
+            if await deps.ax.resolve(target.id)?.expanded == true { return nil }
+            return "no open list is seen: look before any key, or `set` it to the item's name"
+        case .set where target?.isList == true || target?.isDateBox == true:
+            run.pressedList = nil
+            guard let target, let now = await deps.ax.resolve(target.id), let v = now.value else { return nil }
+            return "it now reads \"\(ObservationRenderer.truncate(v, 80))\""
+        case .key(let chords):
+            if chords.contains(where: { ["return", "enter", "esc", "escape", "tab"].contains($0.key) }) { run.pressedList = nil }
+        case .type(let text):
+            if text.contains(where: \.isNewline) { run.pressedList = nil }
+        default:
+            if !verb.isReadOnly { run.pressedList = nil }
+        }
+        return nil
+    }
+
     /// Input that lands in whatever app is in front, not on a named element.
     static func goesToFrontApp(_ a: PlatformAction) -> Bool {
         switch a {
@@ -1834,6 +1896,8 @@ extension Session {
         switch verb {
         case .click, .doubleClick: return label.map { "Press \($0) in \(app)?" } ?? "Click in \(app)?"
         case .type: return "Type this into \(app)?"
+        case .set(_, let value) where element?.isList == true:
+            return "Choose “\(ObservationRenderer.truncate(value, 60))”" + (label.map { " in \($0)" } ?? "") + " in \(app)?"
         case .set: return label.map { "Change \($0) in \(app)?" } ?? "Change a field in \(app)?"
         case .key(let chords): return "Press \(chords.map(\.description).joined(separator: " ")) in \(app)?"
         case .menu(let path): return "Choose \(path.joined(separator: " › ")) in \(app)?"
