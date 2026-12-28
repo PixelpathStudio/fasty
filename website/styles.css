@@ -168,11 +168,11 @@ mark{color:inherit;background:linear-gradient(#FFE08A,#FFE08A) 0 55%/0 92% no-re
 /* The ride: one laptop for sections two and three. main.js measures where it stands in each and moves it between them */
 .ride.on{height:var(--len)}.ride.on .stage{position:sticky;top:0;height:100svh;overflow:clip}
 .ride.on .demo,.ride.on .how{position:absolute;inset:0;min-height:0}.ride.on .how{pointer-events:none;overflow:visible}.ride.on .how-text{pointer-events:auto}.ride.on .how .stick{height:100%;min-height:0}.ride.on .mac{visibility:hidden}
-.ride.on .mb{transform-origin:0 0;position:relative;z-index:1}.ride.moving .mb{will-change:transform}
+.ride.on .mb{transform-origin:0 0;position:relative;z-index:1}.ride.moving .mb{will-change:transform}.ride.on .jobs{transform:scale(var(--f,1));transform-origin:0 0}
 
 /* 3 What it does: the top left of a MacBook, close enough to read; it runs off the page to the right and below */
 .how{overflow:clip}
-.how .stick{position:relative;height:min(100svh,1080px);min-height:640px;overflow:visible;display:grid;grid-template-columns:1fr 1.618fr;padding-left:var(--edge);gap:var(--s6)}
+.how .stick{position:relative;height:min(100svh,1080px);min-height:640px;overflow:visible;display:grid;grid-template-columns:1fr 1.618fr;padding-left:calc(var(--from,var(--pad)) + 4vw);gap:var(--s8)}
 .how-text{align-self:center;padding-top:68px}
 .layers{margin-top:var(--s6);display:grid;gap:var(--s5)}.layers li{position:relative;padding-bottom:var(--s3)}.layers li::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--ink)}.layers .cur::after{width:calc(var(--v,0)*100%)}
 .layers button{display:block;border:0;background:none;padding:0;text-align:left;font:400 var(--body)/1.618 Geist,system-ui,sans-serif;color:#666B74;cursor:pointer;transition:color .3s}

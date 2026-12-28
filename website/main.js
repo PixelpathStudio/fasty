@@ -212,9 +212,9 @@ document.addEventListener("visibilitychange", goHow);
 layers.forEach((l, i) => l.firstChild.addEventListener("click", () => { jt = calm ? TURN : 0; showJob(i, jt); }));
 showJob(0, calm ? TURN : 0);
 
-/* ---- The ride: scrolling carries the laptop from the middle of section two to its place in section three. It always faces front: it only slides down to the right and grows to the size it has there.
-   Both places are measured from the page, so it lands exactly. With Reduce Motion, or on a very low window, each section keeps its own picture. ---- */
-const mb = $("#mb"), scr = $("#mb .screen"), wins = $("#wins"), tall = matchMedia("(min-height:600px)"), jobBox = $("#jobs"), mdeskIsland = $(".island", mdesk);
+/* ---- The ride: scrolling carries the laptop from the middle of section two to its place in section three. It always faces front and keeps its shape: it only moves, and grows evenly.
+   Both places are measured from the page. With Reduce Motion, or on a very low window, each section keeps its own picture. ---- */
+const mb = $("#mb"), scr = $("#mb .screen"), wins = $("#wins"), tall = matchMedia("(min-height:600px)"), jobBox = $("#jobs"), dock = $("#dock"), mdeskIsland = $(".island", mdesk);
 const REST = .06, MOVE = 1.2, STAY = .3, ease = (k) => k * k * k * (k * (k * 6 - 15) + 10), part = (p, a, b) => clamp((p - a) / (b - a));
 let way = null, shown = -1, goal = 0, lastNow = 0, gliding = false;
 const rideTop = () => ride.getBoundingClientRect().top + scrollY, stops = { demo: () => rideTop(), how: () => rideTop() + Math.ceil(way.H * (REST + MOVE)) + 2 };
@@ -223,24 +223,29 @@ function measure() {
   if (on !== riding || !way) {
     riding = on; ride.classList.toggle("on", on); act2 = false;
     if (on) { $("#desk").insertBefore(jobBox, $("#dock")); [hp, hsay, happ] = [puck, say, $("#mApp")]; jobs.forEach((w) => w.classList.remove("cur", "past")); }
-    else { mdeskIsland.after(jobBox); [hp, hsay, happ] = [$("#hPuck"), $("#hSay"), $("#hApp")]; [mb, scr, wins, desk].forEach((e) => { e.style.transform = e.style.opacity = e.style.height = e.style.aspectRatio = ""; }); $$(".step, .how-text").forEach((e) => { e.style.cssText = ""; }); job = -1; showJob(0, jt); }
+    else { mdeskIsland.after(jobBox); [hp, hsay, happ] = [$("#hPuck"), $("#hSay"), $("#hApp")]; [mb, wins, dock].forEach((e) => { e.style.transform = e.style.opacity = ""; }); $$(".step, .how-text").forEach((e) => { e.style.cssText = ""; }); job = -1; showJob(0, jt); }
   }
+  $(".how").style.setProperty("--from", `${$(".steps.l").offsetLeft}px`); // section three's words start a little further in than section two's
   if (!on) { way = {}; fitHow(); return; }
-  mb.style.transform = "none"; mb.style.height = scr.style.height = desk.style.height = scr.style.aspectRatio = ""; fitted = 0; fit(); fitHow();
+  mb.style.transform = "none"; fitted = 0; fit(); fitHow();
   const at = (e) => { const r = e.getBoundingClientRect(), s = stage.getBoundingClientRect(); return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }; };
-  const m = at(mb), a = at(scr), b = at($("#macs")), H = stage.clientHeight, za = a.w / desk.offsetWidth, { z } = room(), k = z / za;
-  way = { H, k, za, sh: a.h, dh: desk.offsetHeight, more: Math.max(0, b.h / z + 170 - desk.offsetHeight), x: b.x - m.x - k * (a.x - m.x), y: b.y - m.y - k * (a.y - m.y) };
-  mb.style.height = `${m.h}px`; scr.style.aspectRatio = "auto";
+  const m = at(mb), a = at(scr), b = at($("#macs")), H = stage.clientHeight, W = stage.clientWidth, za = a.w / desk.offsetWidth, base = phone.matches ? 600 : 1000;
+  // It ends in the page's lower right corner: the screen runs off both edges, so its base is not in the picture.
+  const under = b.x < W / 4, s = a.y + a.h - m.y, first = under ? b.y - (a.y - m.y) : m.y, edge = H + 6; // under: the words stand above the laptop, not beside it. s: from its top to the end of the screen. first: the highest it may stand
+  const z = Math.max(Math.min(za * (edge - first) / s, b.w / (phone.matches ? 520 : 860)), b.w / (phone.matches ? base : 1240)), k = z / za, top = Math.max(first, edge - s * k);
+  const f = Math.min(1, (desk.offsetHeight - 216) / 660, phone.matches ? 1 : b.w / z / base); // section three's windows, fitted to what shows of the screen
+  way = { H, k, x: b.x - m.x - k * (a.x - m.x), y: top - m.y };
+  jobBox.style.setProperty("--x", `${(b.w / z - base * f) / 2}px`); jobBox.style.setProperty("--f", f);
   ride.style.setProperty("--len", `${Math.round(H * (1 + REST + MOVE + STAY))}px`);
   goal = P = where(); shown = -1; pose(P);
 }
 const where = () => clamp((scrollY - rideTop() - way.H * REST) / (way.H * MOVE));
 function pose(p) {
   if (p === shown) return; shown = p;
-  const w = way, e = ease(p), k = 1 + (w.k - 1) * e, on = p > 0 && p < 1, grow = w.more * e;
+  const w = way, e = ease(p), k = 1 + (w.k - 1) * e, on = p > 0 && p < 1;
   ride.classList.toggle("moving", on);
   mb.style.transform = p ? `translate(${w.x * e}px,${w.y * e}px) scale(${k})` : "none";
-  desk.style.height = `${w.dh + grow}px`; scr.style.height = `${w.sh + grow * w.za}px`; // the close-up shows more of the screen's height; it grows where the page's edge hides it
+const away = part(p, .3, .55); dock.style.transform = away ? `translate(-50%, ${110 * away}px)` : ""; // the Dock hides, as it does on a Mac, and leaves its room to the windows
   const out = part(p, .2, .48), text = part(p, .58, .88), gone = part(p, .02, .26);
   wins.style.opacity = 1 - out; wins.style.transform = out ? `scale(${1 - .05 * out})` : "";
   steps.forEach((b, i) => { b.style.opacity = 1 - gone; b.style.transform = gone ? `translateX(${(i < 2 ? -1 : 1) * 48 * gone}px)` : ""; b.style.visibility = gone === 1 ? "hidden" : ""; });
