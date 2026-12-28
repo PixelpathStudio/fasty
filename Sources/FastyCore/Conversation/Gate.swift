@@ -580,12 +580,19 @@ public actor Gate {
             arrived[a.serial] = nil
             if words == a.words || (words.count > a.words.count ? answer != nil && answer?.forFasty != .no : answer?.forFasty == .yes) {
                 aheadUsed = GateAtPause(hit: true, calls: 0, ageMs: (seconds(from: a.startedAt, to: now) * 1000).rounded())
-                return answer.map { ($0, words == a.words) }
+                if let answer { return (answer, words == a.words) }
+                // No answer came to the call at the pause: that was the first try.
+                return await start(c, input, now: now).call.value.map { ($0, true) }
             }
         }
-        let asked = start(c, input, now: now)
-        let answer = await asked.call.value
-        return answer.map { ($0, true) }
+        return await fresh(c, input, now: now)
+    }
+
+    /// Asked now, and once more when no answer comes: a slow moment of the network must not cost
+    /// a request, which would have to be said again.
+    private func fresh(_ c: any GateClassifier, _ input: GateModelInput, now: MonoInstant) async -> (answer: GateAnswer, exact: Bool)? {
+        if let a = await start(c, input, now: now).call.value { return (a, true) }
+        return await start(c, input, now: now).call.value.map { ($0, true) }
     }
 
     /// The judge's answer without waiting, for words that are surely for Fasty: the answer when

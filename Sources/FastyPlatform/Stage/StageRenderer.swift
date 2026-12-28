@@ -7,22 +7,27 @@ import Foundation
 /// while the mark grows; the capturer draws all of them with it onto the picture the model
 /// reads. So both show the same thing, and there is no second drawing to keep in step.
 public enum StageRenderer {
-    static let line: CGFloat = 4.5
+    /// A stroke on the screen itself; a line of a drawing, and the same while it is told; a line
+    /// that only orders the ground. Fine: the words are what is read.
+    static let line: CGFloat = 2.25, thin: CGFloat = 1.25, told: CGFloat = 2, faint: CGFloat = 0.38
     /// How far a mark's lines and heads reach past its points.
     public static let margin: CGFloat = 36
 
     // MARK: - Words
 
-    /// The handwriting of notes: a face that comes with macOS (VISUAL_PLAN 3.4).
-    static let handFace = "BradleyHandITCTT-Bold"
-
     static func font(_ size: CGFloat, _ face: StageText.Face = .strong) -> CTFont {
         switch face {
-        case .hand: CTFontCreateWithName(handFace as CFString, size * 1.25, nil)
-        case .plain, .quiet: NSFont.systemFont(ofSize: size, weight: .medium) as CTFont
-        case .strong: NSFont.systemFont(ofSize: size, weight: .semibold) as CTFont
-        case .title: NSFont.systemFont(ofSize: size, weight: .bold) as CTFont
+        case .hand: note(size) as CTFont
+        case .plain, .quiet: NSFont.systemFont(ofSize: size, weight: .regular) as CTFont
+        case .strong, .title: NSFont.systemFont(ofSize: size, weight: .medium) as CTFont
         }
+    }
+
+    /// The face of notes: the system's serif, slanted, as a remark in a margin (VISUAL_PLAN 3.4).
+    private static func note(_ size: CGFloat) -> NSFont {
+        let plain = NSFont.systemFont(ofSize: size, weight: .regular)
+        guard let serif = plain.fontDescriptor.withDesign(.serif)?.withSymbolicTraits(.italic) else { return plain }
+        return NSFont(descriptor: serif, size: size) ?? plain
     }
 
     private static func set(_ s: String, _ size: CGFloat, _ face: StageText.Face, _ colour: CGColor) -> CTLine {
@@ -30,7 +35,7 @@ public enum StageRenderer {
             NSAttributedString.Key(kCTFontAttributeName as String): font(size, face),
             NSAttributedString.Key(kCTForegroundColorAttributeName as String): colour,
         ]
-        if face == .title { a[NSAttributedString.Key(kCTKernAttributeName as String)] = -0.016 * size }
+        if face == .title { a[NSAttributedString.Key(kCTKernAttributeName as String)] = -0.012 * size }
         return CTLineCreateWithAttributedString(NSAttributedString(string: s, attributes: a))
     }
 
@@ -38,7 +43,7 @@ public enum StageRenderer {
         CGFloat(CTLineGetTypographicBounds(set(s, size, face, StageInk.colour(0)), nil, nil, nil)).rounded(.up)
     }
 
-    public static func lineHeight(_ size: CGFloat) -> CGFloat { (size * 1.28).rounded(.up) }
+    public static func lineHeight(_ size: CGFloat) -> CGFloat { (size * 1.36).rounded(.up) }
 
     /// The room an icon takes before words of this size.
     static func iconRoom(_ size: CGFloat) -> CGFloat { size * 1.6 }
@@ -105,6 +110,13 @@ public enum StageRenderer {
         guard p > 0 else { return }
         ctx.saveGState()
         defer { ctx.restoreGState() }
+        // What was marked before stays to be seen, and steps back behind what is told now.
+        let past = mark.back && mark.isPutOnPage
+        if past {
+            ctx.setAlpha(0.4)
+            ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+        }
+        defer { if past { ctx.endTransparencyLayer() } }
         ctx.setLineCap(.round)
         ctx.setLineJoin(.round)
         /// A line of a mark on the screen: Fasty's colours for what is told now, else its tone.
@@ -124,9 +136,9 @@ public enum StageRenderer {
             ctx.setAlpha(p)
             edge(r, mark, in: ctx)
         case .rule(let points, let head):
-            ctx.setStrokeColor(white)
-            ctx.setLineWidth(1.5)
-            ctx.addPath(path(trimmed(points, p), closed: false, head: head ? 9 : 0))
+            ctx.setStrokeColor(StageInk.colour(StageInk.white, faint))
+            ctx.setLineWidth(1)
+            ctx.addPath(path(trimmed(points, p), closed: false, head: head ? 7 : 0))
             ctx.strokePath()
         case .bar(let r):
             // Grown from its foot, or from the left when it lies.
@@ -144,7 +156,7 @@ public enum StageRenderer {
             let own = mark.tone != .plain && mark.tone != .focus
             write(text, in: r, colour: own ? StageInk.colour(mark.tone.hex) : white, icon: StageInk.colour(mark.tone.hex), centred: !text.left, ctx)
         case .ring(let r): hand(StageSketch.ring(r, seed: mark.id))
-        case .box(let r): hand(StageSketch.path(outline(box: r, radius: 6), seed: mark.id, closed: true))
+        case .box(let r): hand(StageSketch.path(outline(box: r, radius: 8), seed: mark.id, closed: true))
         case .underline(let r):
             hand(StageSketch.path([CGPoint(x: r.minX, y: r.maxY), CGPoint(x: r.maxX, y: r.maxY)], seed: mark.id))
         case .highlight(let rects):
@@ -168,11 +180,11 @@ public enum StageRenderer {
         case .pen(let points): hand(points)
         case .arrow(let points): hand(StageSketch.path(points, seed: mark.id), head: true)
         case .line(let points, let head):
-            let shown = path(trimmed(points, p), closed: false, head: head && p > 0.15 ? 11 : 0)
-            if mark.tone == .focus { gradientStroke(shown, width: 3.5, across: shown.boundingBoxOfPath, in: ctx) } else {
+            let shown = path(trimmed(points, p), closed: false, head: head && p > 0.15 ? 8 : 0)
+            if mark.tone == .focus { gradientStroke(shown, width: told, across: shown.boundingBoxOfPath, in: ctx) } else {
                 ctx.addPath(shown)
-                ctx.setStrokeColor(StageInk.colour(mark.tone.hex))
-                ctx.setLineWidth(2.25)
+                ctx.setStrokeColor(StageInk.colour(mark.tone.hex, mark.tone == .plain ? 0.7 : 1))
+                ctx.setLineWidth(thin)
                 ctx.strokePath()
             }
         case .node(let r, let text):
@@ -183,8 +195,8 @@ public enum StageRenderer {
             // A fine frame with its name in the corner.
             ctx.setAlpha(p)
             ctx.addPath(rounded(r, 16))
-            ctx.setStrokeColor(white)
-            ctx.setLineWidth(1.5)
+            ctx.setStrokeColor(StageInk.colour(StageInk.white, faint))
+            ctx.setLineWidth(1)
             ctx.strokePath()
             let s = size(text)
             write(text, in: CGRect(x: r.minX + 16, y: r.minY + 12, width: s.width, height: s.height), colour: white, centred: false, ctx)
@@ -192,16 +204,16 @@ public enum StageRenderer {
             ctx.setAlpha(p)
             let own = mark.tone != .plain && mark.tone != .focus
             if text.card {
-                // A slip of paper on the page: dark words on the marker's yellow, or on its kind's colour.
-                card(r, StageInk.colour(own ? mark.tone.hex : StageInk.marker), in: ctx)
-                write(text, in: r, colour: StageInk.colour(StageInk.ink), shadow: false, centred: true, ctx)
+                // A small slip of white paper on the page, its edge in the colour of its kind.
+                card(r, white, edge: own ? StageInk.colour(mark.tone.strokeHex) : StageInk.colour(StageInk.ink, 0.1), in: ctx)
+                write(text, in: r, colour: StageInk.colour(StageInk.ink), centred: true, ctx)
             } else {
                 write(text, in: r, colour: StageInk.colour(own ? mark.tone.hex : StageInk.marker), centred: true, ctx)
             }
         case .tag(let r, let text), .caption(let r, let text):
             ctx.setAlpha(p)
-            if text.card { card(r, StageInk.colour(StageInk.ink), edge: white, in: ctx) }
-            write(text, in: r, colour: white, shadow: !text.card, centred: true, ctx)
+            if text.card { card(r, StageInk.colour(StageInk.raised), edge: StageInk.colour(StageInk.white, 0.16), in: ctx) }
+            write(text, in: r, colour: white, centred: true, ctx)
         }
     }
 
@@ -270,7 +282,7 @@ public enum StageRenderer {
 
     private static let white = StageInk.colour(0xFFFFFF)
 
-    private static func openingRadius(_ r: CGRect) -> CGFloat { min(14, r.width / 2, r.height / 2) }
+    private static func openingRadius(_ r: CGRect) -> CGFloat { min(10, r.width / 2, r.height / 2) }
 
     private static func canvas(_ w: Int, _ h: Int) -> CGContext? {
         CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
@@ -291,18 +303,17 @@ public enum StageRenderer {
     }
 
     /// A solid card, with a soft shadow that lifts it off the page.
-    private static func card(_ r: CGRect, _ colour: CGColor, edge: CGColor? = nil, in ctx: CGContext) {
+    private static func card(_ r: CGRect, _ colour: CGColor, edge: CGColor, in ctx: CGContext) {
         ctx.saveGState()
-        ctx.setShadow(offset: CGSize(width: 0, height: -3 * abs(ctx.ctm.a)), blur: 12 * abs(ctx.ctm.a), color: StageInk.colour(StageInk.ink, 0.45))
+        ctx.setShadow(offset: CGSize(width: 0, height: -4 * abs(ctx.ctm.a)), blur: 18 * abs(ctx.ctm.a), color: StageInk.colour(StageInk.ink, 0.2))
         ctx.addPath(rounded(r, 12))
         ctx.setFillColor(colour)
         ctx.fillPath()
         ctx.restoreGState()
         // Seen on a dark page too.
-        guard let edge else { return }
         ctx.addPath(rounded(r, 12))
         ctx.setStrokeColor(edge)
-        ctx.setLineWidth(1.5)
+        ctx.setLineWidth(1)
         ctx.strokePath()
     }
 
@@ -318,10 +329,10 @@ public enum StageRenderer {
     private static func edge(_ r: CGRect, _ mark: StageMark, in ctx: CGContext) { outline(rounded(r), mark, across: r, in: ctx) }
 
     private static func outline(_ shape: CGPath, _ mark: StageMark, across r: CGRect, in ctx: CGContext) {
-        if mark.tone == .focus, !mark.back { return gradientStroke(shape, width: 4, across: r, in: ctx) }
+        if mark.tone == .focus, !mark.back { return gradientStroke(shape, width: told, across: r, in: ctx) }
         ctx.addPath(shape)
         ctx.setStrokeColor(StageInk.colour(mark.tone.hex))
-        ctx.setLineWidth(2.25)
+        ctx.setLineWidth(thin)
         ctx.strokePath()
     }
 
@@ -376,9 +387,9 @@ public enum StageRenderer {
     /// A stroke on the screen itself, with a soft dark edge so it reads on any ground.
     private static func stroke(_ points: [CGPoint], closed: Bool, head: Bool = false, tone: StageTone, in ctx: CGContext) {
         guard points.count > 1 else { return }
-        let path = path(points, closed: closed, head: head ? 20 : 0)
+        let path = path(points, closed: closed, head: head ? 12 : 0)
         ctx.saveGState()
-        ctx.setShadow(offset: .zero, blur: 5 * abs(ctx.ctm.a), color: StageInk.colour(StageInk.ink, 0.5))
+        ctx.setShadow(offset: .zero, blur: 3 * abs(ctx.ctm.a), color: StageInk.colour(StageInk.ink, 0.25))
         if tone == .focus { gradientStroke(path, width: line, across: path.boundingBoxOfPath, in: ctx) } else {
             ctx.addPath(path)
             ctx.setStrokeColor(StageInk.colour(tone.strokeHex))
@@ -388,7 +399,7 @@ public enum StageRenderer {
         ctx.restoreGState()
     }
 
-    private static func write(_ t: StageText, in r: CGRect, colour: CGColor, shadow: Bool = true, icon: CGColor? = nil, centred: Bool, _ ctx: CGContext) {
+    private static func write(_ t: StageText, in r: CGRect, colour: CGColor, icon: CGColor? = nil, centred: Bool, _ ctx: CGContext) {
         let step = lineHeight(t.size)
         var y = r.midY - step * CGFloat(t.lines.count) / 2
         var r = r
@@ -404,16 +415,6 @@ public enum StageRenderer {
         for s in t.lines {
             let x = centred ? r.midX - width(s, size: t.size, face: t.face) / 2 : r.minX
             let at = CGPoint(x: x, y: y + step / 2 + t.size * 0.35)
-            if shadow {
-                // What shows through right behind the words is darkened a little, so they are not
-                // read together with words of the screen: their shadow, and not they themselves.
-                let k = abs(ctx.ctm.a), away: CGFloat = 20_000
-                ctx.saveGState()
-                ctx.setShadow(offset: CGSize(width: away * k, height: 0), blur: t.size * 0.5 * k, color: StageInk.colour(StageInk.ground, 0.8))
-                ctx.textPosition = CGPoint(x: at.x - away, y: at.y)
-                CTLineDraw(set(s, t.size, t.face, colour), ctx)
-                ctx.restoreGState()
-            }
             ctx.textPosition = at
             CTLineDraw(set(s, t.size, t.face, colour), ctx)
             y += step

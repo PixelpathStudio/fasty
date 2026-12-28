@@ -554,7 +554,8 @@ public final class AXReader: AXSource, @unchecked Sendable {
             asked += 1
             if !mine.contains(where: { CFEqual($0, found) }), !there.contains(where: { a in near.contains { CFEqual($0, a) } }) { over += 1 }
         }
-        return over * 2 > asked
+        // One side of the lines is enough: half a mark over a pop-up reads as a mark on the pop-up.
+        return over > 0 && over * 3 >= asked
     }
 
     /// How much of a page `pageState` reads for its digest: enough to tell a page that is still

@@ -191,9 +191,15 @@ public enum Verb: Sendable, Equatable {
     case window(WindowAct, Target?)
     case open(OpenKind, String)
     case read(ElementID)
+    /// `read f7`: a finding of the task's own, whole, from its record. Nothing is opened for it.
+    case readFound(Int)
     /// The one wait (SMART_DESIGN_PLAN 5.12): returns when the target window has changed and gone
     /// still, at once if it is already still, after 10 s at most. It never fails a script.
     case wait
+    /// `wait change`: something the task waits for is not there yet (a button that will appear, an
+    /// answer that will come). Returns as soon as the window has changed since the look the step
+    /// was planned from, after 10 s at most.
+    case waitForChange
     case look(LookScope)
     /// Fasty's own drawing over the screen, for explaining (STAGE_PLAN).
     case stage(StageCommand)
@@ -262,8 +268,8 @@ public enum Verb: Sendable, Equatable {
         case .menu: "menu"
         case .window: "window"
         case .open: "open"
-        case .read: "read"
-        case .wait: "wait"
+        case .read, .readFound: "read"
+        case .wait, .waitForChange: "wait"
         case .look: "look"
         case .stage(let s): s.name
         case .note: "note"
@@ -287,7 +293,7 @@ public enum Verb: Sendable, Equatable {
     /// Verbs that end a batch: the model needs to see something or hand control back.
     public var endsBatch: Bool {
         switch self {
-        case .look, .read, .readPage, .readPiece, .ask, .done, .notForMe: true
+        case .look, .read, .readFound, .readPage, .readPiece, .ask, .done, .notForMe: true
         default: false
         }
     }
@@ -297,8 +303,8 @@ public enum Verb: Sendable, Equatable {
     /// which passes every check an `open` of the hands' passes.
     public var isReadOnly: Bool {
         switch self {
-        case .say, .look, .read, .wait, .stage, .note, .ask, .done, .tick, .drop, .queue, .remember, .forget, .later, .notForMe,
-             .think, .readPage, .readPiece, .step, .skipStep: true
+        case .say, .look, .read, .wait, .waitForChange, .stage, .note, .ask, .done, .tick, .drop, .queue, .remember, .forget, .later, .notForMe,
+             .think, .readFound, .readPage, .readPiece, .step, .skipStep: true
         default: false
         }
     }

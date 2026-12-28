@@ -6,14 +6,18 @@ import Foundation
 /// on, the drawn idea in the room that is left, and every word where it covers nothing that is
 /// being explained and stays on the screen. Pure.
 enum StageComposer {
-    static let wordSize: CGFloat = 20
-    static let noteSize: CGFloat = 22
-    static let lineSize: CGFloat = 30
+    static let wordSize: CGFloat = 15
+    static let noteSize: CGFloat = 17
+    static let lineSize: CGFloat = 22
     /// Between a drawn idea and the line told with it.
-    static let lineGap: CGFloat = 44
+    static let lineGap: CGFloat = 46
     /// Kept free at the foot of the display for the line being told.
     static let lineRoom: CGFloat = 150
     static let edge: CGFloat = 14
+    /// Higher than this, what is to be circled gets a box.
+    static let ringHeight: CGFloat = 90
+    /// How far beside the words a note in the margin still belongs to them.
+    static let marginReach: CGFloat = 240
 
     struct Placed: Equatable {
         var id: String
@@ -124,7 +128,10 @@ enum StageComposer {
 
         // The openings, each cut to the display.
         var openings: [CGRect] = []
-        for s in scene {
+        // On a page only the part the line is about is framed: frames of lines before it would
+        // cross each other and the words.
+        let framed = !pages.isEmpty && scene.contains { $0.now && !$0.item.ends.compactMap(pin).isEmpty }
+        for s in scene where s.now || !framed {
             guard case .spot(let ends, _) = s.item else { continue }
             for r in ends.compactMap(pin) where r.intersects(display) {
                 openings.append(r.insetBy(dx: -10, dy: -8).intersection(display.insetBy(dx: 3, dy: 3)))
@@ -239,7 +246,14 @@ enum StageComposer {
                 if case .pin(let n) = end, let q = p.pins[n] { lines = q.places }
                 let shape: StageMark.Shape
                 switch kind {
-                case .circle: shape = .ring(r.insetBy(dx: -(r.width * 0.08 + 10), dy: -(r.height * 0.2 + 8)))
+                case .circle:
+                    // Round a few words it stays between them and the ones beside them; round
+                    // something large a ring would cut its corners and what stands next to it.
+                    if case .pin(let n) = end, p.pins[n]?.lines.isEmpty == false {
+                        shape = r.height > Self.ringHeight ? .box(r.insetBy(dx: -4, dy: -3)) : .ring(r.insetBy(dx: -4, dy: -3))
+                    } else {
+                        shape = r.height > Self.ringHeight ? .box(r.insetBy(dx: -7, dy: -6)) : .ring(r.insetBy(dx: -(r.width * 0.06 + 9), dy: -(r.height * 0.16 + 6)))
+                    }
                 case .box: shape = .box(r.insetBy(dx: -7, dy: -6))
                 case .underline: shape = .underline(CGRect(x: r.minX, y: r.minY, width: r.width, height: r.height + 4))
                 case .highlight: shape = .highlight(lines.map { $0.insetBy(dx: -2, dy: -1) })
@@ -292,20 +306,20 @@ enum StageComposer {
             // The page it leads through is named right under it: the two have one place.
             let site = scene.filter(\.now).flatMap(\.item.ends).lazy.compactMap({ if case .pin(let n) = $0 { p.pins[n]?.site } else { nil } }).first
                 .map { s in
-                    var t = StageRenderer.wrap(s, size: 15, wide: 360, face: .quiet)
+                    var t = StageRenderer.wrap(s, size: 12, wide: 360, face: .quiet)
                     t.card = bright
                     return t
                 }
             let name = site.map(StageRenderer.size).map { bright ? CGSize(width: $0.width + 20, height: $0.height + 8) : $0 }, below = name.map { $0.height + 8 } ?? 0
             // As wide as it reads well; narrower where only a narrow place is free.
             var best: (rect: CGRect, text: StageText, covers: CGFloat)?
-            for wide in [900, 620, 420, 300] as [CGFloat] {
-                var text = StageRenderer.balanced(line, size: bright ? 24 : lineSize, wide: min(wide, usable.width - 60), face: .plain)
+            for wide in [680, 520, 400, 300] as [CGFloat] {
+                var text = StageRenderer.balanced(line, size: bright ? 17 : lineSize, wide: min(wide, usable.width - 60), face: .plain)
                 text.card = bright
                 let s = StageRenderer.size(text)
                 let size = CGSize(width: s.width + 44, height: s.height + 26 + below)
                 // Right under the idea or the part left clear, so the two are read as one.
-                let idea = openings.isEmpty ? (drawn ? CGRect(x: board.extent.minX, y: told.minY, width: board.extent.width, height: told.height) : .null) : openings.dropFirst().reduce(openings[0]) { $0.union($1) }
+                let idea = openings.isEmpty ? (drawn ? CGRect(x: board.middle, y: told.minY, width: 0, height: told.height) : .null) : openings.dropFirst().reduce(openings[0]) { $0.union($1) }
                 let foot = CGRect(x: (idea.isNull ? usable.midX : idea.midX) - size.width / 2,
                                   y: idea.isNull ? usable.maxY - size.height : min(usable.maxY - size.height, idea.maxY + Self.lineGap), width: size.width, height: size.height)
                 let r = free(size, near: foot, keep: true, taken: taken, openings: openings, in: usable, also: onPage(foot))
@@ -348,7 +362,7 @@ enum StageComposer {
         }
         for w in words {
             let hand = if case .note = w.mark.shape { true } else { false }
-            var text = StageRenderer.wrap(w.text, size: hand ? noteSize : wordSize, wide: 300, face: hand ? .hand : .strong)
+            var text = StageRenderer.wrap(w.text, size: hand ? noteSize : wordSize, wide: 260, face: hand ? .hand : .plain)
             text.card = bright
             let s = StageRenderer.size(text)
             // Far from what they are about, a line leads there.
@@ -359,21 +373,35 @@ enum StageComposer {
             }
             // Their place is one from which that line runs over no other words.
             let read = marks.filter { $0.shape.text != nil }.map { $0.frame.insetBy(dx: -2, dy: -2) }.filter { !$0.contains(CGPoint(x: w.near.midX, y: w.near.midY)) }
-            let r = free(CGSize(width: s.width + 22, height: s.height + (bright ? 16 : 10)), near: w.near, keep: false, taken: taken + [w.near], openings: openings, in: usable) { r in
+            /// How much of the page's own words a line runs over.
+            func over(_ a: CGPoint, _ b: CGPoint) -> CGFloat {
+                guard bright, let room = p.room else { return 0 }
+                return stride(from: 0.0, through: 1, by: 0.1).reduce(CGFloat(0)) { sum, t in
+                    sum + room.covered(by: CGRect(x: a.x + (b.x - a.x) * t - 4, y: a.y + (b.y - a.y) * t - 4, width: 8, height: 8))
+                }
+            }
+            let size = CGSize(width: s.width + 26, height: s.height + (bright ? 14 : 10))
+            var r = free(size, near: w.near, keep: false, taken: taken + [w.near], openings: openings, in: usable) { r in
                 let page = onPage(w.near)(r)
                 guard let (a, b) = way(r) else { return page }
                 // Nor over the page's own words, as far as there is another way.
-                let over = bright ? stride(from: 0.0, through: 1, by: 0.1).reduce(CGFloat(0)) { sum, t in
-                    sum + (p.room?.covered(by: CGRect(x: a.x + (b.x - a.x) * t - 4, y: a.y + (b.y - a.y) * t - 4, width: 8, height: 8)) ?? 0)
-                } * 0.5 : 0
-                return page + over + CGFloat(read.count { StageBoard.crosses(a, b, $0) }) * 4000
+                return page + over(a, b) * 0.5 + CGFloat(read.count { StageBoard.crosses(a, b, $0) }) * 4000
             }.rect
+            var lead = way(r)
+            // The page's words are never struck through. A note whose line would do that stands in
+            // the margin, its line in the gap under the words' own line; with no margin near, the
+            // note has no line.
+            if let l = lead, over(l.0, l.1) > Self.lineTouches {
+                let beside = margin(size, near: w.near, taken: taken + openings, room: p.room, in: usable)
+                if let beside { r = beside.rect }
+                lead = beside.map { ($0.from, $0.to) }
+            }
             var m = w.mark
             m.id += ".w"
             m.shape = hand ? .note(r, text) : .words(r, text)
             marks.append(m)
             taken.append(r)
-            if let (a, b) = way(r) {
+            if let (a, b) = lead {
                 m = w.mark
                 m.id += ".l"
                 m.shape = .arrow([a, b])
@@ -385,6 +413,27 @@ enum StageComposer {
     }
 
     // MARK: - Room
+
+    /// What a line may touch of a page's words: the end of the ones it leads to.
+    static let lineTouches: CGFloat = 300
+
+    /// The nearest empty place level with the foot of `near`, right or left of its text, and the
+    /// line from there to it.
+    static func margin(_ size: CGSize, near: CGRect, taken: [CGRect], room: StageRoom?, in bounds: CGRect) -> (rect: CGRect, from: CGPoint, to: CGPoint)? {
+        guard let room else { return nil }
+        let y = near.maxY + 4
+        for gap in stride(from: CGFloat(30), through: marginReach, by: 12) {
+            for right in [true, false] {
+                let r = CGRect(x: right ? near.maxX + gap : near.minX - gap - size.width, y: y - size.height / 2, width: size.width, height: size.height)
+                guard bounds.contains(r), room.covered(by: r) == 0, !taken.contains(where: { $0.insetBy(dx: -4, dy: -4).intersects(r) }) else { continue }
+                let from = CGPoint(x: right ? r.minX : r.maxX, y: y), to = CGPoint(x: right ? near.maxX + 4 : near.minX - 4, y: y)
+                // Nor over what else was written there.
+                guard !taken.contains(where: { !$0.insetBy(dx: -8, dy: -8).intersects(near) && StageBoard.crosses(from, to, $0) }) else { continue }
+                return (r, from, to)
+            }
+        }
+        return nil
+    }
 
     /// The largest part of `room` that none of `taken` is in: above, below or beside them.
     static func largest(in room: CGRect, without taken: [CGRect]) -> CGRect {

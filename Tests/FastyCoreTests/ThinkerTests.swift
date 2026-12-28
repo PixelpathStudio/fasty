@@ -90,7 +90,7 @@ struct ThinkerCommandTests {
             #expect(p.contains(s), "\(s)")
         }
         #expect(!p.contains("done \"<one short sentence>\""))
-        #expect(Prompts.version == "2026-12-27.5")
+        #expect(Prompts.version == "2026-12-28.2")
     }
 
     @Test("The thinker's prompt is whole, versioned, and has its own cache key")
@@ -457,9 +457,9 @@ struct ThinkerSessionTests {
         await c.expectSettled()
     }
 
-    @Test("A task that does not finish in its first script gets a thinker by itself; one that does, gets none and no check")
-    func startedWhenTheFirstScriptDoesNotFinish() async throws {
-        let c = await Conversation(scripts: ["on o1\nclick e2\nlook", "on o2\nwait ~400\nlook", "on o3\n" + #"done "bold""#, "on o1\n" + #"done "hello""#])
+    @Test("A task that does not finish in its first scripts gets a thinker by itself; one that does, gets none and no check")
+    func startedWhenTheFirstScriptsDoNotFinish() async throws {
+        let c = await Conversation(scripts: ["on o1\nclick e2\nlook", "on o2\nclick e3\nlook", "on o3\nclick e2\nlook", "on o4\nwait ~400\nlook", "on o5\n" + #"done "bold""#, "on o1\n" + #"done "hello""#])
         c.model.thoughts.withLock { $0 = [plan(), thought(verdict: "pass")] }
         await c.session.submit("Make the text bold and check how it reads", source: .typed)
         #expect(await c.until { answers($0).count == 1 })

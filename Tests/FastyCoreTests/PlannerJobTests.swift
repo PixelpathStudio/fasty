@@ -129,7 +129,7 @@ struct OwedTests {
 
     @Test("A plan nobody asked for that came while the hands finished costs no wait, and its untold rows do not leave the task incomplete")
     func untoldRowsAreNotOwed() async throws {
-        let c = await Conversation(scripts: ["on o1\nclick e2\nlook", "on o2\nwait ~900\n" + #"done "bold""#], configure: { $0.confirmations = .never })
+        let c = await Conversation(scripts: ["on o1\nclick e2\nlook", "on o2\nclick e3\nlook", "on o3\nclick e2\nlook", "on o4\nwait ~900\n" + #"done "bold""#], configure: { $0.confirmations = .never })
         c.model.thinkingTakes.withLock { $0 = .milliseconds(300) }
         c.model.thoughts.withLock { $0 = [thought(brief: aBrief, rows: [(0, "Check how it reads", ["Read it"], false, false)], more: true),
                                           thought(rows: [(0, "Compare it with the rest", ["Look"], false, false)]), thought(verdict: "pass")] }
@@ -137,7 +137,7 @@ struct OwedTests {
         #expect(await c.until { answers($0).count == 1 })
         #expect(answers(c.all) == ["bold"])
         let t = try #require(await c.session.tasks.items.first)
-        #expect(t.brief != nil, "the plan did not come during the second script")
+        #expect(t.brief != nil, "the plan did not come during the last script")
         #expect(t.status == .done && t.liveRows.isEmpty)
         #expect(!c.model.thinkingTexts.contains { $0.contains("harness: job check") })
         #expect(c.model.doneCheckInputs.withLock { $0.count } == 1)

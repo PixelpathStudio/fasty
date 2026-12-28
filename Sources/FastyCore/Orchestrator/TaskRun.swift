@@ -331,6 +331,14 @@ final class TaskRun: @unchecked Sendable {
     /// (THIRD_RUN_PLAN H). The finding stays with the run: a plain `done` repeated with no
     /// step taken since ends as the check found it, never as met.
     var checkFound: (notMet: Bool, missing: String, steps: Int)?
+    /// The answer that was shown before its check came back (`fastCheck`).
+    var answerShown: String?
+    /// The marks on the screen since the last line told with them (`spot`, `circle` and the like).
+    /// At `done` they are written to the task's steps: showing a part was what it did.
+    var marked: [String] = []
+    /// Steps of this run that posted input and worked, and steps that acted and did not work.
+    var workedSteps = 0
+    var failedSteps = 0
     /// Steps of this run that acted (not a look, a read, a note or a list command).
     var actedSteps = 0
     /// For each thing it waits for: the blocker a routable wait last ended on, how many times in
@@ -350,6 +358,8 @@ final class TaskRun: @unchecked Sendable {
     }
     /// How many times progress stopped in this run.
     var stuckCount = 0
+    /// The same over the whole task: a row that gets done starts `stuckCount` again, never this.
+    var stuckInAll = 0
 
     /// Its time counts again from here.
     func startClock(now: MonoInstant = .now) {

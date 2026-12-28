@@ -796,6 +796,10 @@ extension Session {
                 }
                 run.stepCount += 1
                 if result.outcome.isOK, Self.isWork(verb) { run.actedSteps += 1 }
+                if !verb.isReadOnly {
+                    // Opening something is a step on the way, not the work itself.
+                    if !result.outcome.isOK { run.failedSteps += 1 } else if run.commandPosted, !verb.opensAnother { run.workedSteps += 1 }
+                }
                 // A step the whole-turn rule did not take ends the script like the `ask` or
                 // `done` it stands for: the hands read the words with these results.
                 if case .skipped(let why) = result.outcome, why == Self.notTakenUnread {
@@ -841,7 +845,7 @@ extension Session {
     /// Not a look, a line said, a list command or the closing itself.
     static func isWork(_ verb: Verb) -> Bool {
         switch verb {
-        case .readPage, .readPiece, .read, .note, .stage: true
+        case .readPage, .readPiece, .read, .readFound, .note, .stage: true
         default: !verb.isReadOnly
         }
     }

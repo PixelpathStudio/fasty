@@ -245,6 +245,8 @@ extension Session {
                 "job": .string(job.kind.rawValue), "ms": .number((seconds(from: asked, to: .now) * 1000).rounded()),
                 "rows": .number(Double(parsed.rows.count)), "verdict": .string(parsed.verdict.rawValue),
                 "facts": .number(Double(parsed.findings.reduce(0) { $0 + $1.facts.count })),
+                "input": .number(Double(summary?.usage.inputTokens ?? 0)), "cached": .number(Double(summary?.usage.cachedInputTokens ?? 0)),
+                "output": .number(Double(summary?.usage.outputTokens ?? 0)),
                 "sources": .number(Double(parsed.findings.count)), "question": .bool(!parsed.question.isEmpty),
                 // What it read and wrote holds the owner's words and page text: out of the trace
                 // unless speech is kept in traces.
@@ -656,12 +658,13 @@ extension Session {
     /// for what they must have of it; then what it wrote is told to them. Returns false when
     /// the loop ends here (the thinker asked the user a question).
     func thinkerGate(_ run: TaskRun) async -> Bool {
-        // Not finished in its first script, or asked for before the yes: it starts now.
-        if run.thinker == nil, run.turnsInTask >= 1 || run.thinkWanted { await startThinker(run, asked: false) }
+        // Not finished in its first scripts, found short by the check of its `done`, or asked for
+        // before the yes: it starts now.
+        if run.thinker == nil, run.turnsInTask >= Thinker.unaskedAfter || run.checkFound != nil || run.thinkWanted { await startThinker(run, asked: false) }
         if let th = run.thinker, !th.stopped, mayThink(run) {
             // What was owed when the task was paused is answered first (`quietThinker`).
             thinkerPump(run)
-            await askForThePlan(run, th)
+            if !moreIsBeingSaid(run, th) { await askForThePlan(run, th) }
             await askForTheJudgement(run, th)
             await holdHands(run, th)
         }
@@ -703,6 +706,27 @@ extension Session {
         }
     }
 
+    /// The user is still speaking: a plan for the words so far would be made again for the next
+    /// ones (28 Dec: 41 of 93 plans made again came within 8 s of the one before, with more words
+    /// on their way). The hands have the words already; the plan is made once, for all of them,
+    /// in the first gap after the turn, after `wordsSettleSeconds` at the latest, and at `done`.
+    /// A first plan never waits.
+    private func moreIsBeingSaid(_ run: TaskRun, _ th: Thinker) -> Bool {
+        guard th.planned, let t = tasks[run.id], let planned = th.plannedWords, planned != Self.ownerWords(t) else {
+            th.wordsOwedSince = nil
+            return false
+        }
+        settleTurn()
+        let open = voiceHolds() || (sentence.map { $0.decided && $0.tasks.contains(run.id) } ?? false)
+        let since = th.wordsOwedSince ?? .now
+        guard open, seconds(from: since, to: .now) < Thinker.wordsSettleSeconds else {
+            th.wordsOwedSince = nil
+            return false
+        }
+        th.wordsOwedSince = since
+        return true
+    }
+
     /// The parts of the plan that are owed and that no job is on its way for.
     private func askForThePlan(_ run: TaskRun, _ th: Thinker) async {
         // Back after a pause with no plan yet: asked for again.
@@ -721,7 +745,7 @@ extension Session {
     /// The finished sections of a lesson that no picture was judged for since they were last
     /// made. None once the thinker has judged as often as it may: their lines are told at the end.
     func sectionsOwed(_ run: TaskRun) -> [Int] {
-        guard let th = run.thinker, !th.stopped, th.planned, th.judges < Thinker.maxJudges, mayThink(run) else { return [] }
+        guard let th = run.thinker, !th.stopped, th.planned, th.sectionJudges < Thinker.maxSectionJudges, mayThink(run) else { return [] }
         return (tasks[run.id]?.lessonsWaiting ?? []).filter { !th.sectionsShown.contains($0) }
     }
 
@@ -872,8 +896,13 @@ extension Session {
         let sections = tasks[run.id]?.lessonsWaiting ?? []
         // In a lesson only a finished section that was not shown yet is judged.
         if tasks[run.id]?.isLesson == true, sections.allSatisfy(th.sectionsShown.contains) { return }
-        guard th.judges < Thinker.maxJudges else { return }
-        th.judges += 1
+        if sections.isEmpty {
+            guard th.judges < Thinker.maxJudges else { return }
+            th.judges += 1
+        } else {
+            guard th.sectionJudges < Thinker.maxSectionJudges else { return }
+            th.sectionJudges += 1
+        }
         th.sectionsShown.formUnion(sections)
         // A finished section is judged before the next one is begun: the hands are held for
         // this reply in the gap (`holdWanted`), so what it says is about the screen as it is.
@@ -928,7 +957,8 @@ extension Session {
     /// confused. A task that stays stuck ends as incomplete, with the reason.
     func replan(_ run: TaskRun, why: String, obs: Observation?) async -> Replan {
         run.stuckCount += 1
-        guard run.stuckCount <= Thinker.maxReplans else { return .giveUp }
+        run.stuckInAll += 1
+        guard run.stuckCount <= Thinker.maxReplans, run.stuckInAll <= Thinker.maxReplansInAll else { return .giveUp }
         if run.thinker == nil { await startThinker(run, asked: false) }
         guard let th = run.thinker, !th.stopped, mayThink(run) else { return .alone }
         th.replans += 1
@@ -1334,6 +1364,10 @@ extension Session {
         run.missing = nil
         run.checkGap = nil
         run.thinker?.checkRounds = 0
+        // What worked before these words says nothing about what they ask for (`fastCheck`).
+        run.workedSteps = 0
+        run.failedSteps = 0
+        run.answerShown = nil
     }
 
     /// A `done` that declared the result met, with no brief to hold it to (THIRD_RUN_PLAN H):
@@ -1372,6 +1406,18 @@ extension Session {
             return .finish
         }
         run.fastChecked = true
+        // The owner does not wait for the check of work that went as it was meant to: every step
+        // of it was done, and none failed. The answer is shown now, and what waits is the closing
+        // of the task, as in `finishChecked`. Found short after all, the task goes on (28 Dec: of
+        // 151 such tasks the check found none short, and each held its answer for 1.2 s; what it
+        // does find is tasks that did nothing, and those still wait for it).
+        if run.workedSteps > 0, run.failedSteps == 0, !message.isEmpty, !run.unread, run.interrupt == nil, stage.part(run.id) == nil {
+            emit(.answerReady(task: run.id, text: message))
+            await trace("answer.ready", .object(correlation(run.id).merging(["why": "every step worked"]) { a, _ in a }))
+            run.answerShown = message
+        }
+        // The check needs neither the pointer nor the keyboard: another task may have them.
+        giveBackHands(run)
         if let id = run.runningID {
             tasks.update(id) { $0.busyWith = "Checking the result" }
             emitTasks()
@@ -1443,6 +1489,13 @@ extension Session {
         var outcome = CheckOutcome.finish
         // Its pictures are whole now, and are looked at while they are told.
         stage.seal(run.id)
+        // A part of the screen that was shown is a step taken, and the check knows of it (28 Dec:
+        // a button shown as asked was "no step taken", and was shown a second time).
+        if !run.marked.isEmpty {
+            let shown = "showed the user on the screen: " + ObservationRenderer.truncate(run.marked.joined(separator: ", "), 240)
+            tasks.update(run.id) { $0.didStep(shown) }
+            run.marked = []
+        }
         checkPictures(run, last: true)
         if state == .met {
             switch await wholeTurn(run, before: "check", voice: false) {
@@ -1464,7 +1517,7 @@ extension Session {
             // What it explains is told to its end, and a question about it meanwhile is the task's.
             tellSectionsAtEnd(run)
             let (shown, wrong) = await explained(run, answer: message)
-            if !shown, !message.isEmpty, voiceHolds(), !run.unread, run.interrupt == nil, turnHolds(run, voice: false) == nil {
+            if !shown, run.answerShown != message, !message.isEmpty, voiceHolds(), !run.unread, run.interrupt == nil, turnHolds(run, voice: false) == nil {
                 emit(.answerReady(task: run.id, text: message))
                 await trace("answer.ready", .object(correlation(run.id)))
             }

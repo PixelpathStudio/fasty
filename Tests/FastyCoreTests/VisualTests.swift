@@ -248,6 +248,39 @@ struct PageBoardTests {
         #expect(v.marks.contains { $0.id.hasSuffix(".l") })
     }
 
+    /// Words in the middle of a full column of text, with an empty margin right of it.
+    static func marked(_ kind: StageItem, column: CGRect, words: CGRect, lines: [CGRect]) -> (view: StageView?, room: StageRoom?) {
+        var s = Stage(), pin = StagePin(frame: words, windowFrame: window)
+        pin.lines = lines
+        let t = UUID(), room = room([column])
+        for i in [kind, .mark(.write, .pin(1), "a short note", nil)] { s.add(i, pins: [1: pin], task: t, display: display.frame, usable: display.usable) }
+        s.close("What this part of the page means.", task: t, display: display.frame, usable: display.usable)
+        s.setRoom(room, task: t)
+        return (s.view(displays: [display], own: []), room)
+    }
+
+    @Test("A note's line never strikes through the page's words: it runs in the gap under them, or there is none", arguments: [1000, 1400] as [CGFloat])
+    func lineBesideTheWords(_ right: CGFloat) throws {
+        let column = CGRect(x: 60, y: 60, width: right - 60, height: 740), words = CGRect(x: 800, y: 420, width: 90, height: 20)
+        let v = try #require(Self.marked(.mark(.underline, .pin(1), nil, nil), column: column, words: words, lines: [CGRect(x: 0, y: 0, width: 90, height: 20)]).view)
+        #expect(v.marks.contains { if case .note = $0.shape { true } else { false } })
+        let lines = v.marks.compactMap { m -> [CGPoint]? in if case .arrow(let p) = m.shape { p } else { nil } }
+        // The margin is near in the one, far in the other.
+        #expect(lines.count == (right == 1000 ? 1 : 0))
+        for l in lines { #expect(l.allSatisfy { $0.y > words.maxY && $0.y < words.maxY + 8 }, "\(l)") }
+    }
+
+    @Test("A circle round words keeps off the words beside them, and something large gets a box")
+    func tightCircle() throws {
+        let words = CGRect(x: 400, y: 420, width: 90, height: 20), line = [CGRect(x: 0, y: 0, width: 90, height: 20)]
+        let v = try #require(Self.marked(.mark(.circle, .pin(1), nil, nil), column: CGRect(x: 60, y: 60, width: 900, height: 740), words: words, lines: line).view)
+        let ring = v.marks.compactMap { m -> CGRect? in if case .ring(let r) = m.shape { r } else { nil } }.first
+        #expect(try #require(ring).insetBy(dx: 5, dy: 4).width <= words.width)
+        let large = try #require(Self.marked(.mark(.circle, .pin(1), nil, nil), column: CGRect(x: 60, y: 60, width: 300, height: 100), words: CGRect(x: 400, y: 300, width: 260, height: 240), lines: []).view)
+        #expect(!large.marks.contains { if case .ring = $0.shape { true } else { false } })
+        #expect(large.marks.contains { if case .box = $0.shape { true } else { false } })
+    }
+
     @Test("A part with a mark of its own gets no frame round it as well")
     func oneFrame() {
         #expect(Self.view([.spot([.pin(1)], nil)])?.openings.count == 1)
@@ -523,13 +556,13 @@ struct GuidedSessionTests {
         }
         s.add(.axis(.init(.x, low: "Can wait", high: "Urgent", name: "How soon")), task: t, display: screen, usable: usable)
         s.add(.axis(.init(.y, low: "Small", high: "Large", name: "How much")), task: t, display: screen, usable: usable)
-        for n in ["a", "b", "c", "d"] { for _ in 0..<2 { s.add(.mark(.write, .node(n), "a few words on it", nil), task: t, display: screen, usable: usable) } }
+        for n in ["a", "b", "c", "d"] { for _ in 0..<5 { s.add(.mark(.write, .node(n), "a few words on it", nil), task: t, display: screen, usable: usable) } }
         s.close("Drawn.", task: t, display: screen, usable: usable)
         for _ in 0..<600 where s.advance(0.05, writing: { _ in true }) != "Drawn." {}
         let v = try #require(s.view(displays: [display], own: []))
         let notes = v.marks.compactMap { m -> CGRect? in if case .note(let r, _) = m.shape { r } else { nil } }
         let axes = v.marks.compactMap { m -> [CGPoint]? in if case .rule(let p, _) = m.shape { p } else { nil } }
-        #expect(notes.count == 8 && axes.count >= 2)
+        #expect(notes.count == 20 && axes.count >= 2)
         for p in axes { for i in 0...100 {
             let at = CGPoint(x: p[0].x + (p[1].x - p[0].x) * CGFloat(i) / 100, y: p[0].y + (p[1].y - p[0].y) * CGFloat(i) / 100)
             #expect(!notes.contains { $0.contains(at) }, "a note lies on an axis")
@@ -610,6 +643,63 @@ struct GuidedSessionTests {
         let v = try #require(s.view(displays: [DisplayInfo(id: 1, frame: screen, scale: 2, isMain: true)], own: []))
         let ring = try #require(v.marks.first { if case .ring = $0.shape { true } else { false } })
         #expect(ring.back && ring.tone == .focus)
+    }
+
+    @Test("On a page only the part the line is about is framed: the frame of the line before it is gone")
+    func oneFrameAtATime() throws {
+        var s = Stage()
+        let t = UUID(), window = CGRect(x: 0, y: 25, width: 1440, height: 800)
+        s.add(.spot([.pin(1)], nil), pins: [1: StagePin(frame: CGRect(x: 100, y: 100, width: 300, height: 30), windowFrame: window)], task: t, display: screen, usable: usable)
+        s.close("One.", task: t, display: screen, usable: usable)
+        s.add(.mark(.underline, .pin(2), nil, nil), pins: [2: StagePin(frame: CGRect(x: 100, y: 300, width: 300, height: 30), windowFrame: window)], task: t, display: screen, usable: usable)
+        s.close("Two.", task: t, display: screen, usable: usable)
+        let d = DisplayInfo(id: 1, frame: screen, scale: 2, isMain: true)
+        #expect(s.view(displays: [d], own: [])?.openings.count == 1)
+        for _ in 0..<600 where s.advance(0.05, writing: { _ in true }) != "Two." {}
+        #expect(s.view(displays: [d], own: [])?.openings.isEmpty == true)
+    }
+
+    /// How often the connections of a drawing run over each other, told apart from the code that
+    /// chooses it: straight pieces of two connections that cross inside both.
+    func crossings(_ b: StageBoard) -> Int {
+        let ways = b.links.sorted { $0.key < $1.key }.map(\.value)
+        var n = 0
+        for i in ways.indices { for j in ways.indices where j > i {
+            for (p, q) in zip(ways[i], ways[i].dropFirst()) { for (r, s) in zip(ways[j], ways[j].dropFirst()) {
+                let one = CGRect(x: min(p.x, q.x), y: min(p.y, q.y), width: abs(p.x - q.x), height: abs(p.y - q.y))
+                let two = CGRect(x: min(r.x, s.x), y: min(r.y, s.y), width: abs(r.x - s.x), height: abs(r.y - s.y))
+                let lies = one.width > one.height
+                guard lies != (two.width > two.height) else { continue }
+                let (h, v) = lies ? (one, two) : (two, one)
+                if v.minX > h.minX + 1, v.minX < h.maxX - 1, h.minY > v.minY + 1, h.minY < v.maxY - 1 { n += 1 }
+            } }
+        } }
+        return n
+    }
+
+    @Test("Connections do not cross where another arrangement keeps them apart")
+    func apart() {
+        var idea = StageIdea(kind: .flow, title: "A name")
+        for (n, g) in [("A", "One"), ("B", "One"), ("C", "One"), ("W", nil), ("P", "Two"), ("T", "Two"), ("X", "Two"), ("N", "Two"), ("S", "Two"), ("K", nil)] as [(String, String?)] {
+            idea.nodes.append(.init(name: n, text: "Part \(n)", place: g))
+        }
+        idea.links = [("A", "B", nil), ("B", "W", nil), ("W", "C", nil), ("C", "X", nil), ("P", "T", nil), ("T", "X", nil), ("X", "N", nil), ("N", "S", nil), ("S", "X", "again"), ("S", "K", nil)].map { StageIdea.Link(from: $0.0, to: $0.1, text: $0.2) }
+        let b = StageBoard.layout(idea, in: CGRect(x: 0, y: 0, width: 1400, height: 660))
+        #expect(crossings(b) == 0)
+    }
+
+    @Test("Words of a drawing do not grow with the room there is", arguments: [2, 6])
+    func calmSizes(_ n: Int) throws {
+        for frame in [screen, CGRect(x: 0, y: 0, width: 2560, height: 1440)] {
+            var s = Stage()
+            let t = UUID()
+            s.add(.picture(.flow, "A name"), task: t, display: frame, usable: frame)
+            for i in 0..<n { s.add(.node(.init(name: "N\(i)", text: "Part")), task: t, display: frame, usable: frame) }
+            s.close("One line.", task: t, display: frame, usable: frame)
+            let v = try #require(s.view(displays: [DisplayInfo(id: 1, frame: frame, scale: 2, isMain: true)], own: []))
+            let sizes = v.marks.compactMap(\.shape.text?.size)
+            #expect(!sizes.isEmpty && sizes.allSatisfy { $0 <= 34 }, "\(sizes)")
+        }
     }
 
     @Test("A note lies neither on the frame of a group nor on its name")

@@ -242,7 +242,7 @@ struct TodoLanguageTests {
         // Decision D10: after `think`, only the opening.
         #expect(p.contains("After it, in the same script, do the opening and nothing else"))
         #expect(p.contains("notforme") && !p.contains("mid-sentence") && !p.contains("then `more`"))
-        #expect(Prompts.version == "2026-12-27.5")
+        #expect(Prompts.version == "2026-12-28.2")
         // New words: the hands may send them off, and are never asked to write a row. Where a
         // planner works, the rows are said to be its.
         let told = Session.wordChoices(addition: 2, planned: true)
@@ -378,7 +378,7 @@ struct TodoSessionTests {
     @Test("New words make no row: they are an addition to the task's request, and the rows stay the planner's")
     func newWordsAreAnAdditionNotARow() async {
         let c = await Conversation(scripts: [
-            "on o1\nwait ~700\nlook",
+            "on o1\nwait ~3000\nlook",
             "on o2\ntick 1\ntick 2\n" + #"done "last year's total is in the note""#,
         ], configure: { $0.confirmations = .never })
         await c.session.submit("Find this year's total and write it in a note", source: .typed)

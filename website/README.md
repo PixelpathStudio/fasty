@@ -27,11 +27,11 @@ wrangler deploy -c website/cloudflare/wrangler.json --var "VERSION:$V"
 
 ## GitHub numbers
 
-The visitor's browser asks GitHub's public API for commits, stars, the last 30 days and the latest change, at most once every five minutes. No key is involved. When GitHub does not answer (offline, or over its hourly limit), the page keeps the numbers in `stats.js`. The links do not depend on it.
+The visitor's browser asks GitHub's public API for the stars and the newest 100 commits, at most once every five minutes. No key is involved. When GitHub does not answer (offline, or over its hourly limit), the page keeps the numbers in `stats.js`. The links do not depend on it. The line in the card and in the navbar starts at the first commit and rises by one with each.
 
 ## The demo
 
-It is drawn, not filmed: `main.js` has a timeline (`SAY`, `SHOW`, `TYPE`, `CUR`), and `render(t)` draws any second of it. It shows only what the app does. The desktop picture is made by `art/wallpaper.py`. "Hand over the busywork" uses the same Mac parts at a closer view. The companies, people and numbers in both are made up. Toolbar icons are Phosphor (MIT, `art/PHOSPHOR-LICENSE.txt`).
+It is drawn, not filmed: `main.js` has a timeline (`SAY`, `SHOW`, `TYPE`, `CUR`), and `render(t)` draws any second of it. It shows only what the app does. The desktop picture is made by `art/wallpaper.py`. "Hand over the busywork" plays on the same laptop: as you scroll it slides to the lower right, always facing front, and its windows change ("The ride" in `main.js`). Both places are measured from the page, so change the layout in CSS and the landing follows. With Reduce Motion, or in a window under 600px high, each section has its own picture. The two sections never show the same example. The companies, people and numbers in both are made up. Toolbar icons are Phosphor (MIT, `art/PHOSPHOR-LICENSE.txt`).
 
 ## How it follows the brand
 

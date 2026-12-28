@@ -173,6 +173,10 @@ public actor SettleDetector {
     /// With no change this long, the window is "already still" and the wait returns.
     public static let waitStillMs: Double = 1000
 
+    /// `wait change`: the change has gone quiet for this long. Short: what the hands wait for is
+    /// there, and they look at it next.
+    public static let changeQuietMs: Double = 80
+
     /// The one wait (`wait`, SMART_DESIGN_PLAN 5.12), without model calls: returns when the target
     /// window has changed and gone still, at once if it is already still, at `limitMs` at most.
     ///
@@ -217,6 +221,8 @@ public actor SettleDetector {
                 return .alreadyStill
             }
             if seconds(from: start, to: now) * 1000 >= limitMs {
+                // Nothing changed at all: still, not a window that never went still.
+                if lastChange == nil, stillMs > limitMs { return .alreadyStill }
                 faults.append("a wait ran to its limit of \(Int(limitMs)) ms: the window never went still")
                 return .stillChanging
             }

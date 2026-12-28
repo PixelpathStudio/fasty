@@ -605,7 +605,7 @@ extension Session {
             }
         }
         switch verb {
-        case .say, .look, .read, .wait, .note, .notForMe, .think, .step, .skipStep, .stage:
+        case .say, .look, .read, .readFound, .wait, .waitForChange, .note, .notForMe, .think, .step, .skipStep, .stage:
             return true
         case .open(.app, _):
             return EarlyActionPolicy.decide(.app, open.context).allows

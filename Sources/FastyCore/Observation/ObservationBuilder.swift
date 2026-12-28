@@ -351,7 +351,7 @@ public actor ObservationBuilder {
 
         // Foreign windows on top (plan 5.3).
         let targetIndex = targetWindow.flatMap { tw in scene.windows.firstIndex { $0.number == tw.number } }
-        var foreign: [WindowInfo] = []
+        var foreign: [WindowInfo] = [], news: Set<Int> = []
         for (i, w) in scene.windows.enumerated() {
             guard let display else { break }
             if w.pid == ownPID || w.pid == target { continue }
@@ -366,7 +366,10 @@ public actor ObservationBuilder {
             let floating = w.layer > 0
             // `look all` reads every visible window of other apps, not only those covering the target.
             let wanted = scope == .all ? display.frame.intersects(w.bounds) : ((onTop && overlaps) || (isNew && (floating || onTop)))
-            if wanted { foreign.append(w) }
+            if wanted {
+                foreign.append(w)
+                if isNew { news.insert(w.number) }
+            }
             if foreign.count >= (scope == .all ? config.maxForeignWindows * 3 : config.maxForeignWindows) { break }
         }
         lastWindowNumbers = Set(scene.windows.map(\.number))
@@ -408,13 +411,15 @@ public actor ObservationBuilder {
         let key = "\(target ?? 0)|\(targetWindow?.number ?? 0)|\(scope)"
         var isDiff = false
         var diffLines: [String]?
+        var whyFull = !preferDiff ? "asked whole" : scope != .normal ? "\(scope)" : snapshot == nil ? "nothing read" : baselineKey == nil ? "first, or the changes used their room" : "another window"
         if preferDiff, scope == .normal, baselineKey == key, snapshot != nil {
             let d = ObservationRenderer.diff(old: baseline, new: targetLines, order: order)
             let changeCount = d?.count ?? 0
             if Double(changeCount) <= config.diffToFullRatio * Double(max(order.count, 1)) {
                 isDiff = true
                 diffLines = d
-            }
+                whyFull = ""
+            } else { whyFull = "\(changeCount) of \(order.count) lines changed" }
         }
         baseline = targetLines
         baselineOrder = order
@@ -532,7 +537,17 @@ public actor ObservationBuilder {
             let title = (w.title?.isEmpty == false ? w.title! : snap?.windowTitle) ?? ""
             let kind = RiskClassifier.permissionDialogOwners.contains(w.ownerName) ? "system dialog" : "window"
             out.append("! \(kind) on top from \(ObservationRenderer.quote(w.ownerName)): \(ObservationRenderer.quote(ObservationRenderer.truncate(title, 80))) \(place(w.bounds))")
-            if let snap {
+            // An ordinary window that was there before and happens to lie over the target is named
+            // and not listed: it is no news, and its toolbar was longer than the target (28 Dec:
+            // 860 tokens more in the first look, and an `open` of the app that was already the
+            // target). What just came up, floats, or is small like a dialog is listed.
+            let size = { (r: CGRect) in r.width * r.height }
+            let inTheWay = scope != .all && w.isOrdinary && !news.contains(w.number) && kind == "window"
+                && targetWindow.map { size(w.bounds) >= size($0.bounds) / 2 } ?? false
+            if inTheWay {
+                out.append("  (an ordinary window that lies over yours: leave it. Your steps work as they are, and yours comes forward by itself; no `open` for it)")
+                untrusted.append(title)
+            } else if let snap {
                 for e in snap.elements {
                     elements[e.id] = e
                     out.append("  " + ObservationRenderer.line(e, space: points(e.frame)))
@@ -694,12 +709,16 @@ public actor ObservationBuilder {
         for id in order { hasher.combine(targetLines[id]) }
         hasher.combine(windowTitle)
 
-        let obs = Observation(
+        var obs = Observation(
             id: id, capturedAt: now, space: space, targetPID: target, targetApp: appName, targetBundleID: bundleID,
             windowTitle: windowTitle, url: url, text: out.joined(separator: "\n"), image: image, elements: elements,
             visiblePIDs: visible, fingerprint: fingerprint, mode: mode, isDiff: isDiff, contentHash: hasher.finalize(),
             untrustedText: untrusted.joined(separator: "\n"), surfaces: surfaces, picture: windowPicture
         )
+        obs.whyFull = whyFull
+        if image != nil {
+            obs.whyPicture = requested ? "asked for" : scope == .pixels || scope == .all ? "\(scope)" : axPoor ? "little to read" : unexplainedChange ? "a change not in the text" : "a surface"
+        }
         last = obs
         return obs
     }

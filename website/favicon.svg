@@ -1,12 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="38 6 228 228">
-  <style>
-    .b { fill: #111214; stroke: #111214; }
-    .e { fill: #E9EBEF; }
-    @media (prefers-color-scheme: dark) { .b { fill: #F2F3F5; stroke: #F2F3F5; } .e { fill: #111214; } }
-  </style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="32 4 236 236">
+  <!-- Always the dark character. The white edge can't be seen on a light tab and keeps the shape clear on a dark one:
+       a page can't know its tab's colour, and prefers-color-scheme only tells it the system's. -->
   <defs><linearGradient id="g" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#F5B301"/><stop offset="1" stop-color="#F0661A"/></linearGradient></defs>
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="26" stroke-linejoin="round"><path d="M158 24 H206 Q182 62 168 96 H208 Q162 160 118 216 Q126 170 140 132 H96 Q124 72 158 24 Z" transform="translate(-16 8)"/><path d="M158 24 H206 Q182 62 168 96 H208 Q162 160 118 216 Q126 170 140 132 H96 Q124 72 158 24 Z"/></g>
   <path d="M158 24 H206 Q182 62 168 96 H208 Q162 160 118 216 Q126 170 140 132 H96 Q124 72 158 24 Z" transform="translate(-16 8)" fill="url(#g)" stroke="url(#g)" stroke-width="10" stroke-linejoin="round"/>
-  <path class="b" d="M158 24 H206 Q182 62 168 96 H208 Q162 160 118 216 Q126 170 140 132 H96 Q124 72 158 24 Z" stroke-width="10" stroke-linejoin="round"/>
-  <rect class="e" x="141" y="52" width="13" height="24" rx="6.5"/>
-  <rect class="e" x="161" y="52" width="13" height="24" rx="6.5"/>
+  <path d="M158 24 H206 Q182 62 168 96 H208 Q162 160 118 216 Q126 170 140 132 H96 Q124 72 158 24 Z" fill="#111214" stroke="#111214" stroke-width="10" stroke-linejoin="round"/>
+  <rect x="141" y="52" width="13" height="24" rx="6.5" fill="#FFFFFF"/>
+  <rect x="161" y="52" width="13" height="24" rx="6.5" fill="#FFFFFF"/>
 </svg>

@@ -593,6 +593,7 @@ public actor Session {
         var d: [String: JSONValue] = [
             "id": .string(obs.id.description), "text": .string(obs.text), "diff": .bool(obs.isDiff),
             "mode": .string(obs.mode.rawValue), "imageBytes": .number(Double(obs.image?.data.count ?? 0)),
+            "whyFull": .string(obs.whyFull), "whyPicture": .string(obs.whyPicture),
         ]
         if let trace = deps.trace, trace.includeImages, let img = obs.image { d["image"] = .string(img.dataURL) }
         await trace("obs", .object(d))

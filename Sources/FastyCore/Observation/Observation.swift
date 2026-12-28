@@ -80,13 +80,17 @@ public struct Observation: Sendable {
     /// The picture of the target window at the look, kept coarsely (nil: no screen capture): what
     /// a bare place looked like, to compare when Fasty is about to press there (SECOND_RUN_PLAN A3).
     public let picture: PictureSnapshot?
+    /// Why it lists the whole window, and why it has a picture: for the trace.
+    public var whyFull = "", whyPicture = ""
 
     /// The same look with a line of the harness's after its text.
     func adding(_ line: String) -> Observation {
-        Observation(id: id, capturedAt: capturedAt, space: space, targetPID: targetPID, targetApp: targetApp, targetBundleID: targetBundleID,
+        var o = Observation(id: id, capturedAt: capturedAt, space: space, targetPID: targetPID, targetApp: targetApp, targetBundleID: targetBundleID,
                     windowTitle: windowTitle, url: url, text: text + "\n" + line, image: image, elements: elements, visiblePIDs: visiblePIDs,
                     fingerprint: fingerprint, mode: mode, isDiff: isDiff, contentHash: contentHash, untrustedText: untrustedText,
                     surfaces: surfaces, picture: picture)
+        (o.whyFull, o.whyPicture) = (whyFull, whyPicture)
+        return o
     }
 
     /// Whether a global point lies on one of the window's drawing surfaces.

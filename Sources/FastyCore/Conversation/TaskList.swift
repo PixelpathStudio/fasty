@@ -740,6 +740,9 @@ public struct TaskItem: Sendable, Codable, Equatable, Identifiable {
 extension TaskItem {
     /// The most live rows a task may hold (final plan 5.7).
     public static let maxPlanItems = 12
+    /// The same with the finished ones: a long task the user keeps adding to gets rows for the new
+    /// words also when many are done (28 Dec: finished rows used up the twelve).
+    public static let maxRowsInAll = 40
 
     static func rowKey(_ s: String) -> String { TaskList.normalized(s) }
 

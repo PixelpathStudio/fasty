@@ -46,27 +46,38 @@ $$(".bolt").forEach(draw);
 const REPO = "PixelpathStudio/fasty", EVERY = 5 * 60e3, num = (v) => v.toLocaleString("en-GB");
 const day = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 const ago = (d) => { const m = Math.max(0, (Date.now() - new Date(d)) / 6e4), f = new Intl.RelativeTimeFormat("en-GB", { numeric: "auto" }); return m < 60 ? f.format(-Math.round(m), "minute") : m < 1440 ? f.format(-Math.round(m / 60), "hour") : f.format(-Math.round(m / 1440), "day"); };
+let dots = [];
 function showStats(st) {
-  const max = Math.max(...st.days.map((d) => d[1]), 1);
-  $(".gh-commits").textContent = st.commits === 1 ? "1 commit" : `${num(st.commits)} commits`;
-  $(".gh-bars").innerHTML = st.days.slice(-10).map((d) => `<i style="height:${Math.max(12, d[1] / max * 100)}%"></i>`).join("");
-  $("#commits").textContent = num(st.commits); $("#since").textContent = `commits since ${day(st.since)}`;
+  // Oldest first; each commit lifts the line by one. When there are more than GitHub sends at once, the line starts at the beginning and joins the ones we have.
+  const log = [...st.log].sort((a, b) => a[1] < b[1] ? -1 : 1), all = st.commits, begin = Date.parse(all > log.length ? st.since : log[0][1]), span = Math.max(st.at - begin, 1);
+  dots = log.map(([title, at], i) => ({ title, at, x: clamp((Date.parse(at) - begin) / span) * 100, y: 100 - (all - log.length + i + 1) / all * 100 }));
+  const join = all > log.length ? `L${dots[0].x} ${dots[0].y}` : "", line = `M0 100${join}${dots.map((d) => `H${d.x}V${d.y}`).join("")}H100`;
+  $(".gh-commits").textContent = all === 1 ? "1 commit" : `${num(all)} commits`; $(".gh-line path").setAttribute("d", line);
+  $("#commits").textContent = num(all); $("#since").textContent = `${all === 1 ? "commit" : "commits"} since ${day(begin)}`;
   $("#starsBox").hidden = !st.stars; $("#stars").textContent = num(st.stars || 0);
-  $("#bars").innerHTML = st.days.map((d, i) => `<i style="--h:${Math.max(.03, d[1] / max)};--i:${i}" title="${day(d[0])}: ${d[1]} commits"></i>`).join("");
-  $("#days").innerHTML = `<span>${day(st.days[0][0])}</span><span>${day(st.days.at(-1)[0])}</span>`;
-  const state = $("#ghState"); state.classList.toggle("live", !!st.live);
-  state.textContent = st.live ? "Live from GitHub" : `Counted on ${day(st.days.at(-1)[0])}`;
-  $("#latest").hidden = !st.last; if (st.last) { $("#latest span").textContent = st.last[0]; $("#latest time").textContent = ago(st.last[1]); }
+  $("#plot").innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="gfill" x2="0" y2="1"><stop stop-color="#C9DBF2"/><stop offset="1" stop-color="#C9DBF2" stop-opacity=".15"/></linearGradient></defs><path class="area" d="${line}V100Z"/><path d="${line}"/></svg>`
+    + dots.map((d, i) => i === dots.length - 1 || dots.length <= 40 ? `<i data-i="${i}" class="${i === dots.length - 1 ? "new" : ""}" style="--x:${d.x};--y:${d.y}"></i>` : "").join("");
+  $("#tip").hidden = true;
+  $("#days").innerHTML = `<span>${day(begin)}</span><span>${new Date(st.at).toDateString() === new Date().toDateString() ? "Today" : day(st.at)}</span>`;
+  $("#log").replaceChildren(...log.slice(-4).reverse().map(([title, at, sha]) => {
+    const li = document.createElement("li"), a = document.createElement(sha ? "a" : "div"), b = document.createElement("b"), t = document.createElement("time");
+    if (sha) { a.href = `https://github.com/${REPO}/commit/${sha}`; a.target = "_blank"; a.rel = "noopener"; }
+    b.textContent = title; t.textContent = ago(at); t.dateTime = at; a.append(b, t); li.append(a); return li;
+  }));
+  const state = $("#ghState"); state.classList.toggle("live", !!st.live); state.textContent = st.live ? "Live from GitHub" : `Counted on ${day(st.at)}`;
 }
+// Pointing anywhere on the graph names the nearest commit.
+$("#graph").addEventListener("pointermove", (e) => {
+  const r = $("#plot").getBoundingClientRect(), px = (d) => Math.hypot(d.x / 100 * r.width - e.clientX + r.left, d.y / 100 * r.height - e.clientY + r.top), d = dots.reduce((a, b) => px(b) < px(a) ? b : a, dots[0]), tip = $("#tip"); if (!d) return;
+  tip.hidden = false; tip.style.setProperty("--x", d.x); tip.style.setProperty("--y", d.y); $("span", tip).textContent = d.title; $("time", tip).textContent = new Date(d.at).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  $$("i", $("#plot")).forEach((i) => i.classList.toggle("on", dots[i.dataset.i] === d));
+});
+$("#graph").addEventListener("pointerleave", () => { $("#tip").hidden = true; $$("i.on", $("#plot")).forEach((i) => i.classList.remove("on")); });
 async function fetchStats(repo = REPO) {
   const api = async (path) => { const r = await fetch(`https://api.github.com/repos/${repo}${path}`, { headers: { accept: "application/vnd.github+json" } }); if (!r.ok) throw r.status; return r; };
-  const from = new Date(Date.now() - 29 * 864e5).toISOString().slice(0, 10);
-  const [info, one, recent] = await Promise.all([api("").then((r) => r.json()), api("/commits?per_page=1"), api(`/commits?per_page=100&since=${from}T00:00:00Z`).then((r) => r.json())]);
-  const pages = +(one.headers.get("link")?.match(/[?&]page=(\d+)>; rel="last"/)?.[1] || 0), newest = (await one.json())[0], count = {};
-  recent.forEach((c) => { const d = c.commit.committer.date.slice(0, 10); count[d] = (count[d] || 0) + 1; });
-  const oldest = recent.length === 100 ? recent.at(-1).commit.committer.date.slice(0, 10) : from, days = [];
-  for (let t = Date.parse(oldest); t <= Date.now(); t += 864e5) { const d = new Date(t).toISOString().slice(0, 10); days.push([d, count[d] || 0]); }
-  return { live: true, repo, at: Date.now(), commits: pages || 1, stars: info.stargazers_count, since: info.created_at, days, last: [newest.commit.message.split("\n")[0], newest.commit.committer.date] };
+  const [info, one, recent] = await Promise.all([api("").then((r) => r.json()), api("/commits?per_page=1"), api("/commits?per_page=100").then((r) => r.json())]);
+  const pages = +(one.headers.get("link")?.match(/[?&]page=(\d+)>; rel="last"/)?.[1] || 0);
+  return { live: true, at: Date.now(), commits: Math.max(pages, recent.length), stars: info.stargazers_count, since: info.created_at, log: recent.map((c) => [c.commit.message.split("\n")[0], c.commit.committer.date, c.sha]) };
 }
 let got = 0;
 async function live() {
@@ -75,13 +86,13 @@ async function live() {
   try { const st = await fetchStats(); showStats(st); try { localStorage.fastyStats = JSON.stringify(st); } catch {} } catch { /* offline or over GitHub's hourly limit: what is on the page stays */ }
 }
 let kept; try { kept = JSON.parse(localStorage.fastyStats); } catch {}
-if (kept?.live && Date.now() - kept.at < 864e5) { showStats(kept); if (Date.now() - kept.at < EVERY) got = kept.at; } else if (window.FASTY_STATS) showStats(FASTY_STATS);
+if (kept?.live && kept.log && Date.now() - kept.at < 864e5) { showStats(kept); if (Date.now() - kept.at < EVERY) got = kept.at; } else if (window.FASTY_STATS) showStats(FASTY_STATS);
 live(); setInterval(live, 30e3); document.addEventListener("visibilitychange", live);
-new IntersectionObserver((es, o) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); o.disconnect(); } }), { threshold: .3 }).observe($("#bars"));
+new IntersectionObserver((es, o) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); o.disconnect(); } }), { threshold: .3 }).observe($("#graph"));
 
 /* ---- Hero: Fasty watches the pointer, hears a request, answers ---- */
 const hero = $(".hero"), big = $("#heroBolt"), bub = $("#heroSay");
-const LINES = [["“Send the November update to our investors.”", "Sent to all 14.", "done"], ["“What’s on my calendar tomorrow?”", "Two things. The first is at 11:30.", "ready"], ["“What did we spend on software last month?”", "$5,214, mostly hosting.", "ready"], ["“Turn this email into a ticket.”", "Filed, with the steps.", "done"]];
+const LINES = [["“Send the November update to our investors.”", "Sent to all 14.", "done"], ["“What’s on my calendar tomorrow?”", "Two things. The first is at 11:30.", "ready"], ["“What did we spend on software last month?”", "$5,214, mostly hosting.", "ready"], ["“Turn this message into a ticket.”", "Filed, with the steps.", "done"]];
 const speech = (text, mine) => { bub.textContent = text; bub.classList.toggle("it", mine); bub.classList.add("show"); }, hush = () => bub.classList.remove("show");
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let voice = 0, talking = false;
@@ -119,6 +130,7 @@ if (!calm) addEventListener("pointermove", (e) => {
 }, { passive: true });
 
 /* ---- Demo: a timeline that plays by itself. Everything on screen follows from the second `T`, so it can jump and loop ---- */
+const ride = $("#ride"), stage = $("#stage"), phone = matchMedia("(max-width:640px)"); let riding = false, P = 0, act2 = false; // riding: the two sections share one laptop; P: how far it has travelled; act2: the third section's windows are up
 const demo = $("#demo"), desk = $("#desk"), say = $("#say"), puck = $("#puck"), pb = $(".bolt", puck), cur = $("#cur"), steps = $$(".step");
 const CH = [0, 8.6, 25.2, 31.6, 48];
 const you = (from, to, text) => ({ from, to, text, you: true, mood: "listening", ring: "hear" });
@@ -163,44 +175,102 @@ function render(t) {
 }
 let T = 0, then = 0, seen = false, held = calm, running = false;
 function tick(now) {
-  if (!seen || held || document.hidden) { running = false; return; }
+  if (!demoOn()) { running = false; return; }
   T += Math.min(.1, (now - then) / 1000); then = now; if (T >= CH[4]) T = 0;
   render(T); requestAnimationFrame(tick);
 }
-const go = () => { if (!running && seen && !held && !document.hidden) { running = true; then = performance.now(); requestAnimationFrame(tick); } };
+const demoOn = () => seen && !held && !document.hidden && (!riding || P < .3);
+const go = () => { if (!running && demoOn()) { running = true; then = performance.now(); requestAnimationFrame(tick); } };
 const hold = (v) => { held = v; go(); };
 steps.forEach((b, i) => b.addEventListener("click", () => { T = calm ? [7, 24.8, 26, 46][i] : CH[i] + .01; render(T); if (!calm) hold(false); }));
-new IntersectionObserver((es) => es.forEach((e) => { seen = e.isIntersecting; go(); }), { threshold: .35 }).observe($("#mb"));
+new IntersectionObserver((es) => es.forEach((e) => { seen = e.isIntersecting; go(); }), { threshold: .35 }).observe($("#mb .lid"));
 document.addEventListener("visibilitychange", go);
-const fit = () => { const w = $(".screen").clientWidth; desk.style.setProperty("--z", w / desk.offsetWidth); };
+let fitted = 0;
+const fit = () => { const w = $(".screen").clientWidth; if (w === fitted) return; fitted = w; desk.style.setProperty("--z", w / desk.offsetWidth); };
 new ResizeObserver(fit).observe($(".screen")); fit(); hold(calm); render(calm ? 24.8 : 0);
 
 /* ---- What it does: four jobs, one after another, for as long as you look ---- */
-const how = $("#how"), layers = $$("#layers li"), jobs = $$(".job"), mdesk = $("#mdesk"), hp = $("#hPuck"), TURN = 7.5; let job = -1, jt = 0, jthen = 0, jseen = false, jrun = false;
-const fitHow = () => { const b = $("#macs"), w = b.clientWidth, h = b.clientHeight, phone = w < 640, base = phone ? 600 : 1000, z = phone ? w / base : Math.min(w / base, h / 850); mdesk.style.setProperty("--z", z); mdesk.style.setProperty("--x", `${(w / z - base) / 2}px`); mdesk.style.width = `${w / z}px`; mdesk.style.height = `${h / z}px`; };
+const how = $("#how"), layers = $$("#layers li"), jobs = $$(".job"), mdesk = $("#mdesk"), TURN = 7.5; let job = -1, jt = 0, jthen = 0, jseen = false, jrun = false;
+let hp = $("#hPuck"), hsay = $("#hSay"), happ = $("#hApp");
+const room = () => { const b = $("#macs"), w = b.clientWidth, h = b.clientHeight, base = phone.matches ? 600 : 1000, z = phone.matches ? w / base : Math.max(Math.min(w / base, h / 850), w / 1240); return { w, h, z, x: (w / z - base) / 2 }; };
+const fitHow = () => { const { w, h, z, x } = room(); mdesk.style.setProperty("--z", z); $("#jobs").style.setProperty("--x", `${x}px`); mdesk.style.setProperty("--x", `${x}px`); mdesk.style.width = `${w / z}px`; mdesk.style.height = `${h / z}px`; };
 new ResizeObserver(fitHow).observe($("#macs"));
 function showJob(n, t) {
-  if (n !== job) { job = n; layers.forEach((l, i) => l.classList.toggle("cur", i === n)); jobs.forEach((w, i) => { w.classList.toggle("cur", i === n); w.classList.toggle("past", i === (n + jobs.length - 1) % jobs.length); }); $("#hApp").textContent = jobs[n].dataset.app; }
+  if (n !== job) { job = n; layers.forEach((l, i) => l.classList.toggle("cur", i === n)); jobs.forEach((w, i) => { w.classList.toggle("cur", i === n); w.classList.toggle("past", i === (n + jobs.length - 1) % jobs.length); }); put(happ, jobs[n].dataset.app); }
   layers[n].style.setProperty("--v", clamp(t / TURN));
-  const busy = t < 2.9; put($("#hSay"), busy ? jobs[n].dataset.do : jobs[n].dataset.say); hp.dataset.ring = busy ? "work" : ""; mood($(".bolt", hp), busy ? "working" : "done");
+  const busy = t < 2.9; put(hsay, busy ? jobs[n].dataset.do : jobs[n].dataset.say); hp.dataset.ring = busy ? "work" : ""; mood($(".bolt", hp), busy ? "working" : "done");
 }
 function turn(now) {
-  if (!jseen || document.hidden) { jrun = false; return; }
+  if (!jobsOn()) { jrun = false; return; }
   jt += Math.min(.1, (now - jthen) / 1000); jthen = now; let n = job; if (jt >= TURN) { jt = 0; n = (job + 1) % jobs.length; }
   showJob(n, jt); requestAnimationFrame(turn);
 }
-const goHow = () => { if (!calm && !jrun && jseen && !document.hidden) { jrun = true; jthen = performance.now(); requestAnimationFrame(turn); } };
+const jobsOn = () => jseen && !document.hidden && (!riding || act2);
+const goHow = () => { if (!calm && !jrun && jobsOn()) { jrun = true; jthen = performance.now(); requestAnimationFrame(turn); } };
 new IntersectionObserver((es) => { jseen = es.at(-1).isIntersecting; goHow(); }, { threshold: .3 }).observe($(".mac"));
 document.addEventListener("visibilitychange", goHow);
 layers.forEach((l, i) => l.firstChild.addEventListener("click", () => { jt = calm ? TURN : 0; showJob(i, jt); }));
 showJob(0, calm ? TURN : 0);
 
+/* ---- The ride: scrolling carries the laptop from the middle of section two to its place in section three. It always faces front: it only slides down to the right and grows to the size it has there.
+   Both places are measured from the page, so it lands exactly. With Reduce Motion, or on a very low window, each section keeps its own picture. ---- */
+const mb = $("#mb"), scr = $("#mb .screen"), wins = $("#wins"), tall = matchMedia("(min-height:600px)"), jobBox = $("#jobs"), mdeskIsland = $(".island", mdesk);
+const REST = .06, MOVE = 1.2, STAY = .3, ease = (k) => k * k * k * (k * (k * 6 - 15) + 10), part = (p, a, b) => clamp((p - a) / (b - a));
+let way = null, shown = -1, goal = 0, lastNow = 0, gliding = false;
+const rideTop = () => ride.getBoundingClientRect().top + scrollY, stops = { demo: () => rideTop(), how: () => rideTop() + Math.ceil(way.H * (REST + MOVE)) + 2 };
+function measure() {
+  const on = !calm && tall.matches;
+  if (on !== riding || !way) {
+    riding = on; ride.classList.toggle("on", on); act2 = false;
+    if (on) { $("#desk").insertBefore(jobBox, $("#dock")); [hp, hsay, happ] = [puck, say, $("#mApp")]; jobs.forEach((w) => w.classList.remove("cur", "past")); }
+    else { mdeskIsland.after(jobBox); [hp, hsay, happ] = [$("#hPuck"), $("#hSay"), $("#hApp")]; [mb, scr, wins, desk].forEach((e) => { e.style.transform = e.style.opacity = e.style.height = e.style.aspectRatio = ""; }); $$(".step, .how-text").forEach((e) => { e.style.cssText = ""; }); job = -1; showJob(0, jt); }
+  }
+  if (!on) { way = {}; fitHow(); return; }
+  mb.style.transform = "none"; mb.style.height = scr.style.height = desk.style.height = scr.style.aspectRatio = ""; fitted = 0; fit(); fitHow();
+  const at = (e) => { const r = e.getBoundingClientRect(), s = stage.getBoundingClientRect(); return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }; };
+  const m = at(mb), a = at(scr), b = at($("#macs")), H = stage.clientHeight, za = a.w / desk.offsetWidth, { z } = room(), k = z / za;
+  way = { H, k, za, sh: a.h, dh: desk.offsetHeight, more: Math.max(0, b.h / z + 170 - desk.offsetHeight), x: b.x - m.x - k * (a.x - m.x), y: b.y - m.y - k * (a.y - m.y) };
+  mb.style.height = `${m.h}px`; scr.style.aspectRatio = "auto";
+  ride.style.setProperty("--len", `${Math.round(H * (1 + REST + MOVE + STAY))}px`);
+  goal = P = where(); shown = -1; pose(P);
+}
+const where = () => clamp((scrollY - rideTop() - way.H * REST) / (way.H * MOVE));
+function pose(p) {
+  if (p === shown) return; shown = p;
+  const w = way, e = ease(p), k = 1 + (w.k - 1) * e, on = p > 0 && p < 1, grow = w.more * e;
+  ride.classList.toggle("moving", on);
+  mb.style.transform = p ? `translate(${w.x * e}px,${w.y * e}px) scale(${k})` : "none";
+  desk.style.height = `${w.dh + grow}px`; scr.style.height = `${w.sh + grow * w.za}px`; // the close-up shows more of the screen's height; it grows where the page's edge hides it
+  const out = part(p, .2, .48), text = part(p, .58, .88), gone = part(p, .02, .26);
+  wins.style.opacity = 1 - out; wins.style.transform = out ? `scale(${1 - .05 * out})` : "";
+  steps.forEach((b, i) => { b.style.opacity = 1 - gone; b.style.transform = gone ? `translateX(${(i < 2 ? -1 : 1) * 48 * gone}px)` : ""; b.style.visibility = gone === 1 ? "hidden" : ""; });
+  const ht = $(".how-text"), te = 1 - (1 - text) ** 3; ht.style.opacity = te; ht.style.transform = text < 1 ? `translateY(${(1 - te) * 44}px)` : ""; ht.style.visibility = text ? "" : "hidden";
+  if (!act2 && p >= .3 && (say.textContent || puck.dataset.ring)) { say.className = "say"; put(say, ""); puck.dataset.ring = ""; mood(pb, "ready"); }
+  if (!act2 && p > .56) { act2 = true; jt = 0; job = -1; say.className = "say one show"; showJob(0, 0); goHow(); }
+  else if (act2 && p < .5) { act2 = false; job = -1; jobs.forEach((j) => j.classList.remove("cur", "past")); say.className = "say"; put(say, ""); puck.dataset.ring = ""; mood(pb, "ready"); }
+  if (p < .3) { if (!running) render(T); go(); }
+}
+function glide(now) {
+  const dt = Math.min(64, now - lastNow || 16); lastNow = now; P += (goal - P) * (1 - Math.exp(-dt / 85)); if (Math.abs(goal - P) < .0006) P = goal;
+  pose(P); if (P !== goal) requestAnimationFrame(glide); else gliding = false;
+}
+addEventListener("scroll", () => { if (!riding) return; goal = where(); if (goal !== P && !gliding) { gliding = true; lastNow = performance.now(); requestAnimationFrame(glide); } }, { passive: true });
+const start = () => { measure(); if (riding && stops[location.hash.slice(1)]) { scrollTo(0, stops[location.hash.slice(1)]()); goal = P = where(); pose(P); } };
+new ResizeObserver(() => measure()).observe(stage); start(); document.fonts?.ready.then(measure); addEventListener("load", start);
+
+
 /* ---- Scroll ---- */
 const get = $("#get"), nav = $("#nav"), tabs = $$("nav a", nav).map((a) => [a, $(a.hash)]); let queued = false;
+let lastY = scrollY, still = 0;
+addEventListener("scroll", () => {
+  const y = Math.max(0, scrollY), by = y - lastY; clearTimeout(still); still = setTimeout(() => nav.classList.remove("away"), 650);
+  if (y < 80 || by < -4) nav.classList.remove("away"); else if (by > 4) nav.classList.add("away"); else return;
+  lastY = y;
+}, { passive: true });
 function frame() {
   queued = false; nav.classList.toggle("ruled", scrollY > 24);
   if (!calm) { hero.style.setProperty("--s", clamp(scrollY / innerHeight).toFixed(4)); const g = get.getBoundingClientRect(); get.style.setProperty("--g", clamp((innerHeight - g.top) / (innerHeight * .9)).toFixed(3)); }
-  const mid = innerHeight * .4; tabs.forEach(([a, sec]) => { const r = sec.getBoundingClientRect(); a.toggleAttribute("aria-current", r.top <= mid && r.bottom > mid); });
+  const mid = innerHeight * .4; tabs.forEach(([a, sec]) => { const own = !riding || !stops[sec.id], r = (own ? sec : ride).getBoundingClientRect(); a.toggleAttribute("aria-current", r.top <= mid && r.bottom > mid && (own || (sec.id === "how") === (where() > .5))); });
 }
 const ask = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
 addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask); frame();
@@ -217,7 +287,7 @@ document.addEventListener("click", (e) => {
   const a = e.target.closest('a[href^="#"]:not(.skip)'), sec = a && $(a.hash); if (!sec || e.metaKey || e.ctrlKey) return;
   e.preventDefault(); history.pushState(null, "", a.hash);
   const up = { demo: 0, how: 0, top: 0, control: 0, privacy: 90, open: 0 }[sec.id] ?? 0;
-  travel(() => Math.round(sec.getBoundingClientRect().top + scrollY - up)); sec.tabIndex = -1; sec.focus({ preventScroll: true });
+  travel(() => Math.round(riding && stops[sec.id] ? stops[sec.id]() : sec.getBoundingClientRect().top + scrollY - up)); sec.tabIndex = -1; sec.focus({ preventScroll: true });
 });
 
 /* ---- Control: your pointer pauses Fasty, and it waits for your word ---- */

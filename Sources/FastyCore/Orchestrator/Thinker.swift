@@ -290,6 +290,8 @@ final class Thinker: @unchecked Sendable {
     var sectionJudged: String?
     /// A judgement of a finished section is on its way.
     var judgingSection: Bool { sectionJudged != nil && has(.judge) }
+    /// Pictures judged: of finished sections of a lesson, and of anything else that was drawn.
+    var sectionJudges = 0
     var judges = 0
     /// The finished sections of a lesson it was already given a picture of: a section finished
     /// without one (its row was ticked in a later script) is shown to it once more.
@@ -313,6 +315,8 @@ final class Thinker: @unchecked Sendable {
     /// The user's words its plan was last made for (`plan`, `replan`). Words it was given with
     /// another job are told, not planned for: a `replan` is still owed for them (L14).
     var plannedWords: String?
+    /// Words that changed the task wait for the end of the user's turn from here (`moreIsBeingSaid`).
+    var wordsOwedSince: MonoInstant?
     /// The pieces of the owner's words the job being answered was given, and the ones its plan was
     /// last made for: a new row is written for the pieces the plan did not have yet, or for all.
     var askedPieces: Set<UtteranceID> = []
@@ -333,9 +337,19 @@ final class Thinker: @unchecked Sendable {
     /// A job of this kind is being answered or waits to be.
     func has(_ kind: ThinkerJobKind) -> Bool { current == kind || queue.contains { $0.kind == kind } }
 
+    /// A planner the hands did not ask for (`think`) starts when the task was not finished in this
+    /// many scripts. Most tasks that take a second or third script end there: a plan begun after
+    /// the first was thrown away, paid for (28 Dec: 68 of 86 tasks of the bench, 43 of 126 real).
+    static let unaskedAfter = 3
     static let maxJudges = 12
+    /// Sections have a count of their own: a long lesson's later sections were never looked at.
+    static let maxSectionJudges = 30
+    /// Stuck this often with no row done between, or this often in all, and the task ends.
     static let maxReplans = 3
+    static let maxReplansInAll = 12
     static let maxCheckRounds = 2
+    /// The longest a plan for changed words waits for the user to finish speaking.
+    static let wordsSettleSeconds: Double = 15
     /// This many failed calls in a row, and it is let go: a job that failed once is asked again.
     static let maxFailures = 2
     /// The longest the second try waits when the API said it is at its limit.

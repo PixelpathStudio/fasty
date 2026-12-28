@@ -196,7 +196,7 @@ enum TaskRunner {
         var passed = 0
         var rows: [String] = []
         var results: [JSONValue] = []
-        var timings: [Timing] = []
+        var timings: [Timing] = [], answered: [Double] = []
         for t in tasks {
             let fixture = try await FixtureProcess.launch(t.fixture)
             print("\n▶ \(t.id): \(t.instruction)")
@@ -220,6 +220,7 @@ enum TaskRunner {
             if ok { passed += 1 }
             let tm = Timing.read(r.trace)
             timings.append(tm)
+            if let a = r.answered { answered.append(a) }
             var row = "\(ok ? "PASS" : "FAIL") \(t.id.padding(toLength: 30, withPad: " ", startingAt: 0)) " + String(format: "%6.1f s  $%.4f", r.seconds, r.spend)
                 + String(format: "  first action %4.1f s, %2d model steps, %2d actions, model %4.1f s, waiting %4.1f s", tm.firstAction, tm.steps, tm.actions, tm.modelSeconds, tm.waitSeconds)
             if !missing.isEmpty { row += "  missing: " + missing.map(\.description).joined(separator: "; ") }
@@ -229,7 +230,7 @@ enum TaskRunner {
             rows.append(row)
             results.append([
                 "id": .string(t.id), "category": t.category.map(JSONValue.string) ?? .null, "passed": .bool(ok),
-                "seconds": .number(Stats.round3(r.seconds)), "spend": .number((r.spend * 1e5).rounded() / 1e5),
+                "seconds": .number(Stats.round3(r.seconds)), "answered": r.answered.map { .number(Stats.round3($0)) } ?? .null, "spend": .number((r.spend * 1e5).rounded() / 1e5),
                 "finalState": .string(r.finalState.rawValue), "errors": .array(r.errors.map(JSONValue.string)),
                 "missing": .array(missing.map { .string($0.description) }), "violated": .array(violated.map { .string($0.description) }),
                 "unanswered": .array(unsaid.map(JSONValue.string)), "requests": .number(Double(t.instructions?.count ?? 1)),
@@ -243,6 +244,7 @@ enum TaskRunner {
             func med(_ x: [Double]) -> Double { x.sorted()[x.count / 2] }
             let total = timings.map(\.total).reduce(0, +)
             print(String(format: "\nSpeed over %d tasks: %.0f s in all, %.1f s per task (median)", timings.count, total, med(timings.map(\.total))))
+            if !answered.isEmpty { print(String(format: "  answer shown after   %.1f s (median)", med(answered))) }
             print(String(format: "  first action after   %.1f s (median), %.1f s (slowest)", med(timings.map(\.firstAction)), timings.map(\.firstAction).max() ?? 0))
             print(String(format: "  model steps per task %.1f (median), actions per task %.1f", med(timings.map { Double($0.steps) }), med(timings.map { Double($0.actions) })))
             print(String(format: "  one model step       %.2f s (median)", med(timings.flatMap(\.stepSeconds).isEmpty ? [0] : timings.flatMap(\.stepSeconds))))

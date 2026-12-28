@@ -189,6 +189,14 @@ public struct StageMark: Sendable, Equatable, Identifiable {
         }
     }
 
+    /// A stroke on what the screen shows, without words.
+    public var isPutOnPage: Bool {
+        switch shape {
+        case .ring, .box, .underline, .highlight, .cross, .arrow, .pen: true
+        default: false
+        }
+    }
+
     /// The same mark somewhere else.
     public func moved(by d: CGPoint) -> StageMark {
         var m = self
@@ -285,9 +293,9 @@ public enum StageInk {
     public static let white: Int = 0xFFFFFF
     /// The marker's yellow.
     public static let marker: Int = 0xFFE14D
-    /// How dark the shade is: the owner's windows are only just made out through it, so no word of
-    /// theirs is read together with the drawing.
-    public static let shade: CGFloat = 0.94
+    /// How dark the shade is: hardly anything of the owner's windows comes through it, so no word
+    /// of theirs is read together with the drawing, and one that scrolls does not move behind it.
+    public static let shade: CGFloat = 0.985
 
     public static func colour(_ hex: Int, _ alpha: CGFloat = 1) -> CGColor {
         CGColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)

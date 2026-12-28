@@ -234,6 +234,8 @@ public enum FCLLineParser {
         case "reveal":
             return .reveal(try elementOnly(args, verb))
         case "read":
+            // A finding of the task's own, by its number.
+            if args.count == 1, case .word(let w) = args[0], w.lowercased().hasPrefix("f"), let n = Int(w.dropFirst()), n > 0 { return .readFound(n) }
             return .read(try elementOnly(args, verb))
         case "drag":
             guard let arrow = args.firstIndex(of: .word("->")) else {
@@ -669,8 +671,9 @@ public enum FCLLineParser {
     }
 
     static func parseWait(_ args: [Token]) throws -> Verb {
+        if args.count == 1, case .word(let w) = args[0], w.lowercased() == "change" { return .waitForChange }
         guard args.isEmpty else {
-            throw ParseError(message: "`wait` takes nothing: it returns when the window has changed and gone still (10 s at most)")
+            throw ParseError(message: "`wait` returns when the window has gone still, `wait change` as soon as something in it changes (10 s at most); it takes nothing else")
         }
         return .wait
     }

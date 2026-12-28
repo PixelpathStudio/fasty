@@ -168,6 +168,23 @@ struct GateTests {
         #expect(await g.decide(request, context: unsure).kind == .ignore)
     }
 
+    /// Gives no answer the first time it is asked, as on a slow network, and answers after that.
+    final class AnswersLate: GateClassifier, @unchecked Sendable {
+        let calls = Counter()
+        func classify(_ input: GateModelInput) async -> ForFasty? {
+            calls.add()
+            return calls.value > 1 ? .yes : nil
+        }
+    }
+
+    @Test("A request is not lost when the model gives no answer once: it is asked again, also after a call at the pause", arguments: [false, true])
+    func askedAgain(_ atPause: Bool) async {
+        let model = AnswersLate(), g = Gate(classifier: model), request = hf("open my calendar for tomorrow")
+        if atPause { await g.askAtPause(request, context: mine) }
+        #expect(await g.decide(request, context: mine).kind == .task)
+        #expect(model.calls.value == 2)
+    }
+
     @Test("No Gate question only when he spoke to Fasty in the last 20 s, his voice matched, and no call, conversation or media")
     func theNoGateRule() async throws {
         #expect(Gate.noGate(engaged: true, speaker: .me, conversation: false, audioRisk: false))

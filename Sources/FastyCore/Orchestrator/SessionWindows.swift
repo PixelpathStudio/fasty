@@ -916,6 +916,14 @@ extension Session {
         return min(acted, cmd.receivedAt)
     }
 
+    /// Where a `wait change` starts counting: the look the hands planned from, or their own last
+    /// step after it. What came up while they were writing the script counts, so it is not
+    /// waited past.
+    func changeCountsFrom(_ run: TaskRun, _ obs: Observation) -> MonoInstant {
+        guard let acted = run.lastActionAt, acted > obs.capturedAt else { return obs.capturedAt }
+        return acted
+    }
+
     func waitFollowsOwnStep(_ run: TaskRun) -> Bool {
         guard let acted = run.lastActionAt, let started = run.runStartedAt, acted >= started else { return false }
         return seconds(from: acted, to: .now) < 10

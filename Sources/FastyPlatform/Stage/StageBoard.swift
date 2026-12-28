@@ -153,11 +153,12 @@ public struct StageBoard: Sendable, Equatable {
     }
 
     /// The sizes the words are tried at, the largest first.
-    static let sizes: [CGFloat] = [44, 40, 36, 32, 29, 26, 24, 22, 20, 18, 16, 14, 12, 10.5, 9]
-    /// Words are as large as they read well on this screen, and no larger where there is more room.
-    static func largest(in room: CGRect) -> CGFloat { max(16, room.height / 13) }
+    static let sizes: [CGFloat] = [28, 26, 24, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 10.5, 9]
+    /// Words are as large as they read well from where one sits, and no larger where there is more
+    /// room: that stays empty, between the parts and round the whole.
+    static func largest(in room: CGRect) -> CGFloat { min(28, max(16, room.height / 24)) }
     /// Kept free between the edge of the board and what is on it.
-    static let border: CGFloat = 24
+    static let border: CGFloat = 40
 
     /// The whole picture in `room`: its name over it, where its amounts are from under it, its
     /// parts between.
@@ -167,27 +168,27 @@ public struct StageBoard: Sendable, Equatable {
         var inner = room.insetBy(dx: border, dy: border)
         var name: StageText?, foot: StageText?
         if let title = idea.title, !title.isEmpty {
-            let t = StageRenderer.balanced(title, size: min(46, max(15, room.height / 15)), wide: inner.width, face: .title)
-            let h = StageRenderer.size(t).height + t.size * 1.4
+            let t = StageRenderer.balanced(title, size: largest(in: room) * 1.2, wide: inner.width, face: .title)
+            let h = StageRenderer.size(t).height + t.size * 1.7
             inner = CGRect(x: inner.minX, y: inner.minY + h, width: inner.width, height: inner.height - h)
             name = t
         }
         if let source = idea.footing {
-            let t = StageRenderer.wrap(source, size: 16, wide: inner.width, face: .quiet)
-            inner.size.height -= StageRenderer.size(t).height + 20
+            let t = StageRenderer.wrap(source, size: 14, wide: inner.width, face: .quiet)
+            inner.size.height -= StageRenderer.size(t).height + 24
             foot = t
         }
         guard inner.width > 0, inner.height > 0 else { return StageBoard() }
         var board = parts(idea, in: inner)
-        let all = board.extent
+        let all = board.extent, middle = board.middle
         // Its name and its source stand with it, not at the edges of the room.
         if let name {
             let s = StageRenderer.size(name)
-            board.extras.append(Extra(id: "title", shape: .label(CGRect(x: inner.midX - s.width / 2, y: all.minY - name.size * 1.4 - s.height, width: s.width, height: s.height), name)))
+            board.extras.append(Extra(id: "title", shape: .label(CGRect(x: middle - s.width / 2, y: all.minY - name.size * 1.7 - s.height, width: s.width, height: s.height), name)))
         }
         if let foot {
             let s = StageRenderer.size(foot)
-            board.extras.append(Extra(id: "source", shape: .label(CGRect(x: inner.midX - s.width / 2, y: all.maxY + 20, width: s.width, height: s.height), foot)))
+            board.extras.append(Extra(id: "source", shape: .label(CGRect(x: middle - s.width / 2, y: all.maxY + 24, width: s.width, height: s.height), foot)))
         }
         return board
     }
@@ -200,6 +201,9 @@ public struct StageBoard: Sendable, Equatable {
         guard let left = all.map(\.minX).min(), let top = all.map(\.minY).min(), let right = all.map(\.maxX).max(), let foot = all.map(\.maxY).max() else { return .null }
         return CGRect(x: left, y: top, width: right - left, height: foot - top)
     }
+
+    /// What stands over and under it is centred on this: the cross of a matrix, else its middle.
+    public var middle: CGFloat { extras.first { $0.id == "h1" }?.shape.frame.midX ?? extent.midX }
 
     private static func parts(_ idea: StageIdea, in room: CGRect) -> StageBoard {
         switch idea.kind {
@@ -219,26 +223,58 @@ public struct StageBoard: Sendable, Equatable {
         }
     }
 
+    /// How often connections run over each other: crossing, or one along another they have no
+    /// part in common with.
+    static func tangles(_ board: StageBoard, _ links: [StageIdea.Link]) -> Int {
+        let ways = board.links.sorted { $0.key < $1.key }
+        var n = 0
+        for (k, (i, a)) in ways.enumerated() {
+            for (j, b) in ways[(k + 1)...] where links.indices.contains(i) && links.indices.contains(j) {
+                let apart = Set([links[i].from, links[i].to]).isDisjoint(with: [links[j].from, links[j].to])
+                for (p, q) in zip(a, a.dropFirst()) { for (r, s) in zip(b, b.dropFirst()) where meet(p, q, r, s, along: apart) { n += 1 } }
+            }
+        }
+        return n
+    }
+
+    private static func meet(_ p: CGPoint, _ q: CGPoint, _ r: CGPoint, _ s: CGPoint, along: Bool) -> Bool {
+        func side(_ a: CGPoint, _ b: CGPoint, _ c: CGPoint) -> CGFloat { (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) }
+        let long = max(0.001, hypot(q.x - p.x, q.y - p.y)), other = max(0.001, hypot(s.x - r.x, s.y - r.y))
+        // How far each end is from the other's line.
+        let d = [side(p, q, r) / long, side(p, q, s) / long, side(r, s, p) / other, side(r, s, q) / other]
+        if d[0] * d[1] < 0, d[2] * d[3] < 0 { return d.allSatisfy { abs($0) > 0.5 } }
+        guard along, abs(d[0]) < 2, abs(d[1]) < 2 else { return false }
+        func at(_ c: CGPoint) -> CGFloat { ((c.x - p.x) * (q.x - p.x) + (c.y - p.y) * (q.y - p.y)) / long }
+        return min(long, max(at(r), at(s))) - max(0, min(at(r), at(s))) > 4
+    }
+
     /// Of the arrangements `make` gives at each size of words, the largest that fits, and of
-    /// those the one whose shape is nearest to the room's. None fits: the one that is least too
-    /// large, drawn smaller.
-    private static func fitted(in room: CGRect, _ make: (CGFloat) -> [StageBoard]) -> StageBoard {
+    /// those the one whose shape is nearest to the room's. One whose connections run over each
+    /// other gives way to one with fewer such places, also when its words are a little smaller.
+    /// None fits: the one that is least too large, drawn smaller.
+    private static func fitted(in room: CGRect, links: [StageIdea.Link] = [], _ make: (CGFloat) -> [StageBoard]) -> StageBoard {
         func over(_ s: CGSize) -> CGFloat { max(s.width / room.width, s.height / room.height) }
         var least: StageBoard?
-        for size in sizes where size <= largest(in: room) {
-            var best: (board: StageBoard, off: CGFloat)?
+        var chosen: (board: StageBoard, size: CGFloat, tangles: Int)?, first: CGFloat = 0
+        for size in sizes where size <= largest(in: room) && size >= first * 0.7 {
+            var best: (board: StageBoard, off: CGFloat, tangles: Int)?
             for b in make(size) {
                 let s = b.extent.size
                 if least.map({ (b.loose ? 1 : 0, over(s)) < ($0.loose ? 1 : 0, over($0.extent.size)) }) ?? true { least = b }
                 guard !b.loose, over(s) <= 1 else { continue }
                 let off = abs(log((s.width / max(1, s.height)) / (room.width / room.height)))
-                if best.map({ off < $0.off }) ?? true { best = (b, off) }
+                let tangles = links.isEmpty ? 0 : tangles(b, links)
+                if best.map({ (tangles, off) < ($0.tangles, $0.off) }) ?? true { best = (b, off, tangles) }
             }
-            if let best {
-                // What is left of the room is used too, as far as the words read well.
-                let k = min(1 / over(best.board.extent.size), largest(in: room) / size)
-                return (k > 1.01 ? best.board.scaled(k) : best.board).centred(in: room)
-            }
+            guard let best else { continue }
+            if first == 0 { first = size }
+            if chosen.map({ best.tangles < $0.tangles }) ?? true { chosen = (best.board, size, best.tangles) }
+            if chosen?.tangles == 0 { break }
+        }
+        if let chosen {
+            // What is left of the room is used too, as far as the words read well.
+            let k = min(1 / over(chosen.board.extent.size), largest(in: room) / chosen.size)
+            return (k > 1.01 ? chosen.board.scaled(k) : chosen.board).centred(in: room)
         }
         guard let least else { return StageBoard() }
         let k = over(least.extent.size)
@@ -247,7 +283,9 @@ public struct StageBoard: Sendable, Equatable {
 
     private func centred(in room: CGRect) -> StageBoard {
         let e = extent
-        return moved(CGPoint(x: room.midX - e.midX, y: room.midY - e.midY))
+        // By its cross, where it has one and there is room for that: its name stands over it.
+        let x = min(room.maxX - e.maxX, max(room.minX - e.minX, room.midX - middle))
+        return moved(CGPoint(x: x, y: room.midY - e.midY))
     }
 
     private static func flow(_ idea: StageIdea, in room: CGRect) -> StageBoard {
@@ -255,7 +293,7 @@ public struct StageBoard: Sendable, Equatable {
         let folds = [0] + (3...6).filter { $0 < idea.nodes.count }
         let ways = (idea.nodes.contains { $0.place != nil } ? [true, false] : [true]).flatMap { inner in folds.map { (inner, $0) } }
         // Along or down, for the whole and inside the groups.
-        return fitted(in: room) { size in
+        return fitted(in: room, links: idea.links) { size in
             [true, false].flatMap { across in ways.map { arrange(idea, size: size, across: across, innerAcross: $0.0, fold: $0.1) } }
         }
     }
@@ -290,11 +328,11 @@ public struct StageBoard: Sendable, Equatable {
     // MARK: - Groups first, then the whole
 
     /// The space inside a card.
-    static func pad(_ size: CGFloat) -> CGSize { CGSize(width: size * 1.05, height: size * 0.72) }
+    static func pad(_ size: CGFloat) -> CGSize { CGSize(width: size * 1.3, height: size * 0.8) }
 
     /// A part's words and the size of its card.
     static func panel(_ n: StageIdea.Node, size: CGFloat, wide: CGFloat) -> (StageText, CGSize) {
-        let t = StageRenderer.wrap(n.text, size: size, wide: wide, icon: n.icon)
+        let t = StageRenderer.wrap(n.text, size: size, wide: wide, face: .plain, icon: n.icon)
         let s = StageRenderer.size(t), pad = pad(size)
         return (t, CGSize(width: max(s.width + 2 * pad.width, size * 4.5), height: s.height + 2 * pad.height))
     }
@@ -333,7 +371,7 @@ public struct StageBoard: Sendable, Equatable {
         func key(_ name: String) -> String { (groupOf[name] ?? nil).map { "g:" + $0 } ?? "n:" + name }
         var innerOf: [String: Layers] = [:]
         var thingSize: [String: CGSize] = [:]
-        let gap = size * 1.9
+        let gap = size * 2.6
         for t in things {
             guard t.hasPrefix("g:"), let members = inside[t] else {
                 thingSize[t] = sizes[inside[t]![0]]
@@ -425,6 +463,10 @@ public struct StageBoard: Sendable, Equatable {
         var written = Set<String>()
         var lines = Array(board.links.values)
         for e in board.extras { if case .line(let p, _) = e.shape { lines.append(p) } }
+        // Nor on the frame of a group.
+        for r in board.groups.map(\.rect) {
+            lines.append([r.origin, CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.maxX, y: r.maxY), CGPoint(x: r.minX, y: r.maxY), r.origin])
+        }
         let pieces = lines.flatMap { zip($0, $0.dropFirst()) }
         for (i, l) in links.enumerated() {
             guard let points = board.links[i], points.count > 1, let (text, s) = tag(l) else { continue }
@@ -664,13 +706,37 @@ struct Layers {
         func middle(_ n: String) -> CGFloat { across ? out.places[n]!.midY : out.places[n]!.midX }
         var drawn: [Way] = []
         for (e, a, b) in ways {
-            let twins = ways.filter { Set([$0.1, $0.2]) == Set([a, b]) }.map(\.0.id)
-            let aside = (CGFloat(twins.firstIndex(of: e.id) ?? 0) - CGFloat(twins.count - 1) / 2) * gap * 0.55
+            // Where each of them leaves `n`: in a group, at its own part.
+            func port(_ e: Edge, _ n: String) -> CGFloat { e.from == n ? e.out : e.into }
+            let twins = ways.map(\.0).filter { Set([$0.from, $0.to]) == Set([a, b]) }.sorted { (port($0, a), port($0, b), $0.id) < (port($1, a), port($1, b), $1.id) }
+            let step = (CGFloat(twins.firstIndex { $0.id == e.id } ?? 0) - CGFloat(twins.count - 1) / 2) * gap * 0.55
+            /// Those that leave at parts of their own are apart already.
+            func aside(_ n: String) -> CGFloat {
+                let ports = twins.map { port($0, n) }.sorted()
+                return twins.count > 1 && zip(ports, ports.dropFirst()).allSatisfy { $1 - $0 > gap * 0.5 } ? 0 : step
+            }
             let turned = e.from != a
-            var at = [middle(a) + (turned ? e.into : e.out) + aside]
+            var at = [middle(a) + port(e, a) + aside(a)]
             for k in (layer[a]! + 1)..<max(layer[a]! + 1, layer[b]!) { at.append((rows[k].first { $0.edge == e.id }?.at ?? low) - low) }
-            at.append(middle(b) + (turned ? e.out : e.into) + aside)
+            at.append(middle(b) + port(e, b) + aside(b))
             drawn.append(Way(id: e.id, from: a, to: b, first: layer[a]!, at: at, twin: twins.count > 1, back: turned))
+        }
+        // What comes to a part and what leaves it on the same side do so at two places, each on
+        // the side it goes to: at one place, or the other way round, they would cross.
+        for start in [true, false] {
+            func end(_ w: Way) -> CGFloat { start ? w.at[0] : w.at[w.at.count - 1] }
+            func next(_ w: Way) -> CGFloat { start ? w.at[1] : w.at[w.at.count - 2] }
+            for i in drawn.indices where !drawn[i].back {
+                let same = drawn.indices.filter { j in (start ? drawn[j].from == drawn[i].from : drawn[j].to == drawn[i].to) && abs(end(drawn[j]) - end(drawn[i])) < 1 }
+                let back = same.filter { drawn[$0].back }, ahead = same.filter { !drawn[$0].back }
+                guard !back.isEmpty else { continue }
+                func mean(_ l: [Int]) -> CGFloat { l.map { next(drawn[$0]) }.reduce(0, +) / CGFloat(l.count) }
+                let up = mean(back) <= mean(ahead)
+                for j in same {
+                    let d = (drawn[j].back == up ? -1 : 1) * gap * 0.16
+                    drawn[j].at[start ? 0 : drawn[j].at.count - 1] += d
+                }
+            }
         }
         /// Where each way turns between layer `k` and the next. Ways of one part share a line;
         /// ways that have nothing to do with each other never lie on one another.

@@ -71,12 +71,12 @@ extension StageBoard {
         let across = ends.isEmpty ? 0 : (ends.map(\.size.width).max() ?? 0) + size * 1.2
         // What the axes say takes its room first; the fields share the rest, up to what their
         // parts need to stand free.
-        let wide = min(size * 16, max(size * 9, (room.width - across) / CGFloat(columns.count)))
+        let wide = min(size * 17, max(size * 9, (room.width - across) / CGFloat(columns.count)))
         let cards = panels(placed.map(\.0), size: size, wide: wide - 2 * inside - size * 1.8)
         func members(_ c: Int, _ r: Int) -> [StageIdea.Node] { placed.filter { $0.1.x == c && $0.1.y == r }.map(\.0) }
         func high(_ list: [StageIdea.Node]) -> CGFloat { list.reduce(-gap) { $0 + cards[$1.name]!.size.height + gap } }
         // All fields are as high as the fullest one: none seems to weigh more.
-        let tall = max(size * 6, 2 * inside + (rows.flatMap { r in columns.map { high(members($0, r)) } }.max() ?? 0))
+        let tall = max(size * 7.5, 2 * inside + (rows.flatMap { r in columns.map { high(members($0, r)) } }.max() ?? 0))
         for (ri, r) in rows.enumerated() {
             for (ci, c) in columns.enumerated() {
                 let f = CGRect(x: across + CGFloat(ci) * wide, y: CGFloat(ri) * tall, width: wide, height: tall), all = members(c, r)
@@ -124,7 +124,7 @@ extension StageBoard {
 
     /// How high the words at an axis's ends are.
     private static func lineRoom(_ a: StageIdea.Axis, _ size: CGFloat, _ wide: CGFloat) -> CGFloat {
-        [a.low, a.high].map { label($0, size: size, wide: wide).size.height }.max()! + size * 0.4
+        [a.low, a.high].map { label($0, size: size, wide: wide).size.height }.max()! + size * 0.9
     }
 
     // MARK: Table
@@ -143,7 +143,7 @@ extension StageBoard {
         for n in idea.nodes { cells[n.name] = cell(n.place) }
         let nodes = idea.nodes.filter { cells[$0.name] != nil }
         let columns = cells.values.map(\.column).max() ?? 1, rows = cells.values.map(\.row).max() ?? 1
-        let pad = CGSize(width: size * 1.1, height: size * 0.7)
+        let pad = CGSize(width: size * 1.5, height: size * 0.95)
         let most = max(size * 6, min(size * 15, room.width / CGFloat(columns) - 2 * pad.width))
         var texts: [String: (StageText, CGSize)] = [:]
         var wide = [CGFloat](repeating: size * 4, count: columns), high = [CGFloat](repeating: size * 2.4, count: rows)
@@ -185,7 +185,7 @@ extension StageBoard {
     /// One after the other along a line, evenly: over it the time, under it what happened.
     static func timeline(_ idea: StageIdea, size: CGFloat, room: CGSize) -> StageBoard {
         var b = StageBoard()
-        let gap = size * 1.4, dot = size * 0.5, n = CGFloat(max(1, idea.nodes.count))
+        let gap = size * 2.4, dot = size * 0.45, n = CGFloat(max(1, idea.nodes.count))
         let most = max(size * 5, min(size * 9, room.width / n - gap))
         let texts = idea.nodes.map { label($0.text, size: size, wide: most, icon: $0.icon) }
         let times = idea.nodes.map { n in n.place.map { label($0, size: max(9, size * 0.8), wide: most, face: .quiet) } }
@@ -209,7 +209,7 @@ extension StageBoard {
     /// The same downwards: the time on the left of the line, what happened on its right.
     static func timelineDown(_ idea: StageIdea, size: CGFloat) -> StageBoard {
         var b = StageBoard()
-        let gap = size * 1.1, dot = size * 0.5
+        let gap = size * 1.4, dot = size * 0.45
         var y: CGFloat = 0, moments: [CGFloat] = []
         for n in idea.nodes {
             let t = label(n.text, size: size, wide: size * 18, icon: n.icon), when = n.place.map { label($0, size: max(9, size * 0.8), wide: size * 9, face: .quiet) }
@@ -244,7 +244,7 @@ extension StageBoard {
         let flat = min(1.9, max(0.8, room.width / max(1, room.height)))
         var ry = size * 3
         func box(_ i: Int) -> CGRect { at(boxes[i], ry * flat * cos(turn(CGFloat(i))), ry * sin(turn(CGFloat(i)))) }
-        let room = size * (idea.links.contains { $0.text != nil } ? 3.2 : 2)
+        let room = size * (idea.links.contains { $0.text != nil } ? 4.6 : 3.4)
         while n > 1, ry < size * 60, (0..<n).contains(where: { i in
             let a = box(i), c = box((i + 1) % n)
             return a.insetBy(dx: -room / 2, dy: -room / 2).intersects(c.insetBy(dx: -room / 2, dy: -room / 2))
@@ -292,13 +292,13 @@ extension StageBoard {
             }
             return found
         }
-        let pad = size * 1.1, gap = size * 0.5, most = max(size * 14, min(room.width, size * 36))
+        let pad = size * 1.4, gap = size * 0.7, most = max(size * 14, min(room.width, size * 40))
         // The names of the levels stand on the left under each other, what lies in them beside.
         let parts: [[StageIdea.Node]] = levels.map { inside($0) }, bare = parts.allSatisfy { $0.isEmpty }
         // With nothing beside them they have the whole level.
         let widest = size * (bare ? 18 : 10)
         let titles = levels.map { l in
-            var t = StageRenderer.wrap(l.text, size: size, wide: widest, icon: l.icon)
+            var t = StageRenderer.wrap(l.text, size: size, wide: widest, face: .plain, icon: l.icon)
             t.left = true
             return t
         }
@@ -312,7 +312,7 @@ extension StageBoard {
         func high(_ row: [StageIdea.Node]) -> CGFloat { row.map { small[$0.name]!.size.height }.max() ?? 0 }
         // Every level is as high as the fullest one.
         func filled(_ lines: [[StageIdea.Node]]) -> CGFloat { lines.reduce(-gap) { $0 + high($1) + gap } }
-        let tall = (levels.indices.map { max(named[$0].height, filled(rows(parts[$0]))) }.max() ?? 0) + 2 * size * 0.8
+        let tall = (levels.indices.map { max(named[$0].height, filled(rows(parts[$0]))) }.max() ?? 0) + 2 * size * 1.1
         for (i, l) in levels.enumerated() {
             let r = CGRect(x: 0, y: CGFloat(i) * (tall + gap), width: wide, height: tall), s = named[i]
             b.nodes[l.name] = r
@@ -360,9 +360,9 @@ extension StageBoard {
         let count = (names.map(level).max() ?? 0) + 1
         let depths = (0..<count).map { l in names.filter { level($0) == l }.map { deep(sizes[$0]!) }.max() ?? 0 }
         let tags = idea.links.compactMap { l in tag(l, size: size, wide: 9).map { deep($0.1) + size } }.max() ?? 0
-        let between = max(size * 2.2, tags + size * 0.9)
+        let between = max(size * 2.8, tags + size * 0.9)
         // Under each other they stand closer than side by side: more fit at a size that reads well.
-        let beside = size * (across ? 0.35 : 0.9)
+        let beside = size * (across ? 0.5 : 1.3)
         /// Places what is under `n` from `start` on; returns where it ends.
         func put(_ n: String, _ l: Int, _ start: CGFloat) -> CGFloat {
             let under = names.filter { over[$0] == n }, mine = wide(sizes[n]!)
@@ -441,7 +441,7 @@ extension StageBoard {
             b.texts[n.name] = t.text
             b.nodes[n.name] = words
             if let v = amounts.first(where: { $0.0.name == n.name })?.1 {
-                let w = max(2, abs(CGFloat(v.number)) * unit), high = max(8, size * 0.7)
+                let w = max(2, abs(CGFloat(v.number)) * unit), high = max(6, size * 0.5)
                 let bar = CGRect(x: v.number < 0 ? zero - w : zero, y: top + (h - high) / 2, width: w, height: high)
                 b.extras.append(Extra(id: "b:" + n.name, shape: .bar(bar), needs: [n.name, "=" + n.name], of: n.name))
                 let (vt, vs) = label(v.written, size: size, wide: size * 14)
@@ -449,9 +449,9 @@ extension StageBoard {
                 b.extras.append(Extra(id: "v:" + n.name, shape: .label(place, vt), needs: [n.name, "=" + n.name], of: n.name))
                 b.nodes[n.name] = words.union(bar)
             }
-            top += h + size * 0.75
+            top += h + size
         }
-        top -= size * 0.75
+        top -= size
         // Where some are less than nothing, a line shows where nothing is.
         if least < 0 { b.extras.append(Extra(id: "zero", shape: .rule([CGPoint(x: zero, y: -size * 0.3), CGPoint(x: zero, y: top + size * 0.3)], head: false))) }
         if let name = y?.name, !name.isEmpty {

@@ -12,7 +12,7 @@ extension Session {
     /// nothing and is left out; one of any other kind that failed may have done part of its work.
     func keepRoutineStep(_ verb: Verb, _ result: CommandResult, task id: UUID, app: String?, bundleID: String?) {
         switch verb {
-        case .done, .look, .wait, .tick, .drop, .step, .skipStep, .queue, .note, .think: return
+        case .done, .look, .wait, .waitForChange, .tick, .drop, .step, .skipStep, .queue, .note, .think: return
         default: break
         }
         switch result.outcome {

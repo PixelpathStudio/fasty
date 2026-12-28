@@ -95,6 +95,8 @@ struct HeadlessRun {
         var answers: [String]
         var errors: [String]
         var seconds: Double
+        /// When the last answer was on the screen; the task may be closed a moment later.
+        var answered: Double?
         var spend: Double
         var trace: URL?
         /// With several requests: the most tasks that were running at once.
@@ -156,7 +158,15 @@ struct HeadlessRun {
                     // comes after both (28 Dec: "Lima" was answered and counted as missing).
                     collected.update { $0.overlapped = max($0.overlapped, working) }
                 case .say(let t): if !quiet { print("  say: \(t)") }
-                case .answer(let t): collected.update { $0.answers.append(t) }; print("  ✓ \(t)")
+                case .answerReady(_, let t): collected.update { $0.answered = Date().timeIntervalSince(start); $0.ready = t }
+                case .answer(let t):
+                    collected.update {
+                        // Another answer than the one shown before: that one did not stand.
+                        if $0.ready != t { $0.answered = Date().timeIntervalSince(start) }
+                        $0.ready = nil
+                        $0.answers.append(t)
+                    }
+                    print("  ✓ \(t)")
                 case .question(let t, _): collected.update { $0.answers.append(t) }; print("  ? \(t)")
                 case .notice(let t): if !quiet { print("  i \(t)") }
                 case .error(let t): collected.update { $0.errors.append(t) }; print("  ✗ \(t)")
@@ -179,7 +189,7 @@ struct HeadlessRun {
         await session.shutdown()
         let c = collected.value
         return Result(finalState: c.finalState, answers: c.answers, errors: c.errors, seconds: Date().timeIntervalSince(start),
-                      spend: c.spend, trace: url, overlapped: c.overlapped)
+                      answered: c.answered, spend: c.spend, trace: url, overlapped: c.overlapped)
     }
 }
 
@@ -191,6 +201,9 @@ final class Collected: @unchecked Sendable {
         var errors: [String] = []
         var spend = 0.0
         var overlapped = 0
+        var answered: Double?
+        /// The answer that was shown before its task ended.
+        var ready: String?
     }
     private var v = Value()
     private let lock = NSLock()

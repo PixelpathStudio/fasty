@@ -129,8 +129,12 @@ extension TaskItem {
     public static let maxStepsPerRow = 24
     /// How many times the thinker may open a finished row again.
     public static let maxThinkerReopens = 2
-    /// The most sources a task keeps findings of.
-    public static let maxFoundSources = 12
+    /// The most sources a task keeps findings of. A long research reads dozens; with 12 the
+    /// thirteenth pushed out facts the answer still needed (28 Dec).
+    public static let maxFoundSources = 60
+    /// How many of the findings that do not fit are named, a line each; the older ones are
+    /// numbers only, so a big store never makes a call bigger than a small one by much.
+    static let maxFoundNamed = 30
     /// The longest line that says what a section of a lesson means.
     public static let maxLessonCharacters = 320
 
@@ -184,7 +188,7 @@ extension TaskItem {
     /// The thinker writes a row, or changes one. Returns why it was not done, or nil.
     ///
     /// - A new row takes the task's own number when the task has no row yet, else the next
-    ///   number; the list holds at most `maxPlanItems` live rows.
+    ///   number; the list holds at most `maxPlanItems` open rows, and `maxRowsInAll` with the finished ones.
     /// - An open row gets the new steps in place of its open ones (done steps stay), and its
     ///   new words when the thinker wrote it.
     /// - A finished row is opened again only with `reopen`, at most `maxThinkerReopens` times.
@@ -198,7 +202,7 @@ extension TaskItem {
                 // The same words again: the row that is there, not a second one.
                 return thinkerWrite(ThinkerRow(number: checklist?[i].number, text: text, steps: r.steps, stepsLater: r.stepsLater, reopen: r.reopen, means: r.means, names: r.names, beat: r.beat), next: &next)
             }
-            guard liveRows.count < Self.maxPlanItems else { return "the list has \(Self.maxPlanItems) rows: put small pieces under a row as its steps" }
+            guard openItems.count < Self.maxPlanItems, liveRows.count < Self.maxRowsInAll else { return "the list has \(openItems.count) open rows of \(liveRows.count): put small pieces under a row as its steps" }
             var list = checklist ?? []
             let number: Int
             if list.contains(where: { $0.number == self.number }) {
@@ -407,13 +411,19 @@ extension TaskItem {
         return out
     }
 
-    /// The store within `budget` characters: the newest findings whole, the others by name only.
+    /// The store within `budget` characters: the newest findings whole, the others by name only
+    /// (`read fN` gives one's facts), the oldest of those by number.
     public func foundText(budget: Int) -> String? {
         guard let all = found, !all.isEmpty else { return nil }
         let whole = Set(foundWhole(budget: budget).compactMap(\.number))
-        return all.map { s in
-            if budget == .max || s.number.map(whole.contains) == true { return s.render() }
-            return "\(s.label) source: \(s.title)" + (s.url.map { " (\($0))" } ?? "") + " (\(s.facts.count) facts kept; not shown here)"
-        }.joined(separator: "\n")
+        func shown(_ s: FoundSource) -> Bool { budget == .max || s.number.map(whole.contains) == true }
+        let hidden = all.filter { !shown($0) }
+        let unnamed = hidden.dropLast(Self.maxFoundNamed)
+        var lines: [String] = []
+        if !unnamed.isEmpty { lines.append("older findings, kept and not shown here: " + unnamed.map(\.label).joined(separator: " ")) }
+        lines += all.filter { s in shown(s) || !unnamed.contains { $0.number == s.number } }.map { s in
+            shown(s) ? s.render() : "\(s.label) source: \(s.title) (\(s.facts.count) facts kept; not shown here)"
+        }
+        return lines.joined(separator: "\n")
     }
 }

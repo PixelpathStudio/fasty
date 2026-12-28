@@ -60,6 +60,7 @@ extension Session {
         case .beat(let line):
             stage.close(line, task: id, display: on.frame, usable: on.usable)
             run.explainedAt = .now
+            run.marked = []
             // What was explained is part of what the task did: the check of its `done` and the
             // task after it know of it.
             let drew = stage.part(id)?.beats.last?.drew ?? ""
@@ -118,6 +119,11 @@ extension Session {
         guard run.interrupt == nil, tasks[id]?.status == .running else { return (.cancelledByUser, nil) }
         stage.add(item, pins: pins, task: id, display: on.frame, usable: on.usable)
         run.explainedAt = .now
+        run.marked += marked.pins.keys.sorted().map { n in
+            let p = marked.pins[n]
+            let what = p?.words ?? p?.element.flatMap { obs.elements[$0]?.label } ?? ""
+            return c.name + (what.isEmpty ? "" : " on \"\(ObservationRenderer.truncate(what, 60))\"")
+        }
         // The first thing the owner sees of an explanation is its first action.
         await traceFirstAction(task: id, posted: .now, command: nil, path: "stage", kind: c.name)
         startStage()
@@ -227,8 +233,11 @@ extension Session {
     /// Something on its own page lies over what is in view of it.
     private func covered(_ p: StagePin) async -> Bool {
         guard let id = p.element else { return false }
-        let points = p.places.map { CGPoint(x: $0.midX, y: $0.midY) }.filter { p.clip?.contains($0) ?? true }
-        return await deps.ax.isCovered(id, at: Array(points.prefix(3)))
+        // Each line at its two ends as well: a pop-up often hides only one side of it.
+        let points = p.places.flatMap { r in
+            (r.width > 60 ? [r.minX + 6, r.midX, r.maxX - 6] : [r.midX]).map { CGPoint(x: $0, y: r.midY) }
+        }.filter { p.clip?.contains($0) ?? true }
+        return await deps.ax.isCovered(id, at: Array(points.prefix(6)))
     }
 
     /// The hands are told once that what a line points at lies under something on its page.
