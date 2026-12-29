@@ -1,0 +1,70 @@
+[
+  {
+    "id": "long-append",
+    "app": "com.apple.TextEdit",
+    "text": "Line 1: sweep the hall\nLine 2: post the rota\nLine 3: check the lamps\nLine 4: count the chairs\nLine 5: sweep the hall\nLine 6: post the rota\nLine 7: check the lamps\nLine 8: count the chairs\nLine 9: sweep the hall\nLine 10: post the rota\nLine 11: check the lamps\nLine 12: count the chairs\nLine 13: sweep the hall\nLine 14: post the rota\nLine 15: check the lamps\nLine 16: count the chairs\nLine 17: sweep the hall\nLine 18: post the rota\nLine 19: check the lamps\nLine 20: count the chairs\nLine 21: sweep the hall\nLine 22: post the rota\nLine 23: check the lamps\nLine 24: count the chairs\nLine 25: sweep the hall\nLine 26: post the rota\nLine 27: check the lamps\nLine 28: count the chairs\nLine 29: sweep the hall\nLine 30: post the rota\nLine 31: check the lamps\nLine 32: count the chairs\nLine 33: sweep the hall\nLine 34: post the rota\nLine 35: check the lamps\nLine 36: count the chairs\nLine 37: sweep the hall\nLine 38: post the rota\nLine 39: check the lamps\nLine 40: count the chairs\nLine 41: sweep the hall\nLine 42: post the rota\nLine 43: check the lamps\nLine 44: count the chairs\nLine 45: sweep the hall\nLine 46: post the rota\nLine 47: check the lamps\nLine 48: count the chairs\nLine 49: sweep the hall\nLine 50: post the rota\nLine 51: check the lamps\nLine 52: count the chairs\nLine 53: sweep the hall\nLine 54: post the rota\nLine 55: check the lamps\nLine 56: count the chairs\nLine 57: sweep the hall\nLine 58: post the rota\nLine 59: check the lamps\nLine 60: count the chairs",
+    "instruction": "Add the line \"Line 61: lock up\" at the end of this document.",
+    "final": {
+      "text": "Line 1: sweep the hall\nLine 2: post the rota\nLine 3: check the lamps\nLine 4: count the chairs\nLine 5: sweep the hall\nLine 6: post the rota\nLine 7: check the lamps\nLine 8: count the chairs\nLine 9: sweep the hall\nLine 10: post the rota\nLine 11: check the lamps\nLine 12: count the chairs\nLine 13: sweep the hall\nLine 14: post the rota\nLine 15: check the lamps\nLine 16: count the chairs\nLine 17: sweep the hall\nLine 18: post the rota\nLine 19: check the lamps\nLine 20: count the chairs\nLine 21: sweep the hall\nLine 22: post the rota\nLine 23: check the lamps\nLine 24: count the chairs\nLine 25: sweep the hall\nLine 26: post the rota\nLine 27: check the lamps\nLine 28: count the chairs\nLine 29: sweep the hall\nLine 30: post the rota\nLine 31: check the lamps\nLine 32: count the chairs\nLine 33: sweep the hall\nLine 34: post the rota\nLine 35: check the lamps\nLine 36: count the chairs\nLine 37: sweep the hall\nLine 38: post the rota\nLine 39: check the lamps\nLine 40: count the chairs\nLine 41: sweep the hall\nLine 42: post the rota\nLine 43: check the lamps\nLine 44: count the chairs\nLine 45: sweep the hall\nLine 46: post the rota\nLine 47: check the lamps\nLine 48: count the chairs\nLine 49: sweep the hall\nLine 50: post the rota\nLine 51: check the lamps\nLine 52: count the chairs\nLine 53: sweep the hall\nLine 54: post the rota\nLine 55: check the lamps\nLine 56: count the chairs\nLine 57: sweep the hall\nLine 58: post the rota\nLine 59: check the lamps\nLine 60: count the chairs\nLine 61: lock up"
+    }
+  },
+  {
+    "id": "long-middle",
+    "app": "com.apple.TextEdit",
+    "text": "Line 1: sweep the hall\nLine 2: post the rota\nLine 3: check the lamps\nLine 4: count the chairs\nLine 5: sweep the hall\nLine 6: post the rota\nLine 7: check the lamps\nLine 8: count the chairs\nLine 9: sweep the hall\nLine 10: post the rota\nLine 11: check the lamps\nLine 12: count the chairs\nLine 13: sweep the hall\nLine 14: post the rota\nLine 15: check the lamps\nLine 16: count the chairs\nLine 17: sweep the hall\nLine 18: post the rota\nLine 19: check the lamps\nLine 20: count the chairs\nLine 21: sweep the hall\nLine 22: post the rota\nLine 23: check the lamps\nLine 24: count the chairs\nLine 25: sweep the hall\nLine 26: post the rota\nLine 27: check the lamps\nLine 28: count the chairs\nLine 29: sweep the hall\nLine 30: post the rota\nLine 31: check the lamps\nLine 32: count the chairs\nLine 33: sweep the hall\nLine 34: post the rota\nLine 35: check the lamps\nLine 36: count the chairs\nLine 37: sweep the hall\nLine 38: post the rota\nLine 39: check the lamps\nLine 40: count the chairs\nLine 41: sweep the hall\nLine 42: post the rota\nLine 43: check the lamps\nLine 44: count the chairs\nLine 45: sweep the hall\nLine 46: post the rota\nLine 47: check the lamps\nLine 48: count the chairs\nLine 49: sweep the hall\nLine 50: post the rota\nLine 51: check the lamps\nLine 52: count the chairs\nLine 53: sweep the hall\nLine 54: post the rota\nLine 55: check the lamps\nLine 56: count the chairs\nLine 57: sweep the hall\nLine 58: post the rota\nLine 59: check the lamps\nLine 60: count the chairs",
+    "instruction": "In this document add a line \"Tea break\" between line 30 and line 31.",
+    "final": {
+      "text": "Line 1: sweep the hall\nLine 2: post the rota\nLine 3: check the lamps\nLine 4: count the chairs\nLine 5: sweep the hall\nLine 6: post the rota\nLine 7: check the lamps\nLine 8: count the chairs\nLine 9: sweep the hall\nLine 10: post the rota\nLine 11: check the lamps\nLine 12: count the chairs\nLine 13: sweep the hall\nLine 14: post the rota\nLine 15: check the lamps\nLine 16: count the chairs\nLine 17: sweep the hall\nLine 18: post the rota\nLine 19: check the lamps\nLine 20: count the chairs\nLine 21: sweep the hall\nLine 22: post the rota\nLine 23: check the lamps\nLine 24: count the chairs\nLine 25: sweep the hall\nLine 26: post the rota\nLine 27: check the lamps\nLine 28: count the chairs\nLine 29: sweep the hall\nLine 30: post the rota\nTea break\nLine 31: check the lamps\nLine 32: count the chairs\nLine 33: sweep the hall\nLine 34: post the rota\nLine 35: check the lamps\nLine 36: count the chairs\nLine 37: sweep the hall\nLine 38: post the rota\nLine 39: check the lamps\nLine 40: count the chairs\nLine 41: sweep the hall\nLine 42: post the rota\nLine 43: check the lamps\nLine 44: count the chairs\nLine 45: sweep the hall\nLine 46: post the rota\nLine 47: check the lamps\nLine 48: count the chairs\nLine 49: sweep the hall\nLine 50: post the rota\nLine 51: check the lamps\nLine 52: count the chairs\nLine 53: sweep the hall\nLine 54: post the rota\nLine 55: check the lamps\nLine 56: count the chairs\nLine 57: sweep the hall\nLine 58: post the rota\nLine 59: check the lamps\nLine 60: count the chairs"
+    }
+  },
+  {
+    "id": "end-of-line",
+    "app": "com.apple.TextEdit",
+    "text": "Eggs\nFlour\nButter\nSugar",
+    "instruction": "In this list write \", 200 g\" after Flour, on the same line.",
+    "final": {
+      "text": "Eggs\nFlour, 200 g\nButter\nSugar"
+    }
+  },
+  {
+    "id": "code-line",
+    "app": "com.apple.TextEdit",
+    "text": "def total(items):\n    result = 0\n    for item in items:\n        result += item\n    return result",
+    "instruction": "In this code add the line \"    print(result)\" right before the return line, with the same indent.",
+    "final": {
+      "text": "def total(items):\n    result = 0\n    for item in items:\n        result += item\n    print(result)\n    return result"
+    }
+  },
+  {
+    "id": "poem-title",
+    "page": "editor",
+    "instruction": "In this poem editor put the title \"Bridge Song\" on a line of its own above the poem, and the line \"for Ida\" at the very end.",
+    "final": {
+      "text": "Bridge Song\nThe river keeps its own slow time\nand carries leaves to town\n\nThe bridge remembers every step\nthat ever wandered down\nfor Ida"
+    }
+  },
+  {
+    "id": "poem-gap",
+    "page": "editor",
+    "instruction": "In this poem add the line \"past every mill and lime\" as the third line, right after \"and carries leaves to town\".",
+    "final": {
+      "text": "The river keeps its own slow time\nand carries leaves to town\npast every mill and lime\n\nThe bridge remembers every step\nthat ever wandered down"
+    }
+  },
+  {
+    "id": "note-agenda",
+    "page": "note",
+    "instruction": "In this shared note add the line \"Holidays\" after Hiring.",
+    "final": {
+      "text": "Agenda\nBudget for spring\nHiring\nHolidays\nAny other business"
+    }
+  },
+  {
+    "id": "station-keys",
+    "page": "station",
+    "instruction": "In this station finder type North and go down to the third suggestion with the arrow keys. Leave it marked; don't press Return.",
+    "final": {
+      "marked": "Northfield Park"
+    }
+  }
+]

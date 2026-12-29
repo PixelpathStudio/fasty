@@ -12,18 +12,26 @@ final class LocalPages: @unchecked Sendable {
     private let lock = NSLock()
     private var noted = ""
     private var opened: Set<String> = []
+    private var told: [JSONValue] = []
+    private let pages: [String: String]
 
-    private init(_ l: NWListener) { listener = l }
+    private init(_ l: NWListener, _ pages: [String: String]) {
+        listener = l
+        self.pages = pages
+    }
 
     var origin: String { "127.0.0.1:\(listener.port?.rawValue ?? 0)" }
     var note: String { lock.withLock { noted } }
     var visited: Set<String> { lock.withLock { opened } }
 
-    static func start() async -> LocalPages? {
+    /// What the pages told of themselves (`/event`), in order.
+    var events: [JSONValue] { lock.withLock { told } }
+
+    static func start(_ pages: [String: String] = MadeCase.pages) async -> LocalPages? {
         let p = NWParameters.tcp
         p.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
         guard let l = try? NWListener(using: p) else { return nil }
-        let pages = LocalPages(l)
+        let pages = LocalPages(l, pages)
         l.newConnectionHandler = { [weak pages] c in pages?.serve(c) }
         l.start(queue: pages.queue)
         for _ in 0..<50 {
@@ -63,7 +71,9 @@ final class LocalPages: @unchecked Sendable {
         if path == "/state" {
             let text = parts?.queryItems?.first { $0.name == "note" }?.value ?? ""
             lock.withLock { noted = text }
-        } else if let page = MadeCase.pages[path] {
+        } else if path == "/event" {
+            if let e = parts?.queryItems?.first(where: { $0.name == "e" })?.value.flatMap({ try? JSONValue.parse($0) }) { lock.withLock { told.append(e) } }
+        } else if let page = pages[path] {
             lock.withLock { _ = opened.insert(path) }
             body = page
         } else {

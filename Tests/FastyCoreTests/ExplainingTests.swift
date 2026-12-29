@@ -63,7 +63,7 @@ struct LongAnswerTests {
         #expect(p.contains("After an action, `done` is one short sentence"))
         #expect(p.contains("`done` carries the answer itself"))
         #expect(p.contains("reading panel"))
-        #expect(Prompts.version == "2026-12-29.1")
+        #expect(Prompts.version == "2026-12-29.3")
     }
 }
 

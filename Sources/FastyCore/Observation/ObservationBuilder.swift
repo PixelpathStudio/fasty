@@ -293,6 +293,10 @@ public actor ObservationBuilder {
         let hint = hints.hint(for: bundleID)
         let requested = pictureRequested
 
+        /// How long each part takes, for the trace.
+        var parts: [String: Double] = [:]
+        func timed(_ part: String, since: MonoInstant) { parts[part, default: 0] += seconds(from: since, to: .now) * 1000 }
+
         // Accessibility snapshot of the target.
         var snapshot: AXSnapshot?
         var snapshotError: String?
@@ -312,6 +316,8 @@ public actor ObservationBuilder {
             }
             site = blockedSite(page)
         }
+
+        timed("elements", since: now)
 
         // The look's display is the one the target window is on, by the window's own frame
         // (THIRD_RUN_PLAN F): as Accessibility reports it for the window that was read, and,
@@ -374,6 +380,7 @@ public actor ObservationBuilder {
         }
         lastWindowNumbers = Set(scene.windows.map(\.number))
 
+        let foreignFrom = MonoInstant.now
         var foreignSnaps: [(WindowInfo, AXSnapshot?)] = []
         /// Windows on the user's list that can be seen: they would be in the picture.
         var hiding: [CGRect] = []
@@ -387,6 +394,7 @@ public actor ObservationBuilder {
             if let page { shown.title = "a page on \(page), which is on the user's blocklist" }
             foreignSnaps.append((shown, snap))
         }
+        timed("windows on top", since: foreignFrom)
 
         // Elements and lines.
         var elements: [ElementID: ElementSummary] = [:]
@@ -426,6 +434,7 @@ public actor ObservationBuilder {
         baselineKey = key
 
         // Screenshot decision.
+        let pictureFrom = MonoInstant.now
         var image: EncodedImage?
         var imageNote: String?
         let axPoor: Bool = {
@@ -487,6 +496,8 @@ public actor ObservationBuilder {
         // model can click a word by its id instead of guessing a point (COMPETITOR_REVIEW phase 5).
         var seenLines: [String] = []
         seenTexts = [:]
+        timed("picture", since: pictureFrom)
+        let wordsFrom = MonoInstant.now
         // The reader runs whenever a picture is sent, so the words inside a drawing are known.
         if let textReader, image != nil, !blocked, scope != .menubar,
            let region = pictureRegion, let seen = await textReader.read(region: region, accurate: false) {
@@ -508,6 +519,7 @@ public actor ObservationBuilder {
                 if n >= config.maxSeenTexts { break }
             }
         }
+        timed("words in the picture", since: wordsFrom)
 
         // Render.
         var out: [String] = []
@@ -590,9 +602,18 @@ public actor ObservationBuilder {
             }
             if snapshot.elements.isEmpty { out.append("(no accessible elements)") }
         }
+        let cursorFrom = MonoInstant.now
+        // Where typing would go now: a step that changes a text is planned from it.
+        if !blocked, snapshotError == nil, let target, let cursor = await ax.textCursor(pid: target) {
+            out.append("cursor in \(cursor.element): \(cursor.place)")
+            untrusted.append(cursor.before)
+            untrusted.append(cursor.after)
+        }
+        timed("cursor", since: cursorFrom)
 
         // The task's other windows (VISIBLE_MULTITASK_PLAN 4): app, title and key elements, with
         // ids unique across windows; the target above keeps the full detail.
+        let othersFrom = MonoInstant.now
         var taskWindowPIDs: Set<pid_t> = []
         for pid in taskApps.reversed() where pid != target && pid != ownPID && !foreign.contains(where: { $0.pid == pid }) {
             if taskWindowPIDs.count >= config.maxTaskWindows || display == nil { break }
@@ -614,6 +635,8 @@ public actor ObservationBuilder {
             if !isDiff || taskSections[pid] != section { out.append(section) }
             taskSections[pid] = section
         }
+        timed("the task's other windows", since: othersFrom)
+        let textFrom = MonoInstant.now
 
         // A web page's look includes its readable text (VISIBLE_MULTITASK_PLAN 3): one look reads
         // a page, off-screen parts too. In a diff only when the page itself changed.
@@ -623,6 +646,7 @@ public actor ObservationBuilder {
             out.append(text)
             untrusted.append(text)
         }
+        timed("page text", since: textFrom)
 
         if let note = pageNote {
             out.append("(\(note))")
@@ -699,8 +723,10 @@ public actor ObservationBuilder {
         )
 
         // What the window looks like now, kept for the points of this look (SECOND_RUN_PLAN A3).
+        let keptFrom = MonoInstant.now
         var windowPicture: PictureSnapshot?
         if !blocked, let screen, await screen.isRunning, let tw = targetWindow { windowPicture = await screen.picture(of: tw.bounds) }
+        timed("picture kept for points", since: keptFrom)
 
         var visible = Set(foreign.map(\.pid)).union(taskWindowPIDs)
         if let target { visible.insert(target) }
@@ -716,6 +742,8 @@ public actor ObservationBuilder {
             untrustedText: untrusted.joined(separator: "\n"), surfaces: surfaces, picture: windowPicture
         )
         obs.whyFull = whyFull
+        timed("build", since: now)
+        obs.partsMs = parts
         if image != nil {
             obs.whyPicture = requested ? "asked for" : scope == .pixels || scope == .all ? "\(scope)" : axPoor ? "little to read" : unexplainedChange ? "a change not in the text" : "a surface"
         }

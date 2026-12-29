@@ -111,8 +111,9 @@ struct HeadlessRun {
 
     /// Several requests are given as in one breath: each its own task, submitted back to back.
     /// The run ends when the session has gone quiet with none of them left unfinished.
+    /// `hands`: what stands between the session and the Mac, when a run keeps to places of its own.
     static func run(instructions: [String], dryRun: Bool, targetPID: pid_t?, timeout: Double, traceDir: URL?,
-                    quiet: Bool = false, autoDecline: Bool = false) async throws -> Result {
+                    quiet: Bool = false, autoDecline: Bool = false, hands: ((any InputSink, Platform) -> any InputSink)? = nil) async throws -> Result {
         guard let (key, _) = APIKeyStore.load() else { throw BenchError.failed("no API key: set OPENAI_API_KEY or save one in Fasty's onboarding") }
         // One platform for the whole run: its input taps outlive a task.
         let p = await sharedPlatform()
@@ -122,7 +123,8 @@ struct HeadlessRun {
         if let targetPID { await builder.setTarget(pid: targetPID, pinned: true) }
         let settle = SettleDetector(screen: p.capture, axEvents: p.ax.events())
         let trace = try traceDir.map { try TraceWriter(directory: $0) }
-        let input: any InputSink = dryRun ? DryRunSink() : Actuator(ax: p.ax)
+        let plain: any InputSink = dryRun ? DryRunSink() : Actuator(ax: p.ax)
+        let input = hands?(plain, p) ?? plain
         let health = p.health
         let pf = p
         let deps = SessionDependencies(model: link, builder: builder, settle: settle, scene: p.scene, ax: p.ax, screen: p.capture,

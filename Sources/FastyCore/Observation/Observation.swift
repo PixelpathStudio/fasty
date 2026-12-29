@@ -82,6 +82,8 @@ public struct Observation: Sendable {
     public let picture: PictureSnapshot?
     /// Why it lists the whole window, and why it has a picture: for the trace.
     public var whyFull = "", whyPicture = ""
+    /// How long each part of taking it lasted, in milliseconds: for the trace.
+    public var partsMs: [String: Double] = [:]
 
     /// The same look with a line of the harness's after its text.
     func adding(_ line: String) -> Observation {
@@ -89,7 +91,7 @@ public struct Observation: Sendable {
                     windowTitle: windowTitle, url: url, text: text + "\n" + line, image: image, elements: elements, visiblePIDs: visiblePIDs,
                     fingerprint: fingerprint, mode: mode, isDiff: isDiff, contentHash: contentHash, untrustedText: untrustedText,
                     surfaces: surfaces, picture: picture)
-        (o.whyFull, o.whyPicture) = (whyFull, whyPicture)
+        (o.whyFull, o.whyPicture, o.partsMs) = (whyFull, whyPicture, partsMs)
         return o
     }
 

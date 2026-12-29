@@ -340,6 +340,9 @@ final class FakeAX: AXSource, @unchecked Sendable {
     /// What has the focus, where that is not the first element.
     var focusOn: ElementID?
     func focusedElement(pid: pid_t) async -> ElementSummary? { focusOn.flatMap { id in elements.first { $0.id == id } } ?? elements.first }
+    /// The text that has the focus, and the cursor in it, where a test gives one.
+    let cursorNow = Mutex<TextCursor?>(nil)
+    func textCursor(pid: pid_t) async -> TextCursor? { cursorNow.withLock { $0 } }
     func resetIdentifiers() async {}
     /// The Fixture's window shows this web page (a browser), when set.
     var url: String?
@@ -387,6 +390,9 @@ final class FakeAX: AXSource, @unchecked Sendable {
 }
 
 actor RecordingInput: InputSink {
+    /// How a step says it was done. Only one that did not go through accessibility can be called `no effect`.
+    var way = "ax:test"
+    func act(by way: String) { self.way = way }
     private var all: [PlatformAction] = []
     /// Every change of a window's arrangement that was asked for, by a step or by the harness.
     var arranged: [WindowAct] { all.compactMap { if case .arrange(let act, _, _) = $0 { return act } else { return nil } } }
@@ -449,7 +455,7 @@ actor RecordingInput: InputSink {
         if case .activate(let pid) = action { onActivate?(pid) }
         // An open reports the app it went to, as the actuator does, when the fake knows it.
         if let pid = openedPID(action) { return .opened(pid: pid, detail: "ax:test") }
-        return .ok(detail: "ax:test")
+        return .ok(detail: way)
     }
     /// The app an open goes to: a file or link set with `setOpensIn`, else the app by name, the
     /// browser named, or the default browser ("browser").

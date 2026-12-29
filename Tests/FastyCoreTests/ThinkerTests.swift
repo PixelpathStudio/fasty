@@ -93,7 +93,7 @@ struct ThinkerCommandTests {
         // Saving or sending is no part of filling in, neither by the rule nor by the example.
         #expect(p.contains("The task ends where the request ends"))
         #expect(!p.contains("`set e14 \"…\"` · `click e16"))
-        #expect(Prompts.version == "2026-12-29.1")
+        #expect(Prompts.version == "2026-12-29.3")
     }
 
     @Test("The thinker's prompt is whole, versioned, and has its own cache key")

@@ -97,7 +97,7 @@ public actor SettleDetector {
                 if !ownEvents.isEmpty || opened {
                     sawChange = true
                 } else if let screen, let near {
-                    let zone = near.insetBy(dx: -120, dy: -120)
+                    let zone = near.insetBy(dx: -Self.nearBy, dy: -Self.nearBy)
                     sawChange = await screen.changes(since: since).contains { $0.rect.intersects(zone) && !Self.inside($0.rect, moving) }
                 } else if lastChange > since {
                     sawChange = true
@@ -113,6 +113,16 @@ public actor SettleDetector {
             try? await Task.sleep(for: .milliseconds(Self.pollMs))
             if Task.isCancelled { return Result(settled: false, waitedMs: waited, sawChange: sawChange, reason: "cancelled") }
         }
+    }
+
+    /// A change this close to where a step acted counts as beside it, in points.
+    static let nearBy: CGFloat = 120
+
+    /// What changed after a step that seemed to have no effect, up to `until`: for the trace.
+    func aftermath(since: MonoInstant, until: MonoInstant, control: CGRect?, area: CGRect?, pid: pid_t?) async -> Aftermath {
+        let seen = await screen?.changes(since: since.advanced(by: .milliseconds(-Int(Self.movingWindowMs)))) ?? []
+        let moving = Self.movingAreas(seen.filter { $0.at <= since && !ScreenChange.isSmall($0.rect) }.map(\.rect))
+        return Aftermath.of(changes: seen, events: events(since: since), since: since, until: until, control: control, area: area, moving: moving, pid: pid)
     }
 
     /// How far back before an action a part of the window must have been changing to count as

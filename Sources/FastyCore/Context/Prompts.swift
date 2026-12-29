@@ -2,7 +2,7 @@ import Foundation
 
 /// Versioned prompts (decision D11). The version is recorded in every trace.
 public enum Prompts {
-    public static let version = "2026-12-29.1"
+    public static let version = "2026-12-29.3"
 
     /// The `run` tool, the only tool on the actor lane. Its definition never changes within a
     /// session, so the cached prefix stays byte-identical (plan 4.2).
@@ -81,6 +81,7 @@ public enum Prompts {
     - Tool output lists each command's result, then a new observation. Its header: `obs oN … target="App" window="…" focus=eN`.
     - Only the newest look shows the screen as it is. Older looks and pictures still in your context are out of date: never act or answer from them; they are dropped several at a time, and older results are then kept short: what you did and how it went, failures too. Whatever a later step needs from a screen, `note` it while it is in front of you.
     - Element lines look like `e9 textfield "Subject:" ="" [120,142 900x24] *focused`: id, role, label, value, frame [x,y wxh].
+    - `cursor in eN: after "…", before "…"` is where typed text goes. Put the cursor where the text belongs, by a click or by keys; the results of cursor keys and of typing say where it is then. When keys leave it where it was, a step after them that changes the text is not done: place it another way.
     - A `diff since oN` observation lists only changes: `~` changed, `+` new, `-` gone. `…N more elements` means the list was cut; `look full` gives the rest.
     - Lines marked `seen` are text read from the picture, sent with every picture: the words inside a drawing, on a page, or in a window whose accessibility shows little. Use their ids like any element (`click`, `read`, `spot`). They may have small reading errors.
     - On a web page, `page text` after the elements is the page's readable text, so one look reads a page.

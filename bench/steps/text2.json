@@ -1,0 +1,54 @@
+[
+  {
+    "id": "letter-ps",
+    "app": "com.apple.TextEdit",
+    "text": "Dear Mira,\n\nthank you for the seeds. They came on Friday.\n\nThe garden is still under snow.\n\nWarm wishes\nJon",
+    "instruction": "In this letter add a paragraph \"The birds are back already.\" after the one about the snow, with an empty line between, and \"PS: Write soon!\" on a new line at the very end.",
+    "final": {
+      "text": "Dear Mira,\n\nthank you for the seeds. They came on Friday.\n\nThe garden is still under snow.\n\nThe birds are back already.\n\nWarm wishes\nJon\nPS: Write soon!"
+    }
+  },
+  {
+    "id": "hindi-line",
+    "app": "com.apple.TextEdit",
+    "text": "सोमवार: दूध\nमंगलवार: चावल 🍚\nबुधवार: फल",
+    "instruction": "In this list add the line \"गुरुवार: रोटी\" at the end, and write \" और दाल\" at the end of the line with the rice.",
+    "final": {
+      "text": "सोमवार: दूध\nमंगलवार: चावल 🍚 और दाल\nबुधवार: फल\nगुरुवार: रोटी"
+    }
+  },
+  {
+    "id": "delete-line",
+    "app": "com.apple.TextEdit",
+    "text": "1 Open the lid\n2 Pour the water\n3 Close the lid\n4 Press start",
+    "instruction": "Delete the third line of this document, the whole line.",
+    "final": {
+      "text": "1 Open the lid\n2 Pour the water\n4 Press start"
+    }
+  },
+  {
+    "id": "two-places",
+    "app": "com.apple.TextEdit",
+    "text": "1 Open the lid\n2 Pour the water\n3 Close the lid\n4 Press start",
+    "instruction": "In this document write \" slowly\" at the end of line 2 and \" twice\" at the end of line 4.",
+    "final": {
+      "text": "1 Open the lid\n2 Pour the water slowly\n3 Close the lid\n4 Press start twice"
+    }
+  },
+  {
+    "id": "poem-last-word",
+    "page": "editor",
+    "instruction": "In this poem change the very last word, down, to around.",
+    "final": {
+      "text": "The river keeps its own slow time\nand carries leaves to town\n\nThe bridge remembers every step\nthat ever wandered around"
+    }
+  },
+  {
+    "id": "note-top",
+    "page": "note",
+    "instruction": "In this shared note add a first line \"Thursday 10 am\" above Agenda, and add \"Lunch\" as the last line.",
+    "final": {
+      "text": "Thursday 10 am\nAgenda\nBudget for spring\nHiring\nAny other business\nLunch"
+    }
+  }
+]

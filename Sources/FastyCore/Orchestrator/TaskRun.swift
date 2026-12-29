@@ -153,10 +153,18 @@ final class TaskRun: @unchecked Sendable {
     /// place with no element that can be pressed (the script draws).
     var commandGrantAt: MonoInstant?
     var commandPostedAt: MonoInstant?
+    /// When the post had returned.
+    var commandActedAt: MonoInstant?
     var commandPosted = false
     /// How the window the command acts in was arranged right before the command posted.
     var arrangedBefore: WindowArrangement?
     var commandDrew = false
+    /// The cursor as last seen, once a key that was to move it left it where it was: a step that changes
+    /// the text there is not taken on the strength of that key, nor of those after it. Only within the script (`look`): a later one was
+    /// written knowing it.
+    var cursorHeld: (look: ObservationID, pid: pid_t, key: KeyChord, cursor: TextCursor)?
+    /// Its last script acted and ended to look; the next step says what the look was for.
+    var stopped: StopToLook?
     /// When it last posted an action.
     var lastActionAt: MonoInstant?
     /// When it last wrote something for the stage.

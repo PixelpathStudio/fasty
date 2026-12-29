@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Poem editor</title><style>body{font:16px system-ui;margin:28px;max-width:760px}button,input,select{font:inherit;padding:5px 10px;margin:3px}fieldset{border:0;padding:0}[hidden]{display:none}td,th{text-align:left;padding:4px 14px 4px 0}</style><body>
+<script>
+// What the page holds, told to the bench after every change, and the name of each control pressed.
+const tell = o => fetch('/event?e=' + encodeURIComponent(JSON.stringify(o)))
+const $ = id => document.getElementById(id)
+let state = {}
+const set = o => { Object.assign(state, o); tell({ event: 'state', ...state }) }
+addEventListener('click', e => { const b = e.target.closest('button,summary,[role=tab],a'); if (b) tell({ event: 'press', name: (b.getAttribute('aria-label') || b.textContent).trim() }) }, true)
+</script>
+<h1>Poem editor</h1><p><label>Poem<br><textarea id="t" rows="4" cols="60">The river keeps its own slow time
+and carries leaves to town
+
+The bridge remembers every step
+that ever wandered down</textarea></label></p>
+<script>$('t').oninput=()=>set({text:$('t').value})</script>
+<script>set({})</script></body></html>

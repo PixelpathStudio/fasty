@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Book shelf</title><style>body{font:16px system-ui;margin:28px;max-width:760px}button,input,select{font:inherit;padding:5px 10px;margin:3px}fieldset{border:0;padding:0}[hidden]{display:none}td,th{text-align:left;padding:4px 14px 4px 0}</style><body>
+<script>
+// What the page holds, told to the bench after every change, and the name of each control pressed.
+const tell = o => fetch('/event?e=' + encodeURIComponent(JSON.stringify(o)))
+const $ = id => document.getElementById(id)
+let state = {}
+const set = o => { Object.assign(state, o); tell({ event: 'state', ...state }) }
+addEventListener('click', e => { const b = e.target.closest('button,summary,[role=tab],a'); if (b) tell({ event: 'press', name: (b.getAttribute('aria-label') || b.textContent).trim() }) }, true)
+</script>
+<h1>Book shelf</h1><p><label>Section <select id="sec"><option>All<option>History<option>Nature<option>Travel</select></label> <label>Sort by <select id="by"><option>Title<option>Price</select></label></p><table><tbody id="t"></tbody></table><div id="d" hidden><h2 id="dt"></h2><p id="dp"></p></div>
+<script>
+const all=[['The Salt Road','History',24],['Harbour Lights','Travel',9],['A Short Peace','History',12],['Moss and Stone','Nature',7],['Letters from Ghent','History',18],['Night Trains','Travel',15],['River Birds','Nature',21]]
+function draw(){const s=$('sec').value,k=$('by').value;const rows=all.filter(b=>s==='All'||b[1]===s).sort((a,b)=>k==='Price'?a[2]-b[2]:a[0].localeCompare(b[0]));$('t').innerHTML='<tr><th>Title<th>Section<th>Price<th></tr>'+rows.map(b=>`<tr><td>${b[0]}<td>${b[1]}<td>${b[2]} euros<td><button aria-label="Details of ${b[0]}">Details</button></tr>`).join('');$('t').querySelectorAll('button').forEach((x,i)=>x.onclick=()=>{$('d').hidden=false;$('dt').textContent=rows[i][0];$('dp').textContent=rows[i][2]+' euros, '+rows[i][1];set({open:rows[i][0]})});set({section:s,sort:k})}
+$('sec').onchange=$('by').onchange=()=>setTimeout(draw,150);draw()
+</script>
+<script>set({})</script></body></html>

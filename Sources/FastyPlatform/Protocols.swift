@@ -115,6 +115,9 @@ public protocol AXSource: Sendable {
     func element(at point: CGPoint) async -> ElementSummary?
     /// The focused element of an app.
     func focusedElement(pid: pid_t) async -> ElementSummary?
+    /// Where the cursor is in the text that has the focus in an app. Nil when no text has it, when
+    /// it is a password, or when the app does not say.
+    func textCursor(pid: pid_t) async -> TextCursor?
     /// Ids are stable within an epoch; this starts a new id space.
     func resetIdentifiers() async
     /// The readable text of the web page in one of an app's windows: its headings and paragraphs

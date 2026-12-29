@@ -879,17 +879,23 @@ extension Session {
     /// through screenshots whose window another covers comes forward first: a screenshot of a
     /// covered window shows the window over it (21 Dec bench: a canvas behind the terminal).
     func observe(_ run: TaskRun, scope: LookScope, preferDiff: Bool) async -> Observation {
+        let began = MonoInstant.now
         await placeTaskWindows(run)
         await noteScreenApps(run)
         await noteFront()
+        let placed = MonoInstant.now
         // A page that is still arriving is waited for, so the look is of the loaded page
         // (SECOND_RUN_PLAN A2).
         await settlePage(run, what: "look")
         await recordSignalFaults()
         await recordUnendedWaits()
+        let arrived = MonoInstant.now
         let built = await run.builder.build(scope: scope, preferDiff: preferDiff)
-        let obs = await foregroundIfSeenByPixels(run, built, scope: scope)
+        var obs = await foregroundIfSeenByPixels(run, built, scope: scope)
         await noteLook(run, obs)
+        obs.partsMs["place"] = seconds(from: began, to: placed) * 1000
+        obs.partsMs["page"] = seconds(from: placed, to: arrived) * 1000
+        obs.partsMs["whole"] = seconds(from: began, to: .now) * 1000
         return obs
     }
 

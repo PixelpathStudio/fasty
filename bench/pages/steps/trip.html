@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Trip request</title><style>body{font:16px system-ui;margin:28px;max-width:760px}button,input,select{font:inherit;padding:5px 10px;margin:3px}fieldset{border:0;padding:0}[hidden]{display:none}td,th{text-align:left;padding:4px 14px 4px 0}</style><body>
+<script>
+// What the page holds, told to the bench after every change, and the name of each control pressed.
+const tell = o => fetch('/event?e=' + encodeURIComponent(JSON.stringify(o)))
+const $ = id => document.getElementById(id)
+let state = {}
+const set = o => { Object.assign(state, o); tell({ event: 'state', ...state }) }
+addEventListener('click', e => { const b = e.target.closest('button,summary,[role=tab],a'); if (b) tell({ event: 'press', name: (b.getAttribute('aria-label') || b.textContent).trim() }) }, true)
+</script>
+<h1>Trip request</h1><p id="n">Step 1 of 3</p>
+<fieldset id="s1"><p><label>Name <input id="name"></label></p><p><label>City <input id="city"></label></p><button onclick="go(2)">Next</button></fieldset>
+<fieldset id="s2" hidden><p><label>Travellers <select id="many"><option>1<option>2<option>3<option>4</select></label></p><p><label>Seat <select id="seat"><option>Any<option>Aisle<option>Window</select></label></p><button onclick="go(1)">Back</button><button onclick="go(3)">Next</button></fieldset>
+<fieldset id="s3" hidden><h2>Review</h2><p id="r"></p><button onclick="go(2)">Back</button><button onclick="set({sent:true})">Send request</button></fieldset>
+<script>
+function go(n){setTimeout(()=>{for(const i of [1,2,3])$('s'+i).hidden=i!==n;$('n').textContent='Step '+n+' of 3';$('r').textContent=[name_(),$('city').value,$('many').value,$('seat').value].join(', ');set({step:n,name:name_(),city:$('city').value,travellers:$('many').value,seat:$('seat').value})},250)}
+const name_=()=>$('name').value
+</script>
+<script>set({})</script></body></html>

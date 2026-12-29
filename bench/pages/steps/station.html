@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Station finder</title><style>body{font:16px system-ui;margin:28px;max-width:760px}button,input,select{font:inherit;padding:5px 10px;margin:3px}fieldset{border:0;padding:0}[hidden]{display:none}td,th{text-align:left;padding:4px 14px 4px 0}</style><body>
+<script>
+// What the page holds, told to the bench after every change, and the name of each control pressed.
+const tell = o => fetch('/event?e=' + encodeURIComponent(JSON.stringify(o)))
+const $ = id => document.getElementById(id)
+let state = {}
+const set = o => { Object.assign(state, o); tell({ event: 'state', ...state }) }
+addEventListener('click', e => { const b = e.target.closest('button,summary,[role=tab],a'); if (b) tell({ event: 'press', name: (b.getAttribute('aria-label') || b.textContent).trim() }) }, true)
+</script>
+<h1>Station finder</h1><p><label>Station <input id="i" role="combobox" autocomplete="off"></label></p><ul id="u" role="listbox"></ul>
+<script>
+const all=['Northgate','North Quay','Northfield Park','Southgate'];let r=[],k=-1
+function draw(){$('u').innerHTML=r.map((x,i)=>`<li role="option" aria-selected="${i===k}" style="${i===k?'font-weight:bold':''}">${x}</li>`).join('')}
+$('i').oninput=()=>{const v=$('i').value.toLowerCase();r=v?all.filter(x=>x.toLowerCase().startsWith(v)):[];k=-1;draw()}
+$('i').onkeydown=e=>{if(e.key==='ArrowDown'){k=Math.min(r.length-1,k+1);draw();set({marked:r[k]||''});e.preventDefault()}else if(e.key==='ArrowUp'){k=Math.max(0,k-1);draw();set({marked:r[k]||''});e.preventDefault()}else if(e.key==='Enter'&&k>=0){$('i').value=r[k];set({station:r[k]});r=[];draw()}}
+</script>
+<script>set({})</script></body></html>

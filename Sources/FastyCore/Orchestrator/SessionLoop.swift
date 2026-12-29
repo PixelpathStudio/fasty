@@ -80,7 +80,7 @@ extension Session {
                 if Task.isCancelled { return }
                 if run.interrupt != nil { continue }
                 let obs = await observe(run, scope: .normal, preferDiff: false)
-                await traceObservation(obs)
+                await traceObservation(obs, run)
                 noteObserved(run, obs)
                 run.pending += synthetic(obs, preface: "harness: a macOS dialog only the user can answer was in front; the harness waited, and it is gone now. How they answered is not known. This is the screen now: go on with the task.")
                 continue
@@ -89,10 +89,11 @@ extension Session {
             let entries = run.pending
             run.turnsInTask += 1
             countCallBeforeFirstAction(run)
-            await trace("turn.request", [
+            let asked: [String: JSONValue] = [
                 "lane": "act", "entries": .array(entries.map { .string(Self.kind($0)) }),
                 "images": .number(Double(entries.reduce(0) { $0 + $1.imageCount })),
-            ])
+            ]
+            await trace("turn.request", .object(asked.merging(correlation(run.id)) { a, _ in a }))
             let turn: ModelTurn
             let requestState = signposter.begin("turn")
             do {
@@ -210,8 +211,10 @@ extension Session {
         var scope = LookScope.normal
         if case .look(let s)? = batch.terminal { scope = s }
         let amended = !run.pendingAmendments.isEmpty
+        let planned = await run.builder.last
         let obs = await observe(run, scope: scope, preferDiff: scope == .normal || amended)
-        await traceObservation(obs)
+        await traceObservation(obs, run)
+        run.stopped = amended ? nil : StopToLook(results: batch.results, terminal: batch.terminal, planned: planned, shown: obs)
         noteObserved(run, obs)
         let outcomes = Self.renderResults(batch.results)
         // What the harness adds to the outcomes: it stays in the conversation with them, while
@@ -347,7 +350,7 @@ extension Session {
             }
             lastLock = nil
             let obs = await observe(run, scope: .normal, preferDiff: false)
-            await traceObservation(obs)
+            await traceObservation(obs, run)
             run.pending += synthetic(obs, preface: await unaskedPreface(run, obs))
             return true
 
@@ -823,6 +826,16 @@ extension Session {
                 let posted = run.commandPostedAt
                 record["effectAt"] = stamp(run.lastSettledAt.flatMap { s in posted.flatMap { s >= $0 ? s : nil } })
                 await trace("command", .object(record))
+                if let stop = run.stopped, let need = stop.need(of: verb) {
+                    run.stopped = nil
+                    var use = run.runningID.map(correlation) ?? [:]
+                    use["after"] = .string(stop.after)
+                    use["next"] = .string(verb.name)
+                    use["need"] = .string(need.rawValue)
+                    use["avoidable"] = .bool(need.avoidable)
+                    use["ms"] = .number((seconds(from: stop.from, to: result.startedAt) * 1000).rounded())
+                    await trace("look.use", .object(use))
+                }
                 if verb.endsBatch {
                     c.batch.terminal = verb
                     c.executing = false
@@ -914,7 +927,7 @@ extension Session {
         pending.append(.syntheticObservation(callID: "fasty_record_\(synthCounter)", text: text, images: []))
         pending.append(contentsOf: run.pending.filter(\.isUser))
         let obs = await observe(run, scope: .normal, preferDiff: false)
-        await traceObservation(obs)
+        await traceObservation(obs, run)
         pending += synthetic(obs, preface: await unaskedPreface(run, obs))
         run.pending = pending
         run.chain.contextTokens = 0

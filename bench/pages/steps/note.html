@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Shared note</title><style>body{font:16px system-ui;margin:28px;max-width:760px}button,input,select{font:inherit;padding:5px 10px;margin:3px}fieldset{border:0;padding:0}[hidden]{display:none}td,th{text-align:left;padding:4px 14px 4px 0}</style><body>
+<script>
+// What the page holds, told to the bench after every change, and the name of each control pressed.
+const tell = o => fetch('/event?e=' + encodeURIComponent(JSON.stringify(o)))
+const $ = id => document.getElementById(id)
+let state = {}
+const set = o => { Object.assign(state, o); tell({ event: 'state', ...state }) }
+addEventListener('click', e => { const b = e.target.closest('button,summary,[role=tab],a'); if (b) tell({ event: 'press', name: (b.getAttribute('aria-label') || b.textContent).trim() }) }, true)
+</script>
+<h1>Shared note</h1><div id="t" role="textbox" aria-multiline="true" aria-label="Note" contenteditable="plaintext-only" style="white-space:pre-wrap;border:1px solid #999;padding:10px">Agenda
+Budget for spring
+Hiring
+Any other business</div>
+<script>$('t').oninput=()=>set({text:$('t').innerText.replace(/\n$/,'')})</script>
+<script>set({})</script></body></html>

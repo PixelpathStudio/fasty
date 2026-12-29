@@ -760,6 +760,36 @@ public final class AXReader: AXSource, @unchecked Sendable {
         return summary(of: e, raw: r, pid: pid, depth: 0, defaultButton: nil)
     }
 
+    public func textCursor(pid: pid_t) async -> TextCursor? {
+        guard let f = await focusedElement(pid: pid), ["AXTextField", "AXTextArea", "AXSearchField", "AXComboBox"].contains(f.role), !f.isSecure,
+              let (e, _) = axElement(for: f.id),
+              let v = Self.attr(e, kAXSelectedTextRangeAttribute), CFGetTypeID(v) == AXValueGetTypeID() else { return nil }
+        var r = CFRange()
+        guard AXValueGetValue(v as! AXValue, .cfRange, &r), r.location >= 0, r.length >= 0 else { return nil }
+        let lines = f.role == "AXTextArea"
+        // A long text is not fetched for the few characters around its cursor.
+        if let n = Self.attr(e, kAXNumberOfCharactersAttribute) as? Int, r.location + r.length <= n {
+            let start = max(0, r.location - TextCursor.reach), end = r.location + r.length
+            let before = Self.text(CFRange(location: start, length: r.location - start), in: e)
+            let after = Self.text(CFRange(location: end, length: min(TextCursor.reach, n - end)), in: e)
+            if let before, let after {
+                return TextCursor(element: f.id, hasLines: lines, at: r.location, selected: r.length, length: n, before: before, after: after)
+            }
+        }
+        // `f.value` may be cut short: the text itself.
+        guard let text = Self.string(Self.attr(e, kAXValueAttribute)), r.location + r.length <= (text as NSString).length else { return nil }
+        return TextCursor(element: f.id, hasLines: lines, at: r.location, selected: r.length, in: text)
+    }
+
+    private static func text(_ range: CFRange, in e: AXUIElement) -> String? {
+        if range.length == 0 { return "" }
+        var r = range
+        guard let arg = AXValueCreate(.cfRange, &r) else { return nil }
+        var out: CFTypeRef?
+        guard AXUIElementCopyParameterizedAttributeValue(e, kAXStringForRangeParameterizedAttribute as CFString, arg, &out) == .success else { return nil }
+        return out as? String
+    }
+
     // MARK: Observers
 
     static let notifications: [(String, AXEventKind)] = [

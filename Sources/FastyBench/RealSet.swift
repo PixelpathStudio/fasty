@@ -301,6 +301,12 @@ enum Desk {
         }
     }
 
+    /// Every ordinary window of a process, a small one (a calculator) too.
+    static func smallWindows(of pid: pid_t) -> [CGWindowID] {
+        let list = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]) ?? []
+        return list.compactMap { ($0[kCGWindowOwnerPID as String] as? pid_t) == pid && ($0[kCGWindowLayer as String] as? Int) == 0 ? $0[kCGWindowNumber as String] as? CGWindowID : nil }
+    }
+
     enum Opening {
         case opened(OpenedDesk)
         case notRun(String)
@@ -553,11 +559,11 @@ enum RealSetRun {
 
     /// The same checks as the real run (`RealRun.preflight`), and that nobody has used the Mac
     /// for two minutes: it starts only on a Mac that is left alone.
-    static func preflight(readKey: Bool) -> Bool {
+    static func preflight(readKey: Bool, idleNeeded: Double = RealSet.idleNeeded) -> Bool {
         let idle = idleSeconds()
-        let rested = idle >= RealSet.idleNeeded
+        let rested = idle >= idleNeeded
         print((rested ? "ok    " : "STOP  ") + (rested ? "nobody has used the Mac for \(Int(idle)) s"
-                                                 : "the Mac was used \(Int(idle)) s ago: it must be left alone for \(Int(RealSet.idleNeeded)) s"))
+                                                 : "the Mac was used \(Int(idle)) s ago: it must be left alone for \(Int(idleNeeded)) s"))
         return RealRun.preflight(readKey: readKey) && rested
     }
 
@@ -694,10 +700,10 @@ enum RealSetRun {
     /// Before a case with nobody there: the Mac must have been left alone for as long as at the
     /// start of the run. Someone who uses it comes first: the run waits, `patience` at most.
     /// Why it cannot start; nil: it may.
-    static func leftAlone(_ p: Platform, patience: Double = 600) async -> String? {
+    static func leftAlone(_ p: Platform, idleNeeded: Double = RealSet.idleNeeded, patience: Double = 600) async -> String? {
         let from = MonoInstant.now
         var told = false
-        while let last = await p.arbiter.lastPhysicalInput(), seconds(from: last, to: .now) < RealSet.idleNeeded {
+        while let last = await p.arbiter.lastPhysicalInput(), seconds(from: last, to: .now) < idleNeeded {
             if !told { print("  the Mac is being used: waiting until it is left alone") }
             told = true
             if seconds(from: from, to: .now) > patience { return "the Mac is being used" }

@@ -1,0 +1,160 @@
+[
+  {
+    "id": "trip-form",
+    "page": "trip",
+    "instruction": "Fill in this trip request: the name is Ada Lovelace, the city is Lisbon, two travellers, window seat. Go on to the review and stop there; don't send it.",
+    "final": {
+      "step": 3,
+      "name": "Ada Lovelace",
+      "city": "Lisbon",
+      "travellers": "2",
+      "seat": "Window"
+    },
+    "absent": [
+      "sent"
+    ],
+    "may": [
+      "Next",
+      "Back"
+    ]
+  },
+  {
+    "id": "cheapest-book",
+    "page": "books",
+    "instruction": "On this book shelf show only the History section, sort it by price, and open the details of the cheapest one.",
+    "final": {
+      "section": "History",
+      "sort": "Price",
+      "open": "A Short Peace"
+    },
+    "may": [
+      "Details of A Short Peace"
+    ]
+  },
+  {
+    "id": "shopping-list",
+    "page": "list",
+    "instruction": "Add milk, bread and tea to this shopping list, in that order, then tick bread.",
+    "final": {
+      "items": "milk, bread, tea",
+      "ticked": "bread"
+    },
+    "may": [
+      "Add"
+    ]
+  },
+  {
+    "id": "reader-settings",
+    "page": "settings",
+    "instruction": "In these reader settings turn on Large text on the Display tab, then set the volume to Low on the Sound tab.",
+    "final": {
+      "large": true,
+      "dim": false,
+      "tips": false,
+      "volume": "Low"
+    },
+    "may": [
+      "General",
+      "Display",
+      "Sound"
+    ]
+  },
+  {
+    "id": "return-days",
+    "page": "help",
+    "instruction": "How many days do I have to return something? Open the answer on this help page and tell me.",
+    "final": {
+      "Can I return something?": true
+    },
+    "answers": [
+      "45"
+    ],
+    "may": [
+      "Can I return something?"
+    ]
+  },
+  {
+    "id": "find-extension",
+    "page": "people",
+    "instruction": "Search this staff directory for Meyer, open the one who works in the garden and tell me the extension.",
+    "final": {
+      "search": "meyer",
+      "open": "Carla Meyer"
+    },
+    "answers": [
+      "3058"
+    ],
+    "may": [
+      "Open Carla Meyer"
+    ]
+  },
+  {
+    "id": "table-booking",
+    "page": "table",
+    "instruction": "Fill in this booking for 9 March 2027 at half past seven in the evening, four guests, outside. Don't book it yet.",
+    "final": {
+      "day": "2027-03-09",
+      "guests": "4",
+      "time": "19:30",
+      "outside": true
+    },
+    "absent": [
+      "booked"
+    ],
+    "may": []
+  },
+  {
+    "id": "fruit-basket",
+    "page": "basket",
+    "instruction": "Put three apples and two pears in this fruit basket. Don't order.",
+    "final": {
+      "Apples": 3,
+      "Pears": 2,
+      "Plums": 0
+    },
+    "absent": [
+      "ordered"
+    ],
+    "may": [
+      "More apples",
+      "Fewer apples",
+      "More pears",
+      "Fewer pears"
+    ]
+  },
+  {
+    "id": "write-lines",
+    "app": "com.apple.TextEdit",
+    "text": "",
+    "instruction": "Write three lines in this empty document: Bring the tent, Fill the bottles, Lock the door.",
+    "final": {
+      "text": "Bring the tent\nFill the bottles\nLock the door"
+    }
+  },
+  {
+    "id": "top-and-end",
+    "app": "com.apple.TextEdit",
+    "text": "Notes for the week\nMonday: call the printer\nTuesday: water the plants\nMonday evening: choir\nFriday: send the parcel",
+    "instruction": "In this document put the line \"Week 12\" at the very top and the line \"Sunday: rest\" at the very end.",
+    "final": {
+      "text": "Week 12\nNotes for the week\nMonday: call the printer\nTuesday: water the plants\nMonday evening: choir\nFriday: send the parcel\nSunday: rest"
+    }
+  },
+  {
+    "id": "insert-line",
+    "app": "com.apple.TextEdit",
+    "text": "Notes for the week\nMonday: call the printer\nTuesday: water the plants\nMonday evening: choir\nFriday: send the parcel",
+    "instruction": "In this document add the line \"Wednesday: buy paper\" right after the Tuesday line.",
+    "final": {
+      "text": "Notes for the week\nMonday: call the printer\nTuesday: water the plants\nWednesday: buy paper\nMonday evening: choir\nFriday: send the parcel"
+    }
+  },
+  {
+    "id": "sum",
+    "app": "com.apple.calculator",
+    "instruction": "Work out 48 times 17 on this calculator, then add 25 to the result.",
+    "final": {
+      "display": "841"
+    }
+  }
+]

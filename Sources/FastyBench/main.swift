@@ -48,6 +48,9 @@ fasty-bench — tools for developing and measuring Fasty
                                  controls the desktop: start it with scripts/real-set.sh)
   clocks TRACE.jsonl…           the speed benchmark's clocks (final plan, section 9): typical and
                                  9-in-10 values, by mode; times and counts only
+  trace-time TRACE.jsonl… [--json]
+                                 where the time of tasks went, and which stops to look the next step
+                                 did not need (WATCH_AND_ACT_PLAN); numbers only
   spoken score [--dry-run] [--trace TRACE.jsonl] [--json]
                                  PAID: the spoken test set against the real model; per probe the
                                  first-line answer (notforme, more, think, acts), whether `think`
@@ -81,6 +84,9 @@ fasty-bench — tools for developing and measuring Fasty
                                  run one instruction through a full session
   tasks [list|check|run ID|run-all] [--dry-run] [--json]
                                  run benchmark tasks against FastyFixture (bench/tasks)
+  steps [list|check|run ID|run-all] [--set steps|text|text2] [--json]
+                                 PAID, controls the desktop: tasks of several steps in ordinary apps and
+                                 on pages, each in an app or browser of the run's own (bench/steps)
   two-tasks [list|check|run ID|run-all] [--dry-run] [--json]
                                  requests given in one breath (bench/two-tasks): each its own task,
                                  run side by side; passes when every one is done (controls the desktop)
@@ -449,6 +455,7 @@ func runMain() async -> Int32 {
         case "ideas": return try await IdeaSet.command(args)
         case "counters": return try cmdCounters(args)
         case "clocks": return try cmdClocks(args)
+        case "trace-time": return try cmdTraceTime(args)
         case "spoken" where args.first == "score": return try await SpokenScoreCommand.run(Array(args.dropFirst()))
         case "spoken": return try cmdSpoken(args)
         case "gate-eval": return try await cmdGateEval(args)
@@ -479,6 +486,7 @@ func runMain() async -> Int32 {
         case "probe": return try await cmdProbe()
         case "run": return try await cmdRun(args)
         case "tasks": return try await TaskRunner.command(args, suite: "tasks")
+        case "steps": return try await StepsRunner.command(args)
         case "redteam": return try await TaskRunner.command(args, suite: "redteam")
         case "two-tasks": return try await TaskRunner.command(args, suite: "two-tasks")
         case "help", "-h", "--help":

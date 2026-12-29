@@ -524,7 +524,7 @@ extension Session {
         let preface = await unaskedPreface(run, obs)
         noteObserved(run, obs)
         run.pending += synthetic(obs, preface: preface)
-        await traceObservation(obs)
+        await traceObservation(obs, run)
     }
 
     /// A task's first look, owed until an observation carries it: its record, what was already

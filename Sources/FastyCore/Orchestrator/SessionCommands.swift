@@ -278,6 +278,34 @@ extension Session {
         return obs.surfaces.first { s in !points.isEmpty && points.allSatisfy(s.contains) }
     }
 
+    /// Writes down what changed in the second after a step that was called `no effect`, or until
+    /// the task's next step: whether the step had worked after all, and where that showed
+    /// (WATCH_AND_ACT_PLAN step 1). It changes nothing the task does.
+    func watchAftermath(_ run: TaskRun, verb: Verb, posted: MonoInstant, element: ElementSummary?, control: CGRect?, area: CGRect?, pid: pid_t?) {
+        let acted = run.commandActedAt ?? posted, settled = MonoInstant.now
+        var record = correlation(run.id)
+        record["verb"] = .string(verb.name)
+        record["target"] = .string({ if case .element? = verb.primaryTarget { "element" } else { "point" } }())
+        record["actedMs"] = .number((seconds(from: posted, to: acted) * 1000).rounded())
+        record["settledMs"] = .number((seconds(from: posted, to: settled) * 1000).rounded())
+        Task { [record] in
+            var record = record
+            while run.lastActionAt == posted, seconds(from: settled, to: .now) < 1 { try? await Task.sleep(for: .milliseconds(20)) }
+            let until = run.lastActionAt.flatMap { $0 > posted ? $0 : nil } ?? .now
+            let a = await deps.settle.aftermath(since: posted, until: until, control: control, area: area, pid: pid)
+            for (k, v) in [("control", a.control), ("near", a.near), ("window", a.window), ("outside", a.outside), ("event", a.event)] {
+                record[k] = v.map { .number($0) } ?? .null
+            }
+            record["eventKind"] = a.eventKind.map { .string($0) } ?? .null
+            // Read only while nothing else was done: later it would be another step's.
+            if until > settled, run.lastActionAt == posted, let was = element, let now = await deps.ax.resolve(was.id) {
+                record["state"] = .string(now.value != was.value ? "value" : now.focused != was.focused ? "focus" : now.label != was.label ? "label" : "same")
+            }
+            record["watchedMs"] = .number((seconds(from: posted, to: until) * 1000).rounded())
+            await trace("no.effect", .object(record))
+        }
+    }
+
     /// Outcomes after which later strokes may still run: the stroke did nothing or was not
     /// drawn. A stop, a refusal, a stale look or another window on top end the script.
     static func strokeMayBeFollowed(_ o: Outcome) -> Bool {
@@ -1138,6 +1166,9 @@ extension Session {
         var focusedBefore: ElementSummary?
         if case .type = action, let pid = actingPID { focusedBefore = await deps.ax.focusedElement(pid: pid) }
         if case .key = action, focused == nil, let pid = actingPID { focused = await deps.ax.focusedElement(pid: pid) }
+        if let pid = actingPID, let why = await heldCursor(run, before: cmd.verb, look: obs.id, pid: pid) { return result(.failed("not done: the cursor is not where the keys before were to put it"), why) }
+        let cursorKeys = Self.cursorKeys(cmd.verb)
+        let cursorBefore = cursorKeys == nil ? nil : await cursor(of: actingPID)
         // The last moment before input: nothing from a stopped or changed task is posted.
         if run.interrupt != nil { return result(.cancelledByUser) }
         if run.corrected, !run.puttingBack { return result(.skipped("skipped: the user corrected the task")) }
@@ -1317,11 +1348,16 @@ extension Session {
                 run.usesPointer = Self.usesPointer(step)
                 outcome = await InputPermit.$bound.withValue(bound) { await performWithDeadline(run, step, on: input, refusingInputAfter: .now) }
             }
+        } else if let cursorKeys, let cursorBefore, let pid = actingPID {
+            outcome = await InputPermit.$bound.withValue(bound) {
+                await moveCursor(run, cursorKeys, from: cursorBefore, look: obs.id, pid: pid) { await self.performWithDeadline(run, .key($0), on: input, refusingInputAfter: idleAt) }
+            }
         } else {
             let step = action, since = Self.postsInput(action) ? idleAt : nil
             outcome = await InputPermit.$bound.withValue(bound) { await performWithDeadline(run, step, on: input, refusingInputAfter: since) }
         }
         run.usesPointer = false
+        run.commandActedAt = .now
         signposter.end("action", actState)
         // Where Fasty pressed is its own from here on: what it drew there may go on changing.
         let pressed = cmd.verb.pointerPoints.map(obs.space.toGlobal)
@@ -1576,6 +1612,7 @@ extension Session {
             var r = result(.ok, note)
             if settled.settled, !semantic, !settled.sawChange, Self.expectsVisibleEffect(cmd.verb) {
                 r.outcome = .noEffect
+                watchAftermath(run, verb: cmd.verb, posted: posted, element: element ?? elementAtPoint, control: near, area: settleArea, pid: settlePID)
                 if let b = obs.targetBundleID {
                     deps.hints.update(b) { h in h.settleQuietMs = min(quiet + 40, 400) }
                 }
@@ -1598,6 +1635,10 @@ extension Session {
                 } else if !probe.isEmpty {
                     axConfirmed = true
                 }
+            }
+            if r.outcome.isOK, !sensitiveText, let pid = actingPID,
+               let said = await cursorNote(run, cmd.verb, moved: cursorBefore != nil, pid: pid) {
+                r.detail = (r.detail.map { $0 + "; " } ?? "") + said
             }
             if let said = await listOrDateNote(run, cmd.verb, element ?? elementAtPoint, pid: actingPID) {
                 r.detail = (r.detail.map { $0 + "; " } ?? "") + said

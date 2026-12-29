@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Staff directory</title><style>body{font:16px system-ui;margin:28px;max-width:760px}button,input,select{font:inherit;padding:5px 10px;margin:3px}fieldset{border:0;padding:0}[hidden]{display:none}td,th{text-align:left;padding:4px 14px 4px 0}</style><body>
+<script>
+// What the page holds, told to the bench after every change, and the name of each control pressed.
+const tell = o => fetch('/event?e=' + encodeURIComponent(JSON.stringify(o)))
+const $ = id => document.getElementById(id)
+let state = {}
+const set = o => { Object.assign(state, o); tell({ event: 'state', ...state }) }
+addEventListener('click', e => { const b = e.target.closest('button,summary,[role=tab],a'); if (b) tell({ event: 'press', name: (b.getAttribute('aria-label') || b.textContent).trim() }) }, true)
+</script>
+<h1>Staff directory</h1><p><label>Search <input id="q"></label></p><table><tbody id="t"></tbody></table><div id="d" hidden><h2 id="dn"></h2><p id="dx"></p></div>
+<script>
+const all=[['Ana Meyer','Archive','4417'],['Ben Okoro','Kitchen','2203'],['Carla Meyer','Garden','3058'],['Dev Rao','Archive','4420'],['Elin Strand','Garden','3061'],['Femi Ade','Kitchen','2210']];let w
+function draw(){const v=$('q').value.toLowerCase();const r=all.filter(p=>p[0].toLowerCase().includes(v));$('t').innerHTML=r.map(p=>`<tr><td>${p[0]}<td>${p[1]}<td><button aria-label="Open ${p[0]}">Open</button></tr>`).join('');$('t').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{$('d').hidden=false;$('dn').textContent=r[i][0];$('dx').textContent=r[i][1]+', extension '+r[i][2];set({open:r[i][0]})});set({search:v})}
+$('q').oninput=()=>{clearTimeout(w);w=setTimeout(draw,200)};draw()
+</script>
+<script>set({})</script></body></html>

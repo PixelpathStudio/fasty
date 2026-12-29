@@ -42,6 +42,16 @@ func cmdClocks(_ args: [String]) throws -> Int32 {
     return 0
 }
 
+/// `trace-time`: where the time of the tasks in these traces went, and the stops to look that the
+/// next step did not need.
+func cmdTraceTime(_ args: [String]) throws -> Int32 {
+    let files = args.filter { !$0.hasPrefix("--") }
+    guard !files.isEmpty else { throw BenchError.usage("trace-time TRACE.jsonl [TRACE.jsonl…] [--json]") }
+    let time = TraceTime.compute(try files.map { try TraceReader.read(URL(fileURLWithPath: $0)) })
+    print(flag(args, "--json") ? time.json.canonicalString() : time.render())
+    return 0
+}
+
 /// `spoken list` prints the spoken test set (SMART_DESIGN_PLAN step 0): what to say and what
 /// "done" means for each case. `spoken report TRACE.jsonl [--cases id,id…]` prints, per case, the
 /// time to the first action, refused and failed commands, the share of command time in waits and

@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Fruit basket</title><style>body{font:16px system-ui;margin:28px;max-width:760px}button,input,select{font:inherit;padding:5px 10px;margin:3px}fieldset{border:0;padding:0}[hidden]{display:none}td,th{text-align:left;padding:4px 14px 4px 0}</style><body>
+<script>
+// What the page holds, told to the bench after every change, and the name of each control pressed.
+const tell = o => fetch('/event?e=' + encodeURIComponent(JSON.stringify(o)))
+const $ = id => document.getElementById(id)
+let state = {}
+const set = o => { Object.assign(state, o); tell({ event: 'state', ...state }) }
+addEventListener('click', e => { const b = e.target.closest('button,summary,[role=tab],a'); if (b) tell({ event: 'press', name: (b.getAttribute('aria-label') || b.textContent).trim() }) }, true)
+</script>
+<h1>Fruit basket</h1><table><tbody id="t"></tbody></table><button onclick="set({ordered:true})">Order</button>
+<script>
+const n={Apples:0,Pears:0,Plums:0};$('t').innerHTML=Object.keys(n).map(k=>`<tr><td>${k}<td><button aria-label="Fewer ${k.toLowerCase()}">−</button><span id="${k}">0</span><button aria-label="More ${k.toLowerCase()}">+</button></tr>`).join('')
+$('t').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{const k=Object.keys(n)[i>>1];n[k]=Math.max(0,n[k]+(i%2?1:-1));$(k).textContent=n[k];set({...n})})
+</script>
+<script>set({})</script></body></html>

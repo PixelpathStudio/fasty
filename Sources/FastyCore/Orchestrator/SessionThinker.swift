@@ -1233,7 +1233,7 @@ extension Session {
             let opened = (tasks[run.id]?.openItems ?? []).filter { !openBefore.contains($0.number) }
             if !opened.isEmpty {
                 let obs = await observe(run, scope: .normal, preferDiff: false)
-                await traceObservation(obs)
+                await traceObservation(obs, run)
                 noteObserved(run, obs)
                 run.log.event("done held: \(opened.count) row(s) of the plan came after it")
                 return .more(["- rows of the plan came after your `done` (the list below). `tick` each one whose work you have already done, do the others, then `done` again."], obs)
@@ -1245,7 +1245,7 @@ extension Session {
         let openBefore = Set((tasks[run.id]?.openItems ?? []).map(\.number)).subtracting(th.untold)
         await run.builder.requestPicture()
         let obs = await observe(run, scope: .normal, preferDiff: false)
-        await traceObservation(obs)
+        await traceObservation(obs, run)
         noteObserved(run, obs)
         // A judgement of one section that is still on its way is of an earlier look, and the
         // check reads the final picture with every section in it: the owner does not wait
@@ -1464,7 +1464,7 @@ extension Session {
         await traced(verdict, ms)
         run.checkFound = (verdict == "not_met", missing, run.actedSteps)
         let obs = await observe(run, scope: .normal, preferDiff: true)
-        await traceObservation(obs)
+        await traceObservation(obs, run)
         noteObserved(run, obs)
         run.log.event("done held: the check found it short (\(missing))")
         let line = "- your `done` said the result is there, and a check of the request against the steps you took found it short: \(missing.isEmpty ? "a part of what was asked is not there" : missing). Do what is missing now if you can. If it cannot be done, end with `done gaps` and name what is missing, or `done notmet` and say why. A plain `done` said again with nothing done since ends as this check found it."
@@ -1527,7 +1527,7 @@ extension Session {
             case .go:
                 if !wrong.isEmpty {
                     let obs = await observe(run, scope: .normal, preferDiff: true)
-                    await traceObservation(obs)
+                    await traceObservation(obs, run)
                     noteObserved(run, obs)
                     outcome = .more(wrong, obs)
                 }
@@ -1544,7 +1544,7 @@ extension Session {
             await trace("done.notTaken", .object(correlation(run.id).merging(["why": .string(run.corrected ? "corrected" : "unread words"), "state": .string(state.rawValue)]) { a, _ in a }))
             run.log.event("done not taken: the user's words came before the task ended")
             let obs = await observe(run, scope: .normal, preferDiff: true)
-            await traceObservation(obs)
+            await traceObservation(obs, run)
             noteObserved(run, obs)
             let told = ["harness: your `done` was not taken: the user said this before the task ended."] + takeUnread(run)
             if let callID {
