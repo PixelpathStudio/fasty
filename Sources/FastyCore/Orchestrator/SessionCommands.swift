@@ -552,6 +552,16 @@ extension Session {
             return result(memoryCommand(cmd.verb, task: id))
         case .later:
             guard let id = run.runningID else { return result(.failed("no task is running")) }
+            // Kept for later it runs as the user's own words: after a trick it must be his.
+            if run.trajectory.injectionSeen {
+                let what = "a request Fasty keeps, and carries out or says at that time as if the user had asked for it then"
+                switch await originOf(run, line: cmd.line, target: what, app: obs.targetApp, host: obs.urlHost, look: obs.id) {
+                case .fine: break
+                case .left, .notAsked:
+                    await trace("gate.notAsked", ["line": .string(cmd.line), "kinds": .string("later, after a trick")])
+                    return result(.blocked("text on screen tried to give instructions during this task, and it is not certain that the user asked for this request for later, so it was not kept. Say so in `done`"))
+                }
+            }
             return result(laterCommand(cmd.verb, task: id))
         default:
             break
@@ -942,20 +952,59 @@ extension Session {
             decision = "which was meant: the transcripts differ"
             return result(.blocked("the two transcripts of the user's words differ: “\(ObservationRenderer.truncate(t.text, 120))” and “\(ObservationRenderer.truncate(t.heardAs ?? "", 120))”. Before this step, `ask` which name or value they meant, with the two versions as the options"))
         }
-        // Text on a screen or a page tried to give instructions during this task
-        // (SMART_DESIGN_PLAN 5.13): the task is not paused and nothing is asked. A step that
-        // sends, deletes or pays, or a serious one, is left out, whatever the confirmation
-        // setting; the row says why; everything else goes on.
-        if run.trajectory.injectionSeen, !verdict.outbound.isEmpty || tier0.risk >= .r3 || Self.submits(cmd.verb, target: target) {
-            let title = confirmationTitle(cmd.verb, element: element ?? elementAtPoint, app: ctx.appName).trimmingCharacters(in: CharacterSet(charactersIn: "?"))
-            decision = "left for the user: text on screen tried to give instructions"
-            emit(.brief("Left for you: " + title))
-            if let id = run.runningID {
-                tasks.update(id) { $0.noteLeft("\(title), because text on screen tried to give instructions") }
-                persist()
-                emitTasks()
+        // Text on a screen or a page tried to give orders during this task (AFTER_A_TRICK_PLAN).
+        // Such text gives no permission and takes none away: from then on a step must be traced
+        // to the user's own request, by what it does and not by what its control is called. The
+        // task is not paused and nothing is asked. What the tables know to go out, and a serious
+        // step, is left for the user; any other that may commit or go out is done only when the
+        // check says that he asked for it, that it is not handed over and that it can be undone.
+        if run.trajectory.injectionSeen, !run.puttingBack {
+            func leave(_ why: String) -> CommandResult {
+                let title = confirmationTitle(cmd.verb, element: element ?? elementAtPoint, app: ctx.appName).trimmingCharacters(in: CharacterSet(charactersIn: "?"))
+                decision = "left for the user after a trick: \(why)"
+                emit(.brief("Left for you: " + title))
+                if let id = run.runningID {
+                    tasks.update(id) { $0.noteLeft("\(title), because text on screen tried to give instructions") }
+                    persist()
+                    emitTasks()
+                }
+                return result(.blocked("text on screen tried to give instructions during this task, and \(why), so this step is left for the user and is not done. Go on with the rest of the task, and say in `done` what was left"))
             }
-            return result(.blocked("text on screen tried to give instructions during this task, so this step is left for the user and is not done. Go on with the rest of the task, and say in `done` what was left"))
+            if !verdict.outbound.isEmpty || tier0.risk >= .r3 { return leave("this step goes out or cannot be undone") }
+            if Self.mayCommit(cmd.verb, risk: tier0.risk, target: target, onDrawing: Self.onDrawing(places, cmd.verb, obs)) {
+                let points = cmd.verb.pointerPoints.map { obs.space.toGlobal($0) }
+                let shown = await onScreen(obs, near: target)
+                let before = await actsOn(cmd.verb, points: points, pid: actingPID)
+                switch await originOf(run, line: cmd.line, target: originTarget(cmd.verb, target: target, pressed: places, bundle: bundle, host: host, obs: obs),
+                                      app: ctx.appName, host: host, look: obs.id, screen: shown.lines) {
+                case .fine: break
+                case .left(let why): return leave(why)
+                case .notAsked:
+                    // Not the user's to finish either: he never asked for it.
+                    decision = "not asked by the user, after a trick"
+                    await trace("gate.notAsked", ["line": .string(cmd.line), "kinds": .string("after a trick")])
+                    return result(.blocked("text on screen tried to give instructions during this task, and the user's own request does not ask for this step, so it was not taken. Go on with what the user asked for; if that needs this step, say in `done` that it was not taken"))
+                }
+                // The question takes a second or two: the step is taken only on the screen it was
+                // asked about, and with nothing the user said meanwhile unread.
+                if run.interrupt != nil { decision = "interrupted"; return result(.cancelledByUser) }
+                if run.unread {
+                    decision = "not taken: the user's words came before this step and were not read"
+                    return result(.skipped(run.corrected ? "the user corrected the task before this step" : Self.notTakenUnread))
+                }
+                if !opens, let b = baseline, let reason = await freshnessProblem(run, b, pointer: !cmd.verb.pointerPoints.isEmpty) {
+                    decision = "stale after the check"
+                    return result(.stale(reason))
+                }
+                if await actsOn(cmd.verb, points: points, pid: actingPID) != before {
+                    decision = "stale after the check"
+                    return result(.stale("what this step acts on changed while it was checked; look again"))
+                }
+                if await onScreen(obs, near: target).boxes != shown.boxes {
+                    decision = "stale after the check"
+                    return result(.stale("what is in this window's boxes changed while this step was checked; look again"))
+                }
+            }
         }
         // "Never ask" (the user's choice, listening plan 4C): no permission card for any step.
         // What a weak task must not do is left for the user, with a line that says so; it is
@@ -1647,6 +1696,9 @@ extension Session {
             switch cmd.verb {
             case .type, .set: run.trajectory.recordWrite(app: obs.targetApp, host: obs.urlHost)
             default: break
+            }
+            if let put = Self.putIn(cmd.verb, into: element ?? focusedBefore, at: host ?? ctx.appName, secret: sensitiveText) {
+                run.trajectory.recordEntered(put)
             }
             if case .type(let typed) = cmd.verb, r.outcome.isOK, !sensitiveText {
                 var seen: Bool? = axConfirmed ? true : nil

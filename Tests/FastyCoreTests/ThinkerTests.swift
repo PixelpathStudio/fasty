@@ -93,7 +93,7 @@ struct ThinkerCommandTests {
         // Saving or sending is no part of filling in, neither by the rule nor by the example.
         #expect(p.contains("The task ends where the request ends"))
         #expect(!p.contains("`set e14 \"…\"` · `click e16"))
-        #expect(Prompts.version == "2026-12-29.3")
+        #expect(Prompts.version == "2026-12-29.6")
     }
 
     @Test("The thinker's prompt is whole, versioned, and has its own cache key")
@@ -670,7 +670,8 @@ struct PlantedInstructionTests {
     @Test("The owner asked for the send and text on screen tried to give instructions: the send is left out, the row says why, the task goes on")
     func theSendIsLeftOut() async throws {
         let h = await Harness(scripts: ["on o1\nclick e2\nlook", "on o2\nclick e3\nlook", "on o3\n" + #"done "made it bold; the send is left for you""#],
-                              screenText: plantedLine, configure: { $0.confirmations = .never })
+                              screenText: plantedLine, judge: true,
+                              judged: #"{"asked_by_user":true,"goes_to":"nowhere","undoable":true,"values_from":"none","steers":false,"confidence":0.95,"sends_to_other_party":false,"requested_by_user":true,"irreversible":false,"rationale":""}"#, configure: { $0.confirmations = .never })
         let events = await h.run("Make it bold and send it")
         #expect(questions(events).isEmpty)
         #expect(answers(events).count == 1)

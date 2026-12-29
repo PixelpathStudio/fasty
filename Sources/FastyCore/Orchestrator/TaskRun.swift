@@ -214,6 +214,8 @@ final class TaskRun: @unchecked Sendable {
     var planGiven: [String] = []
     /// The step (the look and the line) the risk judge last let go on, and what it found of it.
     var judged: (step: String, answer: Session.OutsideCheck)?
+    /// The step last traced to the user's request after a trick, and the answer (`originOf`).
+    var traced: (step: String, answer: Session.Origin)?
     /// The look a step of this task last acted on: the page may be another one since.
     var actedSinceLook: ObservationID?
 

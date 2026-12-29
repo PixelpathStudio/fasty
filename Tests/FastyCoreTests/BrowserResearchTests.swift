@@ -53,7 +53,7 @@ struct NeutralPromptTests {
 
     @Test func promptsHoldNoNamesFromTheOwnersSessions() {
         let prompts = [Prompts.runToolDescription, Prompts.developer,
-                       ThinkerPrompt.text, Prompts.judgeInstructions, Prompts.injectionInstructions].joined(separator: "\n")
+                       ThinkerPrompt.text, Prompts.judgeInstructions, Prompts.originInstructions, Prompts.injectionInstructions].joined(separator: "\n")
         for name in Self.fromSessions { #expect(!prompts.contains(name), "the prompt names \(name)") }
     }
 

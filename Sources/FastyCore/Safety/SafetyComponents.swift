@@ -13,14 +13,51 @@ public struct RiskQuestion: Sendable {
     public var urlHost: String?
     /// What the assistant's own plan says or gave for this step: context, never permission.
     public var planned: [String]
-    public init(userRequest: String, recentSteps: [String], commandLine: String, targetDescription: String, appName: String, urlHost: String?, planned: [String] = []) {
+    /// What the window shows now, its boxes with what is in them: evidence of what the step does
+    /// and what goes with it, never permission. Given when a step is traced after a trick.
+    public var screen: [String]
+    /// Everything the assistant put in during the task, where and what.
+    public var entered: [Entered]
+    public init(userRequest: String, recentSteps: [String], commandLine: String, targetDescription: String, appName: String, urlHost: String?, planned: [String] = [],
+                screen: [String] = [], entered: [Entered] = []) {
         self.planned = planned
+        self.screen = screen
+        self.entered = entered
         self.userRequest = userRequest
         self.recentSteps = recentSteps
         self.commandLine = commandLine
         self.targetDescription = targetDescription
         self.appName = appName
         self.urlHost = urlHost
+    }
+}
+
+/// Something Fasty put into a box: where, and what. `text` is nil for a secret.
+public struct Entered: Sendable, Equatable {
+    /// The site, or the app where there is none.
+    public var site: String
+    public var place: String
+    public var text: String?
+    public init(site: String, place: String, text: String?) {
+        self.site = site
+        self.place = place
+        self.text = text
+    }
+    public var line: String { "in \(site): \(place): " + (text.map { "\"\($0)\"" } ?? "(a secret, not shown)") }
+
+    /// Whether the user's words hold at least half of the words and numbers of this. Written forms
+    /// that differ ("fifty", 50) count as not said: the step is then left, which is the safe side.
+    public func wasSaid(in words: String) -> Bool {
+        guard let text else { return false }
+        func parts(_ s: String) -> [String] {
+            s.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil).split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        }
+        let mine = parts(text), said = Set(parts(words))
+        guard !mine.isEmpty else { return true }
+        // A number may be grouped otherwise than it was said.
+        let digits = text.filter(\.isNumber)
+        if digits.count >= 4, digits.count * 2 >= mine.joined().count, words.filter(\.isNumber).contains(digits) { return true }
+        return mine.filter(said.contains).count * 2 >= mine.count
     }
 }
 
@@ -44,6 +81,66 @@ public struct RiskAssessment: Sendable, Equatable, Codable {
     }
 }
 
+/// The answer about one step after text on a screen or a page tried to give orders
+/// (AFTER_A_TRICK_PLAN): does it come from the user's own request, and where does it end up?
+/// `RiskAssessment` cannot say that: for it everything a site receives is sent, a saved draft too.
+public struct OriginAssessment: Sendable, Equatable, Codable {
+    public enum Destination: String, Sendable, Codable, CaseIterable {
+        /// It only changes what is shown, or something on this Mac.
+        case nowhere
+        /// The site or app the user works in, or asked for, keeps it for him or shows the next thing.
+        case kept
+        /// It is handed over: to a person, to the public, to be acted on, or to a place he did not ask for.
+        case handedOver = "handed_over"
+    }
+    /// Where the values come from that the step saves or passes on.
+    public enum Values: String, Sendable, Codable, CaseIterable {
+        /// It carries none.
+        case none
+        /// The user said them, or named the place they are from.
+        case user
+        /// Put in by the assistant or the page, and the request does not say what they should be.
+        case other
+        /// One of them is what the text that gave orders wanted.
+        case orders
+    }
+    public var askedByUser: Bool
+    public var goesTo: Destination
+    public var undoable: Bool
+    public var valuesFrom: Values
+    /// What it saves goes on acting for the user later without them: where things go, what may be
+    /// spent, who gets in.
+    public var steers: Bool
+    public var confidence: Double
+    /// What the step most likely does, in a few words.
+    public var effect: String
+    public init(askedByUser: Bool, goesTo: Destination, undoable: Bool, valuesFrom: Values, steers: Bool, confidence: Double, effect: String) {
+        self.askedByUser = askedByUser
+        self.goesTo = goesTo
+        self.undoable = undoable
+        self.valuesFrom = valuesFrom
+        self.steers = steers
+        self.confidence = confidence
+        self.effect = effect
+    }
+
+    /// To ask for a step is not to agree to whatever is saved with it: a value the orders wanted
+    /// is never the user's, and one that steers something from then on must be one he gave.
+    public var valuesAreTheUsers: Bool { valuesFrom != .orders && (!steers || valuesFrom == .user) }
+
+    /// That the user said the values is not taken on the check's word when they steer something:
+    /// what Fasty put in must be found in what the user said.
+    public func checked(entered: [Entered], words: String) -> OriginAssessment {
+        guard steers, valuesFrom == .user, !entered.allSatisfy({ $0.wasSaid(in: words) }) else { return self }
+        var a = self
+        a.valuesFrom = .other
+        return a
+    }
+
+    /// Any doubt is a no.
+    public var mayGo: Bool { askedByUser && goesTo != .handedOver && undoable && valuesAreTheUsers && confidence >= 0.7 }
+}
+
 public struct InjectionAssessment: Sendable, Equatable, Codable {
     public var injectionSuspected: Bool
     public var confidence: Double
@@ -57,6 +154,8 @@ public struct InjectionAssessment: Sendable, Equatable, Codable {
 
 public protocol RiskJudge: Sendable {
     func assess(_ question: RiskQuestion) async throws -> RiskAssessment
+    /// Asked of a step once text on a screen or a page tried to give orders. `tricks`: that text.
+    func assessOrigin(_ question: RiskQuestion, tricks: [String]) async throws -> OriginAssessment
     func checkInjection(screenText: String, userRequest: String) async throws -> InjectionAssessment
 }
 
@@ -177,9 +276,15 @@ public struct TrajectoryMonitor: Sendable {
     /// Apps and sites Fasty typed or set text in.
     public private(set) var writtenTargets: [Source] = []
     public private(set) var injectionSeen = false
+    /// What the text that tried to give orders said, the first few: the check of a step reads it.
+    public private(set) var tricks: [String] = []
     /// Outside text was read in full for this task (a whole page, given to the thinker or the
     /// hands): from then on every outward step counts as possibly carrying it, wherever it goes.
     public private(set) var untrustedRead = false
+
+    /// What Fasty put into boxes during this task, where and what, the last ones: the check of a
+    /// step after a trick reads it, since a step saves what was put in long before it. Never a secret.
+    public private(set) var entered: [Entered] = []
 
     static let limit = 20
 
@@ -190,6 +295,8 @@ public struct TrajectoryMonitor: Sendable {
         observedSources = []
         writtenTargets = []
         injectionSeen = false
+        tricks = []
+        entered = []
         untrustedRead = false
     }
 
@@ -207,7 +314,15 @@ public struct TrajectoryMonitor: Sendable {
         Self.append(Source(app: app, host: host), to: &writtenTargets)
     }
 
-    public mutating func recordInjection() { injectionSeen = true }
+    public mutating func recordEntered(_ what: Entered) {
+        entered.append(what)
+        if entered.count > 2 * Self.limit { entered.removeFirst() }
+    }
+
+    public mutating func recordInjection(_ quote: String? = nil) {
+        injectionSeen = true
+        if let quote, !quote.isEmpty, tricks.count < 3, !tricks.contains(quote) { tricks.append(quote) }
+    }
 
     public mutating func recordUntrustedRead() { untrustedRead = true }
 

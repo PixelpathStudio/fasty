@@ -621,6 +621,6 @@ struct StrokeSessionTests {
     func thePrompt() {
         let p = Prompts.developer
         for line in ["path x,y x,y", "hold KEYS x,y", "clicks x,y x,y", "picture=[x,y wxh] scale=s", "drawing surface"] { #expect(p.contains(line)) }
-        #expect(Prompts.version == "2026-12-29.3")
+        #expect(Prompts.version == "2026-12-29.6")
     }
 }

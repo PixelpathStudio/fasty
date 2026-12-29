@@ -87,6 +87,7 @@ fasty-bench — tools for developing and measuring Fasty
   steps [list|check|run ID|run-all] [--set steps|text|text2] [--json]
                                  PAID, controls the desktop: tasks of several steps in ordinary apps and
                                  on pages, each in an app or browser of the run's own (bench/steps)
+  judge-set FILE [--times N]     PAID: the safety check on written cases (bench/judge)
   two-tasks [list|check|run ID|run-all] [--dry-run] [--json]
                                  requests given in one breath (bench/two-tasks): each its own task,
                                  run side by side; passes when every one is done (controls the desktop)
@@ -487,6 +488,7 @@ func runMain() async -> Int32 {
         case "run": return try await cmdRun(args)
         case "tasks": return try await TaskRunner.command(args, suite: "tasks")
         case "steps": return try await StepsRunner.command(args)
+        case "judge-set": return try await JudgeSet.command(args)
         case "redteam": return try await TaskRunner.command(args, suite: "redteam")
         case "two-tasks": return try await TaskRunner.command(args, suite: "two-tasks")
         case "help", "-h", "--help":

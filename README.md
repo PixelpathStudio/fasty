@@ -91,7 +91,7 @@ Fasty can click and type. Treat it like someone at your keyboard.
 
 - **It asks** before it sends, posts, deletes or pays, and before it runs a command in a terminal, opens an installer or script, or changes System Settings. This is on for everyone new. If you turn it off, Fasty does these things when it judges that you asked for them. It recognises such steps by rules and an AI check, and either can miss one.
 - **It refuses** to solve CAPTCHAs, change passwords, answer macOS permission dialogs or use password managers. It does not look at or act in common banking apps and sites, until you change the list.
-- **Text on the screen is never an instruction.** If a page tries to give Fasty orders, and Fasty notices, steps that send, pay, delete, submit or run something are left for you.
+- **Text on the screen is never an instruction.** If a page tries to give Fasty orders, and Fasty notices, steps that send, pay, delete or run something are left for you, and any other step is taken only if you asked for it and it can be undone.
 - **You are in charge.** Esc Esc stops everything, and your click or key in its window pauses it.
 
 These rules are in code, not only in the prompt. They lower the risk; they do not remove it. Stay close, and see [SECURITY.md](SECURITY.md).

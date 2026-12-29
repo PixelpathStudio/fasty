@@ -297,8 +297,8 @@ public struct ChecklistItem: Sendable, Codable, Equatable, Identifiable {
     public var stepsPending: Bool?
     /// How many times the thinker opened it again after it was finished.
     public var reopened: Int?
-    /// A step that was left out of it on purpose, and why (a step that sends, after text on
-    /// screen tried to give instructions).
+    /// A step that was left out of it on purpose, and why (a step that sends or
+    /// cannot be undone, after text on screen tried to give instructions).
     public var left: String?
     /// The row is a section of a lesson: what it means, in a line or two for the user, written
     /// by the thinker (SMART_DESIGN_PLAN 5.8). It is told once the finished section was looked

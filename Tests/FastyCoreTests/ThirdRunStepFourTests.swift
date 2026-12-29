@@ -359,7 +359,7 @@ struct CheckAndWaitTests {
         #expect(p.contains("its result is `busy`") && p.contains("Nothing was refused and the goal stays"))
         #expect(p.contains("`blocked` and `declined by user` are refusals"))
         #expect(!p.contains("its result is `blocked` and names what is in the way"))
-        #expect(Prompts.version == "2026-12-29.3")
+        #expect(Prompts.version == "2026-12-29.6")
     }
 
     @Test("Audit 10c: a summary written without quotes that begins with a state's word is a summary, not a state")
